@@ -12,9 +12,12 @@ import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
+import '../../../academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../students/data/policies/student_access_policy_impl.dart';
 import '../../../students/domain/entities/student_academic_profile.dart';
+import '../../../students/presentation/pages/student_detail_screen.dart';
+import '../../../students/presentation/providers/student_directory_providers.dart';
 import '../../../students/presentation/providers/student_providers.dart';
 import '../../domain/entities/dashboard_summary.dart';
 import '../providers/dashboard_providers.dart';
@@ -42,7 +45,26 @@ class DashboardScreen extends ConsumerWidget {
     StudentListFilterIntent filter = StudentListFilterIntent.all,
   }) {
     ref.read(studentListFilterIntentProvider.notifier).setIntent(filter);
+    ref.read(studentDirectoryFilterProvider.notifier).applyIntent(filter);
     ref.read(shellTabIndexProvider.notifier).setTab(ShellTabs.students);
+  }
+
+  void _openStudentDetail(
+    BuildContext context,
+    WidgetRef ref,
+    StudentAttentionPreview preview,
+  ) {
+    ref
+        .read(selectedStudentIdProvider.notifier)
+        .select(preview.profile.respondentId);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudentDetailScreen(
+          studentId: preview.profile.respondentId,
+          initialProfile: preview.profile,
+        ),
+      ),
+    );
   }
 
   @override
@@ -124,6 +146,8 @@ class DashboardScreen extends ConsumerWidget {
                     safeErrorMapper: _safeErrorMessage,
                     onNavigateToStudents: (filter) =>
                         _navigateToStudents(ref, filter: filter),
+                    onOpenStudentDetail: (preview) =>
+                        _openStudentDetail(context, ref, preview),
                     onNavigateToProfile: () => ref
                         .read(shellTabIndexProvider.notifier)
                         .setTab(ShellTabs.profile),
@@ -159,6 +183,7 @@ class _DashboardDataContent extends ConsumerWidget {
     required this.colors,
     required this.safeErrorMapper,
     required this.onNavigateToStudents,
+    required this.onOpenStudentDetail,
     required this.onNavigateToProfile,
   });
 
@@ -167,6 +192,7 @@ class _DashboardDataContent extends ConsumerWidget {
   final AdvisightColors colors;
   final String Function(Object error) safeErrorMapper;
   final void Function(StudentListFilterIntent filter) onNavigateToStudents;
+  final void Function(StudentAttentionPreview preview) onOpenStudentDetail;
   final VoidCallback onNavigateToProfile;
 
   @override
@@ -257,8 +283,7 @@ class _DashboardDataContent extends ConsumerWidget {
               onComputePriorities: triggerBatch,
               onOpenStudents: () =>
                   onNavigateToStudents(StudentListFilterIntent.all),
-              onOpenAttentionStudents: () =>
-                  onNavigateToStudents(StudentListFilterIntent.needsAttention),
+              onOpenStudentDetail: onOpenStudentDetail,
             ),
             const SizedBox(height: 22),
             const SectionHeader(
@@ -429,14 +454,14 @@ class _AttentionSection extends StatelessWidget {
     required this.summary,
     required this.onComputePriorities,
     required this.onOpenStudents,
-    required this.onOpenAttentionStudents,
+    required this.onOpenStudentDetail,
   });
 
   final bool isWide;
   final DashboardSummary summary;
   final VoidCallback onComputePriorities;
   final VoidCallback onOpenStudents;
-  final VoidCallback onOpenAttentionStudents;
+  final void Function(StudentAttentionPreview preview) onOpenStudentDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -503,7 +528,8 @@ class _AttentionSection extends StatelessWidget {
               for (var i = 0; i < summary.attentionStudents.length; i++) ...[
                 StudentPreviewCard(
                   preview: summary.attentionStudents[i],
-                  onTap: onOpenAttentionStudents,
+                  onTap: () =>
+                      onOpenStudentDetail(summary.attentionStudents[i]),
                 ),
                 if (i < summary.attentionStudents.length - 1)
                   const SizedBox(height: 10),
@@ -525,7 +551,7 @@ class _AttentionSection extends StatelessWidget {
                     width: cardWidth,
                     child: StudentPreviewCard(
                       preview: item,
-                      onTap: onOpenAttentionStudents,
+                      onTap: () => onOpenStudentDetail(item),
                     ),
                   ),
               ],
