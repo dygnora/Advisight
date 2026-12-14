@@ -7,10 +7,15 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/widgets/error_state_view.dart';
 import 'core/widgets/loading_state_view.dart';
+import 'features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
+import 'features/academic_analysis/presentation/providers/pdf_export_provider.dart';
+import 'features/auth/domain/entities/advisor_profile.dart';
 import 'features/auth/presentation/pages/login_screen.dart';
 import 'features/auth/presentation/providers/auth_providers.dart';
 import 'features/dashboard/presentation/pages/main_shell_screen.dart';
+import 'features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'features/splash/presentation/pages/splash_screen.dart';
+import 'features/students/presentation/providers/student_directory_providers.dart';
 
 /// Root Material 3 application widget for Advisight.
 class AdvisightApp extends ConsumerWidget {
@@ -84,8 +89,39 @@ class _SplashAndAuthGateState extends State<_SplashAndAuthGate> {
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
+  void _resetSessionState(WidgetRef ref) {
+    ref.invalidate(shellTabIndexProvider);
+    ref.invalidate(studentListFilterIntentProvider);
+    ref.invalidate(studentSearchQueryProvider);
+    ref.invalidate(studentDirectoryFilterProvider);
+    ref.invalidate(selectedStudentIdProvider);
+    ref.invalidate(pdfExportControllerProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<AsyncValue<bool>>(authSessionStreamProvider, (previous, next) {
+      final wasSignedIn = previous?.value == true;
+      final isSignedIn = next.value == true;
+      if (wasSignedIn && !isSignedIn) {
+        _resetSessionState(ref);
+        if (context.mounted) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+      }
+    });
+
+    ref.listen<AsyncValue<AdvisorProfile?>>(currentAdvisorProvider, (
+      previous,
+      next,
+    ) {
+      final prevId = previous?.value?.id;
+      final nextId = next.value?.id;
+      if (prevId != null && nextId != prevId) {
+        _resetSessionState(ref);
+      }
+    });
+
     final authState = ref.watch(authSessionStreamProvider);
     return authState.when(
       data: (isAuthenticated) {

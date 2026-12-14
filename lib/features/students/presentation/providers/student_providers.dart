@@ -42,6 +42,8 @@ final getStudentsAcademicProfilesUseCaseProvider =
       );
     });
 
+Duration? _noRetry(int retryCount, Object error) => null;
+
 final studentAcademicProfilesProvider =
     FutureProvider<StudentAccessEvaluation<StudentAcademicProfile>>((
       ref,
@@ -55,7 +57,7 @@ final studentAcademicProfilesProvider =
       return ref
           .read(getStudentsAcademicProfilesUseCaseProvider)
           .call(advisor: advisor);
-    });
+    }, retry: _noRetry);
 
 final activeInstrumentReferenceProvider = FutureProvider<InstrumentReference?>((
   ref,
@@ -63,4 +65,4 @@ final activeInstrumentReferenceProvider = FutureProvider<InstrumentReference?>((
   return ref
       .read(studentAcademicRepositoryProvider)
       .fetchActiveInstrumentReference();
-});
+}, retry: _noRetry);

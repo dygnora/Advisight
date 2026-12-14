@@ -33,6 +33,8 @@ final getCurrentAdvisorUseCaseProvider = Provider<GetCurrentAdvisorUseCase>((
   return GetCurrentAdvisorUseCase(ref.watch(authRepositoryProvider));
 });
 
+Duration? _noRetry(int retryCount, Object error) => null;
+
 /// Emits `true` when an active authenticated PA session exists.
 final authSessionStreamProvider = StreamProvider<bool>((ref) async* {
   final repo = ref.watch(authRepositoryProvider);
@@ -45,7 +47,7 @@ final currentAdvisorProvider = FutureProvider<AdvisorProfile?>((ref) async {
   final isSignedIn = ref.watch(authSessionStreamProvider).value ?? false;
   if (!isSignedIn) return null;
   return ref.read(getCurrentAdvisorUseCaseProvider).call();
-});
+}, retry: _noRetry);
 
 class LoginState {
   const LoginState({this.isLoading = false, this.errorMessage});
