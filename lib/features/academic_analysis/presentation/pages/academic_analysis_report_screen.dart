@@ -10,11 +10,15 @@ import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../forward_chaining/domain/entities/fc_models.dart';
 import '../../../forward_chaining/presentation/providers/fc_providers.dart';
 import '../../../students/data/policies/student_access_policy_impl.dart';
 import '../../../students/domain/entities/student_academic_profile.dart';
 import '../../../students/presentation/providers/student_providers.dart';
+import '../../domain/entities/academic_analysis_report.dart';
+import '../../domain/entities/pdf_export_result.dart';
 import '../providers/academic_analysis_providers.dart';
+import '../providers/pdf_export_provider.dart';
 import '../widgets/advisor_decision_note_card.dart';
 import '../widgets/forward_chaining_section_card.dart';
 import '../widgets/fuzzy_result_section_card.dart';
@@ -43,6 +47,39 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
 
   void _refreshAnalysis(WidgetRef ref) {
     ref.invalidate(academicAnalysisByStudentIdProvider(studentId));
+  }
+
+  Future<void> _handleExportPdf(
+    BuildContext context,
+    WidgetRef ref,
+    AcademicAnalysisReport report,
+    KnowledgeBase knowledgeBase,
+  ) async {
+    final result = await ref
+        .read(pdfExportControllerProvider.notifier)
+        .exportReport(report, knowledgeBase: knowledgeBase);
+    if (!context.mounted) return;
+
+    final exportState = ref.read(pdfExportControllerProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+
+    if (result != null) {
+      final message = result.outcome == PdfDeliveryOutcome.dismissed
+          ? 'Menu berbagi PDF ditutup (${result.fileName}).'
+          : 'Laporan PDF siap dibagikan (${result.fileName}).';
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+
+    if (exportState.errorMessage != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(exportState.errorMessage!),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   @override
@@ -104,12 +141,36 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
         final reportAsync = ref.watch(
           academicAnalysisByStudentIdProvider(studentId),
         );
+        final pdfExportState = ref.watch(pdfExportControllerProvider);
+        final currentReport = reportAsync.asData?.value;
+        final canExportCurrentReport =
+            currentReport != null &&
+            currentReport.student.respondentId == studentId;
 
         return Scaffold(
           appBar: AppBar(
             title: const Text('Laporan Analisis Akademik'),
             actions: [
-              if (reportAsync.hasValue && reportAsync.value != null)
+              if (canExportCurrentReport)
+                IconButton(
+                  tooltip: 'Ekspor PDF',
+                  onPressed: pdfExportState.isExporting
+                      ? null
+                      : () => _handleExportPdf(
+                          context,
+                          ref,
+                          currentReport,
+                          knowledgeBase,
+                        ),
+                  icon: pdfExportState.isExporting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.picture_as_pdf_outlined),
+                ),
+              if (canExportCurrentReport)
                 IconButton(
                   tooltip: 'Perbarui Analisis',
                   onPressed: () => _refreshAnalysis(ref),
@@ -169,6 +230,13 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                         report: report,
                         onBackToDetail: () => Navigator.of(context).pop(),
                         onRefreshAnalysis: () => _refreshAnalysis(ref),
+                        onExportPdf: () => _handleExportPdf(
+                          context,
+                          ref,
+                          report,
+                          knowledgeBase,
+                        ),
+                        isExportingPdf: pdfExportState.isExporting,
                       ),
                       const SizedBox(height: 20),
                       const SectionHeader(

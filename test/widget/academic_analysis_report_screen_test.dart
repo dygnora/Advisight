@@ -2,12 +2,16 @@ import 'dart:async';
 
 import 'package:advisight/core/config/app_environment_config.dart';
 import 'package:advisight/core/constants/app_constants.dart';
+import 'package:advisight/core/errors/app_exception.dart';
 import 'package:advisight/core/errors/failure.dart';
 import 'package:advisight/core/theme/app_theme.dart';
 import 'package:advisight/features/academic_analysis/domain/entities/academic_analysis_report.dart';
+import 'package:advisight/features/academic_analysis/domain/entities/pdf_export_result.dart';
+import 'package:advisight/features/academic_analysis/domain/repositories/academic_report_pdf_exporter.dart';
 import 'package:advisight/features/academic_analysis/domain/usecases/run_academic_analysis_usecase.dart';
 import 'package:advisight/features/academic_analysis/presentation/pages/academic_analysis_report_screen.dart';
 import 'package:advisight/features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
+import 'package:advisight/features/academic_analysis/presentation/providers/pdf_export_provider.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
@@ -84,6 +88,27 @@ class _CountingOrchestrator extends RunAcademicAnalysisUseCase {
       analyzedAt: analyzedAt,
       overrideKnowledgeBase: overrideKnowledgeBase,
     );
+  }
+}
+
+class _FakePdfExporter implements AcademicReportPdfExporter {
+  _FakePdfExporter(this._onExport);
+
+  final Future<PdfExportResult> Function(AcademicAnalysisReport report)
+  _onExport;
+
+  int calls = 0;
+  AcademicAnalysisReport? lastReport;
+
+  @override
+  Future<PdfExportResult> exportReport(
+    AcademicAnalysisReport report, {
+    KnowledgeBase? knowledgeBase,
+    DateTime? generatedAt,
+  }) {
+    calls++;
+    lastReport = report;
+    return _onExport(report);
   }
 }
 
@@ -180,6 +205,7 @@ void main() {
     ThemeData? theme,
     RunAcademicAnalysisUseCase? orchestrator,
     KnowledgeBase? knowledgeBase,
+    AcademicReportPdfExporter? pdfExporter,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -210,6 +236,8 @@ void main() {
             runAcademicAnalysisUseCaseProvider.overrideWithValue(orchestrator),
           if (knowledgeBase != null)
             fcKnowledgeBaseProvider.overrideWithValue(knowledgeBase),
+          if (pdfExporter != null)
+            academicReportPdfExporterProvider.overrideWithValue(pdfExporter),
         ],
         child: MaterialApp(
           theme: theme ?? AppTheme.lightTheme,
@@ -686,6 +714,133 @@ void main() {
         expect(find.text('Dewi Permata'), findsOneWidget);
         expect(find.text('Budi Santoso'), findsNothing);
         expect(find.text('Skor Prioritas: 0.00 / 100'), findsOneWidget);
+      },
+    );
+  });
+
+  group('PDF Export Integration on AcademicAnalysisReportScreen (FASE 6A)', () {
+    testWidgets(
+      'displays Ekspor PDF action, prevents duplicate taps during loading, and does not recompute orchestrator',
+      (tester) async {
+        final student = buildStudent(
+          id: 's1',
+          name: 'Budi Santoso',
+          nim: '220001',
+          gpa: 2.30,
+          attendance: 65.0,
+          selfEfficacy: 2.10,
+        );
+        final countingOrchestrator = _CountingOrchestrator();
+        final exportCompleter = Completer<PdfExportResult>();
+        final fakeExporter = _FakePdfExporter((_) => exportCompleter.future);
+
+        await pumpReportScreen(
+          tester,
+          studentId: 's1',
+          students: [student],
+          orchestrator: countingOrchestrator,
+          pdfExporter: fakeExporter,
+        );
+        await tester.pumpAndSettle();
+
+        expect(countingOrchestrator.calls, 1);
+        expect(find.text('Ekspor PDF'), findsOneWidget);
+        expect(find.byTooltip('Ekspor PDF'), findsOneWidget);
+
+        // Tap Ekspor PDF -> enters loading state
+        await tester.tap(find.text('Ekspor PDF'));
+        await tester.pump();
+
+        expect(find.text('Membuat PDF...'), findsOneWidget);
+        expect(fakeExporter.calls, 1);
+
+        // Repeated taps on header button & AppBar icon must be ignored while in progress
+        await tester.tap(find.text('Membuat PDF...'));
+        await tester.tap(find.byTooltip('Ekspor PDF'));
+        await tester.pump();
+        expect(fakeExporter.calls, 1);
+
+        // Complete export -> shows non-misleading share-sheet feedback
+        exportCompleter.complete(
+          PdfExportResult(
+            fileName: 'Laporan_Analisis_Akademik_220001_20261214_1600.pdf',
+            byteLength: 4096,
+            channel: PdfDeliveryChannel.shareSheet,
+            outcome: PdfDeliveryOutcome.shared,
+            generatedAt: DateTime(2026, 12, 14, 16, 0),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ekspor PDF'), findsOneWidget);
+        expect(
+          find.textContaining('Laporan PDF siap dibagikan'),
+          findsOneWidget,
+        );
+        expect(countingOrchestrator.calls, 1);
+        expect(fakeExporter.lastReport?.student.nim, '220001');
+      },
+    );
+
+    testWidgets(
+      'handles PDF export error gracefully while keeping report visible and retryable',
+      (tester) async {
+        final student = buildStudent(
+          id: 's1',
+          name: 'Budi Santoso',
+          nim: '220001',
+          gpa: 2.30,
+          attendance: 65.0,
+          selfEfficacy: 2.10,
+        );
+        var attempt = 0;
+        final fakeExporter = _FakePdfExporter((_) async {
+          attempt++;
+          if (attempt == 1) {
+            throw const ServerException(
+              'Gagal membuka menu ekspor PDF perangkat. Silakan coba kembali.',
+            );
+          }
+          return PdfExportResult(
+            fileName: 'Laporan_Analisis_Akademik_220001_20261214_1605.pdf',
+            byteLength: 2048,
+            channel: PdfDeliveryChannel.shareSheet,
+            outcome: PdfDeliveryOutcome.shared,
+            generatedAt: DateTime(2026, 12, 14, 16, 5),
+          );
+        });
+
+        await pumpReportScreen(
+          tester,
+          studentId: 's1',
+          students: [student],
+          pdfExporter: fakeExporter,
+        );
+        await tester.pumpAndSettle();
+
+        // First export fails
+        await tester.tap(find.text('Ekspor PDF'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Gagal membuka menu ekspor PDF perangkat. Silakan coba kembali.',
+          ),
+          findsOneWidget,
+        );
+        // Report content remains intact and usable
+        expect(find.text('Budi Santoso'), findsOneWidget);
+        expect(find.text('Ekspor PDF'), findsOneWidget);
+
+        // Second attempt succeeds cleanly
+        await tester.tap(find.text('Ekspor PDF'));
+        await tester.pumpAndSettle();
+
+        expect(attempt, 2);
+        expect(
+          find.textContaining('Laporan PDF siap dibagikan'),
+          findsOneWidget,
+        );
       },
     );
   });

@@ -1,0 +1,620 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:advisight/core/constants/app_constants.dart';
+import 'package:advisight/features/academic_analysis/data/services/academic_report_pdf_builder.dart';
+import 'package:advisight/features/academic_analysis/data/services/pdf_font_loader.dart';
+import 'package:advisight/features/academic_analysis/domain/entities/academic_analysis_report.dart';
+import 'package:advisight/features/academic_analysis/domain/services/academic_report_pdf_formatter.dart';
+import 'package:advisight/features/academic_analysis/domain/usecases/run_academic_analysis_usecase.dart';
+import 'package:advisight/features/forward_chaining/domain/config/default_knowledge_base.dart';
+import 'package:advisight/features/forward_chaining/domain/config/fact_threshold_config.dart';
+import 'package:advisight/features/forward_chaining/domain/entities/fc_models.dart';
+import 'package:advisight/features/forward_chaining/domain/usecases/evaluate_forward_chaining_usecase.dart';
+import 'package:advisight/features/fuzzy_tsukamoto/domain/config/tsukamoto_config.dart';
+import 'package:advisight/features/fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
+import 'package:advisight/features/fuzzy_tsukamoto/domain/usecases/evaluate_fuzzy_tsukamoto_usecase.dart';
+import 'package:advisight/features/students/domain/entities/data_completeness.dart';
+import 'package:advisight/features/students/domain/entities/student_academic_profile.dart';
+import 'package:advisight/features/students/domain/usecases/validate_academic_readiness_usecase.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _ThrowingFuzzyUseCase extends EvaluateFuzzyTsukamotoUseCase {
+  @override
+  FuzzyAnalysisOutcome call(
+    StudentAcademicProfile profile, {
+    TsukamotoConfig? overrideConfig,
+    DateTime? evaluatedAt,
+  }) {
+    throw StateError('Simulasi error Fuzzy');
+  }
+}
+
+class _ThrowingFcUseCase extends EvaluateForwardChainingUseCase {
+  @override
+  FcAnalysisOutcome call(
+    StudentAcademicProfile profile, {
+    KnowledgeBase? overrideKnowledgeBase,
+    FactThresholdConfig? overrideThresholds,
+    DateTime? evaluatedAt,
+  }) {
+    throw StateError('Simulasi error Forward Chaining');
+  }
+}
+
+/// Counts `/Type /Page` entries in a generated PDF byte stream.
+int countPdfPages(Uint8List bytes) {
+  final raw = latin1.decode(bytes, allowInvalid: true);
+  return RegExp(r'/Type\s*/Page\b').allMatches(raw).length;
+}
+
+/// Extracts literal ASCII/Latin-1 text operators from zlib-compressed
+/// `package:pdf` content streams when rendered with Type1 Helvetica fallback.
+String extractPdfContentText(Uint8List bytes) {
+  final buffer = StringBuffer();
+  var index = 0;
+  final streamMarker = ascii.encode('stream');
+  final endStreamMarker = ascii.encode('endstream');
+
+  while (index < bytes.length - streamMarker.length) {
+    final streamPos = _indexOfBytes(bytes, streamMarker, index);
+    if (streamPos == -1) break;
+
+    var dataStart = streamPos + streamMarker.length;
+    if (dataStart < bytes.length && bytes[dataStart] == 0x0D) dataStart++;
+    if (dataStart < bytes.length && bytes[dataStart] == 0x0A) dataStart++;
+
+    final endPos = _indexOfBytes(bytes, endStreamMarker, dataStart);
+    if (endPos == -1) break;
+
+    var dataEnd = endPos;
+    if (dataEnd > dataStart && bytes[dataEnd - 1] == 0x0A) dataEnd--;
+    if (dataEnd > dataStart && bytes[dataEnd - 1] == 0x0D) dataEnd--;
+
+    final slice = bytes.sublist(dataStart, dataEnd);
+    try {
+      final decoded = zlib.decode(slice);
+      final textStream = latin1.decode(decoded, allowInvalid: true);
+      for (final match in RegExp(
+        r'\((?:\\.|[^\\)])*\)',
+      ).allMatches(textStream)) {
+        final rawLiteral = match.group(0)!;
+        final inner = rawLiteral
+            .substring(1, rawLiteral.length - 1)
+            .replaceAll(r'\(', '(')
+            .replaceAll(r'\)', ')')
+            .replaceAll(r'\\', r'\');
+        buffer.write(inner);
+      }
+      buffer.writeln();
+    } catch (_) {
+      // Non-content stream (e.g. font/ICC metadata) — ignore safely.
+    }
+
+    index = endPos + endStreamMarker.length;
+  }
+
+  return buffer.toString();
+}
+
+int _indexOfBytes(Uint8List haystack, List<int> needle, int start) {
+  for (var i = start; i <= haystack.length - needle.length; i++) {
+    var matched = true;
+    for (var j = 0; j < needle.length; j++) {
+      if (haystack[i + j] != needle[j]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return i;
+  }
+  return -1;
+}
+
+String compact(String raw) => raw.replaceAll(RegExp(r'\s+'), '');
+
+Matcher containsCompact(String expected) => predicate<String>(
+  (actual) => compact(actual).contains(compact(expected)),
+  'contains compact "$expected"',
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const validator = ValidateAcademicReadinessUseCase();
+  final fixedAnalyzedAt = DateTime(2026, 12, 14, 14, 30);
+  final fixedGeneratedAt = DateTime(2026, 12, 14, 15, 45);
+  final fontLoader = PdfFontLoader();
+  final builder = AcademicReportPdfBuilder(fontLoader: fontLoader);
+
+  StudentAcademicProfile makeProfile({
+    String id = 's1',
+    String name = 'Budi Santoso',
+    String nim = '220001',
+    String studyProgram = 'Teknik Informatika',
+    String concentration = 'Sistem Cerdas',
+    int cohortYear = 2022,
+    double? gpa = 2.30,
+    double? attendance = 65.0,
+    AttendanceStatus attStatus = AttendanceStatus.complete,
+    int completedSemesters = 4,
+    double? selfEfficacy = 2.10,
+    AssessmentStatus? assessmentStatus = AssessmentStatus.locked,
+    int answered = 16,
+    int totalActive = 16,
+    AcademicReadiness? overrideReadiness,
+  }) {
+    final readiness =
+        overrideReadiness ??
+        validator(
+          AcademicMetricsInput(
+            gpa: gpa,
+            assessmentStatus: assessmentStatus,
+            completedSemesters: completedSemesters,
+            attendanceAverage: attendance,
+            attendanceCompletionStatus: attStatus,
+            selfEfficacyScore: selfEfficacy,
+            answeredQuestionsCount: answered,
+            totalActiveQuestionsCount: totalActive,
+          ),
+        );
+
+    return StudentAcademicProfile(
+      respondentId: id,
+      respondentCode: 'RESP-$id',
+      fullName: name,
+      nim: nim,
+      classType: ClassType.reguler,
+      cohortYear: cohortYear,
+      studyProgramId: 'sp-1',
+      studyProgramName: studyProgram,
+      concentrationId: 'c-1',
+      concentrationName: concentration,
+      gpa: gpa,
+      assessmentStatus: assessmentStatus,
+      completedSemesters: completedSemesters,
+      attendanceAverage: attendance,
+      attendanceCompletionStatus: attStatus,
+      selfEfficacyScore: selfEfficacy,
+      answeredQuestionsCount: answered,
+      totalActiveQuestionsCount: totalActive,
+      readiness: readiness,
+    );
+  }
+
+  group('AcademicReportPdfFormatter', () {
+    test('sanitizes unsafe filename characters and preserves structure', () {
+      const student = StudentAnalysisReference(
+        respondentId: 'r-1',
+        respondentCode: 'RESP-1',
+        fullName: 'Aulia Putri',
+        nim: '22/TI:001*?',
+        studyProgramName: 'Teknik Informatika',
+        concentrationName: 'RPL',
+        cohortYear: 2022,
+        classType: ClassType.reguler,
+        completedSemesters: 4,
+        answeredQuestionsCount: 16,
+        totalActiveQuestionsCount: 16,
+      );
+
+      final name = AcademicReportPdfFormatter.buildReportFileName(
+        student,
+        fixedGeneratedAt,
+      );
+
+      expect(name, 'Laporan_Analisis_Akademik_22_TI_001_20261214_1545.pdf');
+      expect(name.contains('/'), isFalse);
+      expect(name.contains(':'), isFalse);
+      expect(name.contains('*'), isFalse);
+      expect(name.contains('?'), isFalse);
+    });
+
+    test('never converts null metrics to zero', () {
+      expect(AcademicReportPdfFormatter.formatGpa(null), 'Belum tersedia');
+      expect(
+        AcademicReportPdfFormatter.formatAttendance(null),
+        'Belum tersedia',
+      );
+      expect(
+        AcademicReportPdfFormatter.formatSelfEfficacy(null),
+        'Belum tersedia',
+      );
+      expect(AcademicReportPdfFormatter.formatScore(null), 'Belum tersedia');
+    });
+
+    test(
+      'maps extended mathematical symbols safely when font lacks glyphs',
+      () {
+        final safe = AcademicReportPdfFormatter.formatTextForPdf(
+          'Defuzzifikasi Z* = ∑(αᵢ·zᵢ) / ∑αᵢ • Kondisi A ∧ B ← R10 ≥ 75%',
+        );
+
+        expect(safe, contains('Sigma(alpha_i*z_i)'));
+        expect(safe, contains('AND'));
+        expect(safe, contains('<-'));
+        expect(safe, contains('>= 75%'));
+      },
+    );
+  });
+
+  group('AcademicReportPdfBuilder', () {
+    test('loads bundled Apache-2.0 Roboto TTF font assets cleanly', () async {
+      final fonts = await fontLoader.load(allowFallback: false);
+      expect(fonts.isBundledUnicode, isTrue);
+      expect(fonts.supportsRune('A'.runes.first), isTrue);
+      expect(fonts.supportsRune('–'.runes.first), isTrue);
+      expect(fonts.supportsRune('•'.runes.first), isTrue);
+    });
+
+    test('generates complete multi-page A4 PDF with bundled Roboto fonts and matches exact engine values', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+      final report = await orchestrator.call(
+        makeProfile(),
+        analyzedAt: fixedAnalyzedAt,
+      );
+
+      // 1. Real bundled Roboto TTF output
+      final unicodePdf = await builder.buildPdf(
+        report,
+        knowledgeBase: DefaultKnowledgeBase.simulationDraft,
+        generatedAt: fixedGeneratedAt,
+      );
+      expect(ascii.decode(unicodePdf.sublist(0, 5)), '%PDF-');
+      expect(countPdfPages(unicodePdf), greaterThanOrEqualTo(2));
+
+      // 2. Inspectable stream verification via Type1 fallback bundle
+      final inspectPdf = await builder.buildPdf(
+        report,
+        knowledgeBase: DefaultKnowledgeBase.simulationDraft,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final text = extractPdfContentText(inspectPdf);
+
+      expect(text, containsCompact('LAPORAN ANALISIS AKADEMIK MAHASISWA'));
+      expect(text, containsCompact('Smarter Insights, Better Guidance.'));
+      expect(text, containsCompact('Budi Santoso'));
+      expect(text, containsCompact('220001'));
+      expect(text, containsCompact('Teknik Informatika'));
+      expect(text, containsCompact('Analisis lengkap'));
+      expect(text, containsCompact('75.00'));
+      expect(text, containsCompact('Prioritas Tinggi'));
+      expect(text, containsCompact('R01'));
+      expect(text, containsCompact('R11'));
+      expect(text, containsCompact('Working Memory'));
+      expect(text, containsCompact('Indikasi Evaluasi Akademik Prioritas'));
+      expect(text, containsCompact('Konsultasi Akademik Terpadu Prioritas'));
+      expect(text, containsCompact('bukan diagnosis atau keputusan final'));
+      expect(text, containsCompact('Halaman 1 dari'));
+    });
+
+    test(
+      'generates partial PDF when only Fuzzy succeeds (FC notReady)',
+      () async {
+        final orchestrator = RunAcademicAnalysisUseCase();
+        final partialReadiness = const AcademicReadiness(
+          fuzzyReadiness: MethodReadiness(
+            methodName: 'Fuzzy Tsukamoto',
+            isReady: true,
+            issues: [],
+            completenessStatus: DataCompletenessStatus.complete,
+            summaryMessage: 'Data Fuzzy siap.',
+          ),
+          fcReadiness: MethodReadiness(
+            methodName: 'Forward Chaining',
+            isReady: false,
+            issues: ['Status asesmen masih DRAFT untuk kebutuhan aturan FC.'],
+            completenessStatus: DataCompletenessStatus.incompleteAssessment,
+            summaryMessage: 'Data Forward Chaining belum siap.',
+          ),
+          overallStatus: DataCompletenessStatus.incompleteAssessment,
+        );
+        final profile = makeProfile(
+          name: 'Siti Aminah',
+          nim: '220002',
+          gpa: 3.10,
+          attendance: 82.0,
+          selfEfficacy: 2.25,
+          overrideReadiness: partialReadiness,
+        );
+        final report = await orchestrator.call(
+          profile,
+          analyzedAt: fixedAnalyzedAt,
+        );
+
+        final pdf = await builder.buildPdf(
+          report,
+          generatedAt: fixedGeneratedAt,
+          fontBundle: PdfFontBundle.helveticaFallback(),
+        );
+        final text = extractPdfContentText(pdf);
+
+        expect(report.overallStatus, OverallAnalysisStatus.partial);
+        expect(text, containsCompact('Siti Aminah'));
+        expect(text, containsCompact('Analisis sebagian'));
+        expect(text, containsCompact('Skor Prioritas Akhir:'));
+        expect(
+          text,
+          containsCompact('Evaluasi Forward Chaining Belum Dapat Dijalankan'),
+        );
+      },
+    );
+
+    test('generates partial PDF when only Forward Chaining succeeds (Fuzzy notReady)', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+      final partialReadiness = const AcademicReadiness(
+        fuzzyReadiness: MethodReadiness(
+          methodName: 'Fuzzy Tsukamoto',
+          isReady: false,
+          issues: ['Kehadiran belum genap 4 semester (2/4 semester lengkap).'],
+          completenessStatus: DataCompletenessStatus.waitingAttendance,
+          summaryMessage: 'Data Fuzzy belum siap.',
+        ),
+        fcReadiness: MethodReadiness(
+          methodName: 'Forward Chaining',
+          isReady: true,
+          issues: [],
+          completenessStatus: DataCompletenessStatus.complete,
+          summaryMessage: 'Data Forward Chaining siap.',
+        ),
+        overallStatus: DataCompletenessStatus.waitingAttendance,
+      );
+      final profile = makeProfile(
+        name: 'Rafi Pratama',
+        nim: '220003',
+        gpa: 2.40,
+        attendance: 85.0,
+        selfEfficacy: 2.20,
+        overrideReadiness: partialReadiness,
+      );
+      final report = await orchestrator.call(
+        profile,
+        analyzedAt: fixedAnalyzedAt,
+      );
+
+      final pdf = await builder.buildPdf(
+        report,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final text = extractPdfContentText(pdf);
+
+      expect(report.overallStatus, OverallAnalysisStatus.partial);
+      expect(text, containsCompact('Rafi Pratama'));
+      expect(text, containsCompact('Analisis sebagian'));
+      expect(
+        text,
+        containsCompact('Evaluasi Fuzzy Tsukamoto Belum Dapat Dijalankan'),
+      );
+      expect(text, containsCompact('Basis Pengetahuan v1.0'));
+    });
+
+    test(
+      'generates partial PDF when Fuzzy fails but FC remains intact',
+      () async {
+        final orchestrator = RunAcademicAnalysisUseCase(
+          evaluateFuzzyUseCase: _ThrowingFuzzyUseCase(),
+        );
+        final report = await orchestrator.call(
+          makeProfile(name: 'Nadia Kusuma', nim: '220004'),
+          analyzedAt: fixedAnalyzedAt,
+        );
+
+        final pdf = await builder.buildPdf(
+          report,
+          generatedAt: fixedGeneratedAt,
+          fontBundle: PdfFontBundle.helveticaFallback(),
+        );
+        final text = extractPdfContentText(pdf);
+
+        expect(text, containsCompact('Nadia Kusuma'));
+        expect(
+          text,
+          containsCompact('Evaluasi Fuzzy Tsukamoto Gagal Diproses'),
+        );
+        expect(text, containsCompact('Konsultasi Akademik Terpadu Prioritas'));
+      },
+    );
+
+    test(
+      'generates partial PDF when FC fails but Fuzzy remains intact',
+      () async {
+        final orchestrator = RunAcademicAnalysisUseCase(
+          evaluateFcUseCase: _ThrowingFcUseCase(),
+        );
+        final report = await orchestrator.call(
+          makeProfile(name: 'Andi Wijaya', nim: '220005'),
+          analyzedAt: fixedAnalyzedAt,
+        );
+
+        final pdf = await builder.buildPdf(
+          report,
+          generatedAt: fixedGeneratedAt,
+          fontBundle: PdfFontBundle.helveticaFallback(),
+        );
+        final text = extractPdfContentText(pdf);
+
+        expect(text, containsCompact('Andi Wijaya'));
+        expect(text, containsCompact('75.00'));
+        expect(
+          text,
+          containsCompact('Evaluasi Forward Chaining Gagal Diproses'),
+        );
+      },
+    );
+
+    test('generates unavailable PDF when both methods are notReady without turning nulls into zeros', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+      final profile = makeProfile(
+        name: 'Dian Pertiwi',
+        nim: '220006',
+        studyProgram: '-',
+        concentration: '',
+        cohortYear: 0,
+        gpa: null,
+        attendance: null,
+        attStatus: AttendanceStatus.notStarted,
+        completedSemesters: 0,
+        selfEfficacy: null,
+        assessmentStatus: AssessmentStatus.draft,
+        answered: 0,
+        totalActive: 16,
+      );
+      final report = await orchestrator.call(
+        profile,
+        analyzedAt: fixedAnalyzedAt,
+      );
+
+      final pdf = await builder.buildPdf(
+        report,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final text = extractPdfContentText(pdf);
+
+      expect(report.overallStatus, OverallAnalysisStatus.unavailable);
+      expect(text, containsCompact('Dian Pertiwi'));
+      expect(text, containsCompact('Analisis belum tersedia'));
+      expect(text, containsCompact('Belum tersedia'));
+      expect(
+        compact(text).contains(compact('Skor Prioritas Akhir: 0.00')),
+        isFalse,
+      );
+    });
+
+    test('handles Forward Chaining noResult explicitly without claiming problem-free', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+      final emptyKb = KnowledgeBase(
+        version: 'v1.0-empty-rules',
+        isSimulationMode: true,
+        validationNote: 'Test noResult KB',
+        facts: DefaultKnowledgeBase.simulationDraft.facts,
+        rules: const [],
+        recommendations: DefaultKnowledgeBase.simulationDraft.recommendations,
+      );
+      final report = await orchestrator.call(
+        makeProfile(
+          name: 'Dewi Permata',
+          nim: '220007',
+          gpa: 3.85,
+          attendance: 96.0,
+          selfEfficacy: 3.80,
+        ),
+        analyzedAt: fixedAnalyzedAt,
+        overrideKnowledgeBase: emptyKb,
+      );
+
+      final pdf = await builder.buildPdf(
+        report,
+        knowledgeBase: emptyKb,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final text = extractPdfContentText(pdf);
+
+      expect(report.fcExecution.isNoResult, isTrue);
+      expect(text, containsCompact('Dewi Permata'));
+      expect(
+        text,
+        containsCompact('Tidak Ada Rule Terpenuhi (Bukan Kegagalan)'),
+      );
+      expect(
+        text,
+        containsCompact('tidak menyimpulkan mahasiswa bebas dari permasalahan'),
+      );
+    });
+
+    test('paginates cleanly across multiple pages with 27 active Fuzzy rules and full Indonesian Unicode', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+      final baseReport = await orchestrator.call(
+        makeProfile(
+          name: 'Zahra Al-Faruq — Mahasiswa Uji',
+          nim: '220008',
+          gpa: 2.30,
+          attendance: 65.0,
+          selfEfficacy: 2.10,
+        ),
+        analyzedAt: fixedAnalyzedAt,
+      );
+
+      final baseFuzzy = baseReport.fuzzyOutcome!.result!;
+      final synthetic27Evaluations = <RuleEvaluation>[
+        for (var i = 1; i <= 27; i++)
+          RuleEvaluation(
+            rule: TsukamotoRule(
+              ruleNumber: i,
+              gpaLevel: FuzzyLevel.values[(i - 1) % 3],
+              attendanceLevel: FuzzyLevel.values[((i - 1) ~/ 3) % 3],
+              selfEfficacyLevel: FuzzyLevel.values[((i - 1) ~/ 9) % 3],
+              consequent: i.isEven
+                  ? OutputConsequent.highPriority
+                  : OutputConsequent.lowPriority,
+            ),
+            gpaDegree: 0.45,
+            attendanceDegree: 0.50,
+            selfEfficacyDegree: 0.35,
+            alphaPredicate: 0.35,
+            crispZ: i.isEven ? 75.0 : 25.0,
+            weightedContribution: (i.isEven ? 75.0 : 25.0) * 0.35,
+          ),
+      ];
+
+      final largeFuzzyResult = TsukamotoResult(
+        status: baseFuzzy.status,
+        input: baseFuzzy.input,
+        gpaMembership: baseFuzzy.gpaMembership,
+        attendanceMembership: baseFuzzy.attendanceMembership,
+        selfEfficacyMembership: baseFuzzy.selfEfficacyMembership,
+        ruleEvaluations: synthetic27Evaluations,
+        sumAlpha: baseFuzzy.sumAlpha,
+        sumAlphaZ: baseFuzzy.sumAlphaZ,
+        finalScore: baseFuzzy.finalScore,
+        priorityCategory: baseFuzzy.priorityCategory,
+        configVersion: baseFuzzy.configVersion,
+        isSimulationMode: baseFuzzy.isSimulationMode,
+        evaluatedAt: baseFuzzy.evaluatedAt,
+      );
+
+      final largeReport = AcademicAnalysisReport(
+        student: baseReport.student,
+        analyzedAt: baseReport.analyzedAt,
+        overallStatus: baseReport.overallStatus,
+        readiness: baseReport.readiness,
+        fuzzyExecution: MethodExecutionOverview<FuzzyAnalysisOutcome>(
+          status: MethodAnalysisStatus.success,
+          readiness: baseReport.fuzzyExecution.readiness,
+          outcome: FuzzyAnalysisOutcome.success(
+            readiness: baseReport.fuzzyExecution.readiness,
+            result: largeFuzzyResult,
+            guidance: baseReport.fuzzyOutcome!.guidance!,
+          ),
+        ),
+        fcExecution: baseReport.fcExecution,
+        summary: baseReport.summary,
+      );
+
+      // Bundled Roboto TTF multi-page test
+      final unicodeMultiPage = await builder.buildPdf(
+        largeReport,
+        generatedAt: fixedGeneratedAt,
+      );
+      expect(countPdfPages(unicodeMultiPage), greaterThanOrEqualTo(3));
+
+      // Stream check with Type1 fallback to inspect page headers & footers
+      final inspectMultiPage = await builder.buildPdf(
+        largeReport,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final pagesCount = countPdfPages(inspectMultiPage);
+      expect(pagesCount, greaterThanOrEqualTo(3));
+      final text = extractPdfContentText(inspectMultiPage);
+      expect(text, containsCompact('Halaman 1 dari $pagesCount'));
+      expect(text, containsCompact('Halaman $pagesCount dari $pagesCount'));
+      expect(text, containsCompact('R27'));
+      expect(text, containsCompact('Penutup & Catatan Etis'));
+    });
+  });
+}

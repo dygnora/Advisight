@@ -14,11 +14,15 @@ class ReportHeaderCard extends StatelessWidget {
     required this.report,
     required this.onBackToDetail,
     this.onRefreshAnalysis,
+    this.onExportPdf,
+    this.isExportingPdf = false,
   });
 
   final AcademicAnalysisReport report;
   final VoidCallback onBackToDetail;
   final VoidCallback? onRefreshAnalysis;
+  final VoidCallback? onExportPdf;
+  final bool isExportingPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -120,17 +124,31 @@ class ReportHeaderCard extends StatelessWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                OutlinedButton.icon(
-                  onPressed: onBackToDetail,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: const Text('Kembali ke Detail Mahasiswa'),
-                ),
+                if (onExportPdf != null)
+                  FilledButton.icon(
+                    onPressed: isExportingPdf ? null : onExportPdf,
+                    icon: isExportingPdf
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                    label: Text(
+                      isExportingPdf ? 'Membuat PDF...' : 'Ekspor PDF',
+                    ),
+                  ),
                 if (onRefreshAnalysis != null)
                   FilledButton.tonalIcon(
                     onPressed: onRefreshAnalysis,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: const Text('Perbarui Analisis'),
                   ),
+                OutlinedButton.icon(
+                  onPressed: onBackToDetail,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: const Text('Kembali ke Detail Mahasiswa'),
+                ),
               ],
             ),
           ],
