@@ -46,3 +46,24 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Android Signing Keys (Wajib agar key rilis Play Store tidak bocor)
+android/key.properties
+**/*.jks
+**/*.keystore
+
+# Windows OS junk
+Thumbs.db
+desktop.ini
+
+# Python Virtual Environment & Cache
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]

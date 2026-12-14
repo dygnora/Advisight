@@ -1,0 +1,56 @@
+import '../../../../core/errors/error_mapper.dart';
+import '../../domain/entities/advisor_profile.dart';
+import '../../domain/repositories/auth_repository.dart';
+import '../datasources/auth_remote_datasource.dart';
+
+class AuthRepositoryImpl implements AuthRepository {
+  AuthRepositoryImpl(this._remoteDataSource);
+
+  final AuthRemoteDataSource _remoteDataSource;
+
+  @override
+  Stream<bool> watchAuthenticatedState() {
+    return _remoteDataSource.watchAuthenticatedState();
+  }
+
+  @override
+  bool get isAuthenticated => _remoteDataSource.isAuthenticated;
+
+  @override
+  String? get currentUserId => _remoteDataSource.currentUserId;
+
+  @override
+  Future<AdvisorProfile> signIn({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final model = await _remoteDataSource.signIn(
+        email: email,
+        password: password,
+      );
+      return model.toEntity();
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    try {
+      await _remoteDataSource.signOut();
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<AdvisorProfile?> getCurrentAdvisorProfile() async {
+    try {
+      final model = await _remoteDataSource.fetchCurrentProfile();
+      return model?.toEntity();
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+}

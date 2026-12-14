@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'core/constants/app_constants.dart';
+import 'core/constants/route_constants.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
+import 'core/widgets/error_state_view.dart';
+import 'core/widgets/loading_state_view.dart';
+import 'features/auth/presentation/pages/login_screen.dart';
+import 'features/auth/presentation/providers/auth_providers.dart';
+import 'features/dashboard/presentation/pages/main_shell_screen.dart';
+import 'features/splash/presentation/pages/splash_screen.dart';
+
+/// Root Material 3 application widget for Advisight.
+class AdvisightApp extends ConsumerWidget {
+  const AdvisightApp({super.key, this.initError, this.skipSplash = false});
+
+  final String? initError;
+  final bool skipSplash;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
+    return MaterialApp(
+      title: AppConstants.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
+      initialRoute: RouteConstants.splash,
+      onGenerateRoute: (settings) {
+        return switch (settings.name) {
+          RouteConstants.login => MaterialPageRoute<void>(
+            builder: (_) => const LoginScreen(),
+            settings: settings,
+          ),
+          RouteConstants.home => MaterialPageRoute<void>(
+            builder: (_) => const MainShellScreen(),
+            settings: settings,
+          ),
+          RouteConstants.splash || _ => MaterialPageRoute<void>(
+            builder: (_) => initError != null
+                ? _ConfigurationErrorScreen(message: initError!)
+                : _SplashAndAuthGate(skipSplash: skipSplash),
+            settings: settings,
+          ),
+        };
+      },
+    );
+  }
+}
+
+class _SplashAndAuthGate extends StatefulWidget {
+  const _SplashAndAuthGate({required this.skipSplash});
+
+  final bool skipSplash;
+
+  @override
+  State<_SplashAndAuthGate> createState() => _SplashAndAuthGateState();
+}
+
+class _SplashAndAuthGateState extends State<_SplashAndAuthGate> {
+  late bool _splashDone = widget.skipSplash;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_splashDone) {
+      return SplashScreen(
+        onFinished: () {
+          if (mounted) {
+            setState(() => _splashDone = true);
+          }
+        },
+      );
+    }
+    return const AuthGate();
+  }
+}
+
+/// Switches automatically between [LoginScreen] and [MainShellScreen] based on
+/// Supabase authentication state.
+class AuthGate extends ConsumerWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authSessionStreamProvider);
+    return authState.when(
+      data: (isAuthenticated) {
+        if (!isAuthenticated) {
+          return const LoginScreen();
+        }
+        return const MainShellScreen();
+      },
+      loading: () => const Scaffold(
+        body: LoadingStateView(message: 'Memeriksa sesi Dosen PA...'),
+      ),
+      error: (err, _) => Scaffold(
+        body: ErrorStateView(
+          title: 'Kesalahan Autentikasi',
+          message: err.toString(),
+          onRetry: () => ref.invalidate(authSessionStreamProvider),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConfigurationErrorScreen extends StatelessWidget {
+  const _ConfigurationErrorScreen({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text(AppConstants.appName)),
+      body: ErrorStateView(
+        icon: Icons.settings_suggest_outlined,
+        title: 'Konfigurasi Supabase Diperlukan',
+        message: message,
+      ),
+    );
+  }
+}
