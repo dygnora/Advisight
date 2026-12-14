@@ -1,0 +1,3119 @@
+{
+  "kb": {
+    "version": "v1.0",
+    "isSimulationMode": false,
+    "facts": [
+      {
+        "code": "IPK_PERLU_PERHATIAN",
+        "type": "INITIAL"
+      },
+      {
+        "code": "IPK_CUKUP",
+        "type": "INITIAL"
+      },
+      {
+        "code": "IPK_TINGGI",
+        "type": "INITIAL"
+      },
+      {
+        "code": "KEHADIRAN_DI_BAWAH_STANDAR",
+        "type": "INITIAL"
+      },
+      {
+        "code": "KEHADIRAN_MEMENUHI_STANDAR",
+        "type": "INITIAL"
+      },
+      {
+        "code": "SE_RENDAH",
+        "type": "INITIAL"
+      },
+      {
+        "code": "SE_SEDANG",
+        "type": "INITIAL"
+      },
+      {
+        "code": "SE_TINGGI",
+        "type": "INITIAL"
+      },
+      {
+        "code": "INDIKASI_EVALUASI_PRIORITAS",
+        "type": "DERIVED"
+      },
+      {
+        "code": "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+        "type": "DERIVED"
+      },
+      {
+        "code": "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "type": "DERIVED"
+      },
+      {
+        "code": "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "type": "DERIVED"
+      },
+      {
+        "code": "INDIKASI_KONDISI_BAIK",
+        "type": "DERIVED"
+      },
+      {
+        "code": "INDIKASI_KONSULTASI_BERKALA",
+        "type": "DERIVED"
+      },
+      {
+        "code": "GOAL_KONSULTASI_TERPADU",
+        "type": "GOAL"
+      },
+      {
+        "code": "GOAL_EVALUASI_AKADEMIK",
+        "type": "GOAL"
+      },
+      {
+        "code": "GOAL_PEMANTAUAN_KEHADIRAN",
+        "type": "GOAL"
+      },
+      {
+        "code": "GOAL_STRATEGI_BELAJAR",
+        "type": "GOAL"
+      },
+      {
+        "code": "GOAL_DUKUNGAN_SELF_EFFICACY",
+        "type": "GOAL"
+      },
+      {
+        "code": "GOAL_PEMELIHARAAN_PRESTASI",
+        "type": "GOAL"
+      }
+    ],
+    "rules": [
+      {
+        "code": "R01",
+        "conditions": [
+          "IPK_PERLU_PERHATIAN",
+          "KEHADIRAN_DI_BAWAH_STANDAR"
+        ],
+        "conclusions": [
+          "INDIKASI_EVALUASI_PRIORITAS"
+        ],
+        "priorityOrder": 10,
+        "isActive": true
+      },
+      {
+        "code": "R02",
+        "conditions": [
+          "IPK_PERLU_PERHATIAN",
+          "KEHADIRAN_MEMENUHI_STANDAR"
+        ],
+        "conclusions": [
+          "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+        ],
+        "priorityOrder": 20,
+        "isActive": true
+      },
+      {
+        "code": "R03",
+        "conditions": [
+          "IPK_CUKUP",
+          "KEHADIRAN_DI_BAWAH_STANDAR"
+        ],
+        "conclusions": [
+          "INDIKASI_PEMANTAUAN_KEHADIRAN"
+        ],
+        "priorityOrder": 30,
+        "isActive": true
+      },
+      {
+        "code": "R04",
+        "conditions": [
+          "IPK_TINGGI",
+          "KEHADIRAN_DI_BAWAH_STANDAR"
+        ],
+        "conclusions": [
+          "INDIKASI_PEMANTAUAN_KEHADIRAN"
+        ],
+        "priorityOrder": 40,
+        "isActive": true
+      },
+      {
+        "code": "R05",
+        "conditions": [
+          "SE_RENDAH"
+        ],
+        "conclusions": [
+          "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+        ],
+        "priorityOrder": 50,
+        "isActive": true
+      },
+      {
+        "code": "R06",
+        "conditions": [
+          "IPK_TINGGI",
+          "KEHADIRAN_MEMENUHI_STANDAR",
+          "SE_TINGGI"
+        ],
+        "conclusions": [
+          "INDIKASI_KONDISI_BAIK"
+        ],
+        "priorityOrder": 60,
+        "isActive": true
+      },
+      {
+        "code": "R07",
+        "conditions": [
+          "IPK_TINGGI",
+          "KEHADIRAN_MEMENUHI_STANDAR",
+          "SE_SEDANG"
+        ],
+        "conclusions": [
+          "INDIKASI_KONDISI_BAIK"
+        ],
+        "priorityOrder": 65,
+        "isActive": true
+      },
+      {
+        "code": "R08",
+        "conditions": [
+          "IPK_CUKUP",
+          "KEHADIRAN_MEMENUHI_STANDAR",
+          "SE_TINGGI"
+        ],
+        "conclusions": [
+          "INDIKASI_KONSULTASI_BERKALA"
+        ],
+        "priorityOrder": 70,
+        "isActive": true
+      },
+      {
+        "code": "R09",
+        "conditions": [
+          "IPK_CUKUP",
+          "KEHADIRAN_MEMENUHI_STANDAR",
+          "SE_SEDANG"
+        ],
+        "conclusions": [
+          "INDIKASI_KONSULTASI_BERKALA"
+        ],
+        "priorityOrder": 75,
+        "isActive": true
+      },
+      {
+        "code": "R10",
+        "conditions": [
+          "INDIKASI_EVALUASI_PRIORITAS",
+          "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+        ],
+        "conclusions": [
+          "GOAL_KONSULTASI_TERPADU",
+          "GOAL_EVALUASI_AKADEMIK",
+          "GOAL_PEMANTAUAN_KEHADIRAN",
+          "GOAL_DUKUNGAN_SELF_EFFICACY"
+        ],
+        "priorityOrder": 100,
+        "isActive": true
+      },
+      {
+        "code": "R11",
+        "conditions": [
+          "INDIKASI_EVALUASI_PRIORITAS"
+        ],
+        "conclusions": [
+          "GOAL_EVALUASI_AKADEMIK",
+          "GOAL_PEMANTAUAN_KEHADIRAN"
+        ],
+        "priorityOrder": 110,
+        "isActive": true
+      },
+      {
+        "code": "R12",
+        "conditions": [
+          "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+        ],
+        "conclusions": [
+          "GOAL_EVALUASI_AKADEMIK",
+          "GOAL_STRATEGI_BELAJAR"
+        ],
+        "priorityOrder": 120,
+        "isActive": true
+      },
+      {
+        "code": "R13",
+        "conditions": [
+          "INDIKASI_PEMANTAUAN_KEHADIRAN"
+        ],
+        "conclusions": [
+          "GOAL_PEMANTAUAN_KEHADIRAN"
+        ],
+        "priorityOrder": 130,
+        "isActive": true
+      },
+      {
+        "code": "R14",
+        "conditions": [
+          "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+        ],
+        "conclusions": [
+          "GOAL_DUKUNGAN_SELF_EFFICACY"
+        ],
+        "priorityOrder": 140,
+        "isActive": true
+      },
+      {
+        "code": "R15",
+        "conditions": [
+          "INDIKASI_KONDISI_BAIK"
+        ],
+        "conclusions": [
+          "GOAL_PEMELIHARAAN_PRESTASI"
+        ],
+        "priorityOrder": 150,
+        "isActive": true
+      },
+      {
+        "code": "R16",
+        "conditions": [
+          "INDIKASI_KONSULTASI_BERKALA"
+        ],
+        "conclusions": [
+          "GOAL_PEMELIHARAAN_PRESTASI"
+        ],
+        "priorityOrder": 160,
+        "isActive": true
+      }
+    ],
+    "recommendations": [
+      {
+        "code": "REC_KONSULTASI_TERPADU",
+        "triggerFactCode": "GOAL_KONSULTASI_TERPADU",
+        "priorityOrder": 10,
+        "isActive": true
+      },
+      {
+        "code": "REC_EVALUASI_AKADEMIK",
+        "triggerFactCode": "GOAL_EVALUASI_AKADEMIK",
+        "priorityOrder": 20,
+        "isActive": true
+      },
+      {
+        "code": "REC_PEMANTAUAN_KEHADIRAN",
+        "triggerFactCode": "GOAL_PEMANTAUAN_KEHADIRAN",
+        "priorityOrder": 30,
+        "isActive": true
+      },
+      {
+        "code": "REC_STRATEGI_BELAJAR",
+        "triggerFactCode": "GOAL_STRATEGI_BELAJAR",
+        "priorityOrder": 40,
+        "isActive": true
+      },
+      {
+        "code": "REC_DUKUNGAN_SELF_EFFICACY",
+        "triggerFactCode": "GOAL_DUKUNGAN_SELF_EFFICACY",
+        "priorityOrder": 50,
+        "isActive": true
+      },
+      {
+        "code": "REC_PEMELIHARAAN_PRESTASI",
+        "triggerFactCode": "GOAL_PEMELIHARAAN_PRESTASI",
+        "priorityOrder": 60,
+        "isActive": true
+      }
+    ]
+  },
+  "cases": {
+    "combo_low_low_low": {
+      "input": {
+        "gpa": 2.3,
+        "att": 65.0,
+        "se": 2.1
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_KONSULTASI_TERPADU",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_KONSULTASI_TERPADU",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R01",
+        "R05",
+        "R10",
+        "R11",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R01",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 3,
+          "rule": "R10",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 4,
+          "rule": "R11",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "produced": [],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 5,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_KONSULTASI_TERPADU",
+          "title": "Konsultasi Akademik Terpadu Prioritas",
+          "triggeredBy": [
+            "R10"
+          ],
+          "supportingFacts": [
+            "GOAL_KONSULTASI_TERPADU"
+          ],
+          "whyAppears": "Muncul karena kombinasi IPK yang perlu perhatian (< 2,75), kehadiran di bawah standar (< 75%), dan skor Self-Efficacy rendah (< 2,50) terdeteksi secara bersamaan.",
+          "advisorSteps": [
+            "Jadwalkan sesi bimbingan tatap muka bersama Dosen PA dalam 1–2 minggu.",
+            "Tinjau mata kuliah dengan capaian rendah dan rencana perbaikan studi.",
+            "Identifikasi kendala akademik maupun non-akademik secara suportif tanpa menghakimi."
+          ]
+        },
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R10",
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R10",
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        },
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R10",
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "combo_low_low_med": {
+      "input": {
+        "gpa": 2.3,
+        "att": 65.0,
+        "se": 2.8
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "firedRuleCodes": [
+        "R01",
+        "R11"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R01",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R11",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "produced": [
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "combo_low_low_high": {
+      "input": {
+        "gpa": 2.3,
+        "att": 65.0,
+        "se": 3.6
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "firedRuleCodes": [
+        "R01",
+        "R11"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R01",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R11",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "produced": [
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    },
+    "combo_low_ok_low": {
+      "input": {
+        "gpa": 2.3,
+        "att": 85.0,
+        "se": 2.1
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_STRATEGI_BELAJAR",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_STRATEGI_BELAJAR",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R02",
+        "R05",
+        "R12",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R02",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 3,
+          "rule": "R12",
+          "matched": [
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ],
+          "produced": [
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_STRATEGI_BELAJAR"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_STRATEGI_BELAJAR"
+          ]
+        },
+        {
+          "n": 4,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_STRATEGI_BELAJAR",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R12"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_STRATEGI_BELAJAR",
+          "title": "Pendampingan Strategi Belajar Akademik",
+          "triggeredBy": [
+            "R12"
+          ],
+          "supportingFacts": [
+            "GOAL_STRATEGI_BELAJAR"
+          ],
+          "whyAppears": "Muncul karena kehadiran perkuliahan sudah memenuhi standar (≥ 75%), namun capaian IPK masih di bawah 2,75 sehingga fokus pendampingan diarahkan pada efektivitas belajar.",
+          "advisorSteps": [
+            "Evaluasi cara mencatat, mengulang materi, dan persiapan kuis/ujian.",
+            "Arahkan mahasiswa mengikuti asistensi atau kelompok belajar terarah.",
+            "Pantau hasil evaluasi tengah semester (UTS) lebih awal."
+          ]
+        },
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "combo_low_ok_med": {
+      "input": {
+        "gpa": 2.3,
+        "att": 85.0,
+        "se": 2.8
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_STRATEGI_BELAJAR"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_STRATEGI_BELAJAR"
+      ],
+      "firedRuleCodes": [
+        "R02",
+        "R12"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R02",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R12",
+          "matched": [
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ],
+          "produced": [
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_STRATEGI_BELAJAR"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_STRATEGI_BELAJAR"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R12"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_STRATEGI_BELAJAR",
+          "title": "Pendampingan Strategi Belajar Akademik",
+          "triggeredBy": [
+            "R12"
+          ],
+          "supportingFacts": [
+            "GOAL_STRATEGI_BELAJAR"
+          ],
+          "whyAppears": "Muncul karena kehadiran perkuliahan sudah memenuhi standar (≥ 75%), namun capaian IPK masih di bawah 2,75 sehingga fokus pendampingan diarahkan pada efektivitas belajar.",
+          "advisorSteps": [
+            "Evaluasi cara mencatat, mengulang materi, dan persiapan kuis/ujian.",
+            "Arahkan mahasiswa mengikuti asistensi atau kelompok belajar terarah.",
+            "Pantau hasil evaluasi tengah semester (UTS) lebih awal."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "combo_low_ok_high": {
+      "input": {
+        "gpa": 2.3,
+        "att": 85.0,
+        "se": 3.6
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_STRATEGI_BELAJAR"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_STRATEGI_BELAJAR"
+      ],
+      "firedRuleCodes": [
+        "R02",
+        "R12"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R02",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R12",
+          "matched": [
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI"
+          ],
+          "produced": [
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_STRATEGI_BELAJAR"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_PENDAMPINGAN_STRATEGI_STUDI",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_STRATEGI_BELAJAR"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R12"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_STRATEGI_BELAJAR",
+          "title": "Pendampingan Strategi Belajar Akademik",
+          "triggeredBy": [
+            "R12"
+          ],
+          "supportingFacts": [
+            "GOAL_STRATEGI_BELAJAR"
+          ],
+          "whyAppears": "Muncul karena kehadiran perkuliahan sudah memenuhi standar (≥ 75%), namun capaian IPK masih di bawah 2,75 sehingga fokus pendampingan diarahkan pada efektivitas belajar.",
+          "advisorSteps": [
+            "Evaluasi cara mencatat, mengulang materi, dan persiapan kuis/ujian.",
+            "Arahkan mahasiswa mengikuti asistensi atau kelompok belajar terarah.",
+            "Pantau hasil evaluasi tengah semester (UTS) lebih awal."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    },
+    "combo_med_low_low": {
+      "input": {
+        "gpa": 3.0,
+        "att": 65.0,
+        "se": 2.1
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R03",
+        "R05",
+        "R13",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R03",
+          "matched": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 3,
+          "rule": "R13",
+          "matched": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "produced": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 4,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R13"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        },
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "combo_med_low_med": {
+      "input": {
+        "gpa": 3.0,
+        "att": 65.0,
+        "se": 2.8
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "firedRuleCodes": [
+        "R03",
+        "R13"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R03",
+          "matched": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R13",
+          "matched": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "produced": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R13"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "combo_med_low_high": {
+      "input": {
+        "gpa": 3.0,
+        "att": 65.0,
+        "se": 3.6
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "firedRuleCodes": [
+        "R03",
+        "R13"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R03",
+          "matched": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R13",
+          "matched": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "produced": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R13"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    },
+    "combo_med_ok_low": {
+      "input": {
+        "gpa": 3.0,
+        "att": 85.0,
+        "se": 2.1
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R05",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "combo_med_ok_med": {
+      "input": {
+        "gpa": 3.0,
+        "att": 85.0,
+        "se": 2.8
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R09",
+        "R16"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R09",
+          "matched": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG"
+          ],
+          "produced": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONSULTASI_BERKALA"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R16",
+          "matched": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONSULTASI_BERKALA",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R16"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "combo_med_ok_high": {
+      "input": {
+        "gpa": 3.0,
+        "att": 85.0,
+        "se": 3.6
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R08",
+        "R16"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R08",
+          "matched": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI"
+          ],
+          "produced": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONSULTASI_BERKALA"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R16",
+          "matched": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONSULTASI_BERKALA",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R16"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    },
+    "combo_high_low_low": {
+      "input": {
+        "gpa": 3.8,
+        "att": 65.0,
+        "se": 2.1
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R04",
+        "R05",
+        "R13",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R04",
+          "matched": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 3,
+          "rule": "R13",
+          "matched": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "produced": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 4,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R13"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        },
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "combo_high_low_med": {
+      "input": {
+        "gpa": 3.8,
+        "att": 65.0,
+        "se": 2.8
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "firedRuleCodes": [
+        "R04",
+        "R13"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R04",
+          "matched": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R13",
+          "matched": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "produced": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R13"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "combo_high_low_high": {
+      "input": {
+        "gpa": 3.8,
+        "att": 65.0,
+        "se": 3.6
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_PEMANTAUAN_KEHADIRAN",
+        "GOAL_PEMANTAUAN_KEHADIRAN"
+      ],
+      "firedRuleCodes": [
+        "R04",
+        "R13"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R04",
+          "matched": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R13",
+          "matched": [
+            "INDIKASI_PEMANTAUAN_KEHADIRAN"
+          ],
+          "produced": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_PEMANTAUAN_KEHADIRAN",
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R13"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    },
+    "combo_high_ok_low": {
+      "input": {
+        "gpa": 3.8,
+        "att": 85.0,
+        "se": 2.1
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R05",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "combo_high_ok_med": {
+      "input": {
+        "gpa": 3.8,
+        "att": 85.0,
+        "se": 2.8
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R07",
+        "R15"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R07",
+          "matched": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG"
+          ],
+          "produced": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONDISI_BAIK"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R15",
+          "matched": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONDISI_BAIK",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R15"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "combo_high_ok_high": {
+      "input": {
+        "gpa": 3.8,
+        "att": 85.0,
+        "se": 3.6
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R06",
+        "R15"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R06",
+          "matched": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI"
+          ],
+          "produced": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONDISI_BAIK"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R15",
+          "matched": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONDISI_BAIK",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R15"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    },
+    "thresh_just_below_all": {
+      "input": {
+        "gpa": 2.74,
+        "att": 74.9,
+        "se": 2.49
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_KONSULTASI_TERPADU",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_KONSULTASI_TERPADU",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R01",
+        "R05",
+        "R10",
+        "R11",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R01",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 3,
+          "rule": "R10",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 4,
+          "rule": "R11",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "produced": [],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 5,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_KONSULTASI_TERPADU",
+          "title": "Konsultasi Akademik Terpadu Prioritas",
+          "triggeredBy": [
+            "R10"
+          ],
+          "supportingFacts": [
+            "GOAL_KONSULTASI_TERPADU"
+          ],
+          "whyAppears": "Muncul karena kombinasi IPK yang perlu perhatian (< 2,75), kehadiran di bawah standar (< 75%), dan skor Self-Efficacy rendah (< 2,50) terdeteksi secara bersamaan.",
+          "advisorSteps": [
+            "Jadwalkan sesi bimbingan tatap muka bersama Dosen PA dalam 1–2 minggu.",
+            "Tinjau mata kuliah dengan capaian rendah dan rencana perbaikan studi.",
+            "Identifikasi kendala akademik maupun non-akademik secara suportif tanpa menghakimi."
+          ]
+        },
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R10",
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R10",
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        },
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R10",
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "thresh_exact_low_to_mid": {
+      "input": {
+        "gpa": 2.75,
+        "att": 75.0,
+        "se": 2.5
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R09",
+        "R16"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R09",
+          "matched": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG"
+          ],
+          "produced": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONSULTASI_BERKALA"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R16",
+          "matched": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONSULTASI_BERKALA",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R16"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "thresh_exact_mid_max": {
+      "input": {
+        "gpa": 3.5,
+        "att": 75.0,
+        "se": 3.2499
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_CUKUP",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_SEDANG",
+        "INDIKASI_KONSULTASI_BERKALA",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R09",
+        "R16"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R09",
+          "matched": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG"
+          ],
+          "produced": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONSULTASI_BERKALA"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R16",
+          "matched": [
+            "INDIKASI_KONSULTASI_BERKALA"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_CUKUP",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_SEDANG",
+            "INDIKASI_KONSULTASI_BERKALA",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R16"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori cukup/baik (2,75–3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat sedang. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada pada rentang 2,75–3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat cukup/sedang."
+      ]
+    },
+    "thresh_exact_mid_to_high": {
+      "input": {
+        "gpa": 3.5001,
+        "att": 75.0,
+        "se": 3.25
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R06",
+        "R15"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R06",
+          "matched": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI"
+          ],
+          "produced": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONDISI_BAIK"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R15",
+          "matched": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONDISI_BAIK",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R15"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    },
+    "domain_min_bound": {
+      "input": {
+        "gpa": 0.0,
+        "att": 0.0,
+        "se": 1.0
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH"
+      ],
+      "derivedFacts": [
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_KONSULTASI_TERPADU",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "finalWorkingMemory": [
+        "IPK_PERLU_PERHATIAN",
+        "KEHADIRAN_DI_BAWAH_STANDAR",
+        "SE_RENDAH",
+        "INDIKASI_EVALUASI_PRIORITAS",
+        "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+        "GOAL_KONSULTASI_TERPADU",
+        "GOAL_EVALUASI_AKADEMIK",
+        "GOAL_PEMANTAUAN_KEHADIRAN",
+        "GOAL_DUKUNGAN_SELF_EFFICACY"
+      ],
+      "firedRuleCodes": [
+        "R01",
+        "R05",
+        "R10",
+        "R11",
+        "R14"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R01",
+          "matched": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR"
+          ],
+          "produced": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R05",
+          "matched": [
+            "SE_RENDAH"
+          ],
+          "produced": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 3,
+          "rule": "R10",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 4,
+          "rule": "R11",
+          "matched": [
+            "INDIKASI_EVALUASI_PRIORITAS"
+          ],
+          "produced": [],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        },
+        {
+          "n": 5,
+          "rule": "R14",
+          "matched": [
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "produced": [],
+          "snapshot": [
+            "IPK_PERLU_PERHATIAN",
+            "KEHADIRAN_DI_BAWAH_STANDAR",
+            "SE_RENDAH",
+            "INDIKASI_EVALUASI_PRIORITAS",
+            "INDIKASI_DUKUNGAN_SELF_EFFICACY",
+            "GOAL_KONSULTASI_TERPADU",
+            "GOAL_EVALUASI_AKADEMIK",
+            "GOAL_PEMANTAUAN_KEHADIRAN",
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_KONSULTASI_TERPADU",
+          "title": "Konsultasi Akademik Terpadu Prioritas",
+          "triggeredBy": [
+            "R10"
+          ],
+          "supportingFacts": [
+            "GOAL_KONSULTASI_TERPADU"
+          ],
+          "whyAppears": "Muncul karena kombinasi IPK yang perlu perhatian (< 2,75), kehadiran di bawah standar (< 75%), dan skor Self-Efficacy rendah (< 2,50) terdeteksi secara bersamaan.",
+          "advisorSteps": [
+            "Jadwalkan sesi bimbingan tatap muka bersama Dosen PA dalam 1–2 minggu.",
+            "Tinjau mata kuliah dengan capaian rendah dan rencana perbaikan studi.",
+            "Identifikasi kendala akademik maupun non-akademik secara suportif tanpa menghakimi."
+          ]
+        },
+        {
+          "code": "REC_EVALUASI_AKADEMIK",
+          "title": "Evaluasi Kinerja & Rencana Studi",
+          "triggeredBy": [
+            "R10",
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_EVALUASI_AKADEMIK"
+          ],
+          "whyAppears": "Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.",
+          "advisorSteps": [
+            "Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.",
+            "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.",
+            "Susun target capaian IPK realistis bersama Dosen PA."
+          ]
+        },
+        {
+          "code": "REC_PEMANTAUAN_KEHADIRAN",
+          "title": "Pemantauan Kehadiran & Keterlibatan Perkuliahan",
+          "triggeredBy": [
+            "R10",
+            "R11"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMANTAUAN_KEHADIRAN"
+          ],
+          "whyAppears": "Muncul karena rata-rata kehadiran 4 semester berada di bawah batas umum 75%, yang berisiko memengaruhi keikutsertaan evaluasi perkuliahan.",
+          "advisorSteps": [
+            "Klarifikasi kendala kehadiran secara objektif (jadwal, kesehatan, transportasi, atau pekerjaan).",
+            "Lakukan pemantauan presensi setiap pertengahan semester.",
+            "Koordinasikan dengan dosen pengampu bila ada ketentuan batas minimal kehadiran UAS."
+          ]
+        },
+        {
+          "code": "REC_DUKUNGAN_SELF_EFFICACY",
+          "title": "Penguatan Kepercayaan Diri Akademik",
+          "triggeredBy": [
+            "R10",
+            "R14"
+          ],
+          "supportingFacts": [
+            "GOAL_DUKUNGAN_SELF_EFFICACY"
+          ],
+          "whyAppears": "Muncul karena skor rata-rata Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50), sehingga penguatan keyakinan diri akademik dapat membantu proses studi.",
+          "advisorSteps": [
+            "Berikan umpan balik bertahap dan konstruktif atas tugas atau kemajuan studi.",
+            "Dorong keterlibatan bertahap dalam diskusi kelas dan konsultasi rutin dengan Dosen PA.",
+            "Perhatikan skor dimensi TIASS terendah mahasiswa sebagai bahan diskusi bimbingan."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada rentang yang perlu perhatian (< 2,75), rata-rata kehadiran 4 semester di bawah standar umum 75%, serta skor Academic Self-Efficacy berada di bawah titik tengah skala (< 2,50). Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di bawah 2,75.",
+        "Rata-rata kehadiran 4 semester berada di bawah 75%.",
+        "Kepercayaan diri dalam menjalani tugas akademik (Self-Efficacy) perlu penguatan (< 2,50)."
+      ]
+    },
+    "domain_max_bound": {
+      "input": {
+        "gpa": 4.0,
+        "att": 100.0,
+        "se": 4.0
+      },
+      "status": "complete",
+      "kbVersion": "v1.0",
+      "initialFacts": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI"
+      ],
+      "derivedFacts": [
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "finalWorkingMemory": [
+        "IPK_TINGGI",
+        "KEHADIRAN_MEMENUHI_STANDAR",
+        "SE_TINGGI",
+        "INDIKASI_KONDISI_BAIK",
+        "GOAL_PEMELIHARAAN_PRESTASI"
+      ],
+      "firedRuleCodes": [
+        "R06",
+        "R15"
+      ],
+      "iterations": [
+        {
+          "n": 1,
+          "rule": "R06",
+          "matched": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI"
+          ],
+          "produced": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONDISI_BAIK"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "R15",
+          "matched": [
+            "INDIKASI_KONDISI_BAIK"
+          ],
+          "produced": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "snapshot": [
+            "IPK_TINGGI",
+            "KEHADIRAN_MEMENUHI_STANDAR",
+            "SE_TINGGI",
+            "INDIKASI_KONDISI_BAIK",
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ]
+        }
+      ],
+      "recommendations": [
+        {
+          "code": "REC_PEMELIHARAAN_PRESTASI",
+          "title": "Pemeliharaan Capaian & Pengayaan Akademik",
+          "triggeredBy": [
+            "R15"
+          ],
+          "supportingFacts": [
+            "GOAL_PEMELIHARAAN_PRESTASI"
+          ],
+          "whyAppears": "Muncul karena indikator IPK, kehadiran, dan Self-Efficacy berada pada kondisi baik atau stabil.",
+          "advisorSteps": [
+            "Pertahankan ritme belajar dan kehadiran yang sudah baik.",
+            "Arahkan mahasiswa pada kegiatan pengayaan seperti asisten praktikum, riset dosen, atau lomba akademik.",
+            "Lakukan konsultasi rutin terjadwal setiap awal semester."
+          ]
+        }
+      ],
+      "conditionSummary": "Berdasarkan data akademik yang tercatat, capaian IPK berada pada kategori tinggi (> 3,50), rata-rata kehadiran memenuhi standar minimal 75%, serta skor Academic Self-Efficacy berada pada tingkat tinggi. Kondisi ini menjadi dasar penentuan rekomendasi pendampingan akademik di bawah ini.",
+      "plainBullets": [
+        "Indeks Prestasi Kumulatif (IPK) berada di atas 3,50.",
+        "Rata-rata kehadiran 4 semester memenuhi standar minimal (≥ 75%).",
+        "Kepercayaan diri akademik (Self-Efficacy) berada pada tingkat baik/tinggi."
+      ]
+    }
+  }
+}
