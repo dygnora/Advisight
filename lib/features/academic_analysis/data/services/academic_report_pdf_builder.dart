@@ -72,17 +72,19 @@ class AcademicReportPdfBuilder {
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(32, 28, 32, 30),
-        header: (context) => _buildRunningHeader(createdAt, safe),
+        margin: const pw.EdgeInsets.fromLTRB(34, 28, 34, 28),
+        header: (context) => context.pageNumber == 1
+            ? pw.SizedBox()
+            : _buildContinuationHeader(report.student, safe),
         footer: (context) => _buildRunningFooter(context, createdAt, safe),
         build: (context) => [
           _buildCoverBanner(report, createdAt, safe),
           pw.SizedBox(height: 12),
-          _buildIdentityAndInputsSection(report, safe),
+          _buildStudentIdentitySection(report.student, safe),
           pw.SizedBox(height: 12),
-          _buildAnalysisStatusSection(report, createdAt, safe),
+          _buildExecutiveSummarySection(report, safe),
           pw.SizedBox(height: 12),
-          _buildIntegratedSummarySection(report, safe),
+          _buildAcademicIndicatorsSection(report.student, safe),
           pw.SizedBox(height: 14),
           ..._buildFuzzySection(report, safe),
           pw.SizedBox(height: 14),
@@ -99,19 +101,21 @@ class AcademicReportPdfBuilder {
   }
 
   // ---------------------------------------------------------------------------
-  // Running Header & Footer (Every Page)
+  // Continuation Header (Pages 2..N) & Running Footer (Every Page)
   // ---------------------------------------------------------------------------
 
-  pw.Widget _buildRunningHeader(
-    DateTime generatedAt,
+  pw.Widget _buildContinuationHeader(
+    StudentAnalysisReference student,
     String Function(String) safe,
   ) {
+    final nimText =
+        AcademicReportPdfFormatter.optionalField(student.nim) ?? 'Tanpa NIM';
     return pw.Container(
-      margin: const pw.EdgeInsets.only(bottom: 12),
-      padding: const pw.EdgeInsets.only(bottom: 6),
+      margin: const pw.EdgeInsets.only(bottom: 10),
+      padding: const pw.EdgeInsets.only(bottom: 5),
       decoration: const pw.BoxDecoration(
         border: pw.Border(
-          bottom: pw.BorderSide(color: _brandPrimary, width: 1.5),
+          bottom: pw.BorderSide(color: _brandPrimary, width: 1.2),
         ),
       ),
       child: pw.Row(
@@ -121,51 +125,36 @@ class AcademicReportPdfBuilder {
           pw.Row(
             children: [
               pw.Container(
-                width: 22,
-                height: 22,
+                width: 16,
+                height: 16,
                 alignment: pw.Alignment.center,
                 decoration: pw.BoxDecoration(
                   color: _brandPrimary,
-                  borderRadius: pw.BorderRadius.circular(5),
+                  borderRadius: pw.BorderRadius.circular(3.5),
                 ),
                 child: pw.Text(
                   'A',
                   style: pw.TextStyle(
-                    fontSize: 12,
+                    fontSize: 9.5,
                     fontWeight: pw.FontWeight.bold,
                     color: PdfColors.white,
                   ),
                 ),
               ),
-              pw.SizedBox(width: 8),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Text(
-                    safe('Advisight - Laporan Analisis Akademik Mahasiswa'),
-                    style: pw.TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: pw.FontWeight.bold,
-                      color: _brandPrimary,
-                    ),
-                  ),
-                  pw.Text(
-                    safe('Smarter Insights, Better Guidance.'),
-                    style: pw.TextStyle(
-                      fontSize: 7.5,
-                      fontStyle: pw.FontStyle.italic,
-                      color: _brandSecondary,
-                    ),
-                  ),
-                ],
+              pw.SizedBox(width: 6),
+              pw.Text(
+                safe('Advisight • Laporan Analisis Akademik Mahasiswa'),
+                style: pw.TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: pw.FontWeight.bold,
+                  color: _brandPrimary,
+                ),
               ),
             ],
           ),
           pw.Text(
-            safe(
-              'Dibuat: ${AcademicReportPdfFormatter.formatDateTime(generatedAt)}',
-            ),
-            style: const pw.TextStyle(fontSize: 8, color: _slate),
+            safe('${student.fullName} (NIM $nimText)'),
+            style: const pw.TextStyle(fontSize: 8.2, color: _slate),
           ),
         ],
       ),
@@ -178,8 +167,8 @@ class AcademicReportPdfBuilder {
     String Function(String) safe,
   ) {
     return pw.Container(
-      margin: const pw.EdgeInsets.only(top: 10),
-      padding: const pw.EdgeInsets.only(top: 6),
+      margin: const pw.EdgeInsets.only(top: 8),
+      padding: const pw.EdgeInsets.only(top: 5),
       decoration: const pw.BoxDecoration(
         border: pw.Border(top: pw.BorderSide(color: _border)),
       ),
@@ -188,14 +177,14 @@ class AcademicReportPdfBuilder {
         children: [
           pw.Text(
             safe(
-              'Advisight | Dokumen Pendukung Keputusan Dosen PA | ${AcademicReportPdfFormatter.formatDateTime(generatedAt)}',
+              'Advisight — Dokumen Pendukung Keputusan Dosen PA • ${AcademicReportPdfFormatter.formatDateTime(generatedAt)}',
             ),
-            style: const pw.TextStyle(fontSize: 7.5, color: _slate),
+            style: const pw.TextStyle(fontSize: 7.8, color: _slate),
           ),
           pw.Text(
             safe('Halaman ${context.pageNumber} dari ${context.pagesCount}'),
             style: pw.TextStyle(
-              fontSize: 7.5,
+              fontSize: 7.8,
               fontWeight: pw.FontWeight.bold,
               color: _brandPrimary,
             ),
@@ -206,7 +195,7 @@ class AcademicReportPdfBuilder {
   }
 
   // ---------------------------------------------------------------------------
-  // Halaman 1: Header Dokumen, Identitas, Status, & Ringkasan Terpadu
+  // Halaman 1 Cover Banner
   // ---------------------------------------------------------------------------
 
   pw.Widget _buildCoverBanner(
@@ -228,7 +217,7 @@ class AcademicReportPdfBuilder {
       padding: const pw.EdgeInsets.all(14),
       decoration: pw.BoxDecoration(
         color: _bgPrimaryTint,
-        border: pw.Border.all(color: _brandPrimary, width: 1),
+        border: pw.Border.all(color: _brandPrimary, width: 1.1),
         borderRadius: pw.BorderRadius.circular(6),
       ),
       child: pw.Column(
@@ -239,45 +228,70 @@ class AcademicReportPdfBuilder {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                child: pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
                   children: [
-                    pw.Text(
-                      'ADVISIGHT',
-                      style: pw.TextStyle(
-                        fontSize: 9,
-                        fontWeight: pw.FontWeight.bold,
-                        color: _brandSecondary,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                    pw.SizedBox(height: 2),
-                    pw.Text(
-                      'LAPORAN ANALISIS AKADEMIK MAHASISWA',
-                      style: pw.TextStyle(
-                        fontSize: 15,
-                        fontWeight: pw.FontWeight.bold,
+                    pw.Container(
+                      width: 30,
+                      height: 30,
+                      alignment: pw.Alignment.center,
+                      decoration: pw.BoxDecoration(
                         color: _brandPrimary,
+                        borderRadius: pw.BorderRadius.circular(6),
+                      ),
+                      child: pw.Text(
+                        'A',
+                        style: pw.TextStyle(
+                          fontSize: 16,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.white,
+                        ),
                       ),
                     ),
-                    pw.SizedBox(height: 2),
-                    pw.Text(
-                      'Smarter Insights, Better Guidance.',
-                      style: pw.TextStyle(
-                        fontSize: 9,
-                        fontStyle: pw.FontStyle.italic,
-                        color: _slate,
+                    pw.SizedBox(width: 10),
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            'ADVISIGHT',
+                            style: pw.TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: pw.FontWeight.bold,
+                              color: _brandSecondary,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          pw.SizedBox(height: 1),
+                          pw.Text(
+                            'LAPORAN ANALISIS AKADEMIK MAHASISWA',
+                            style: pw.TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: pw.FontWeight.bold,
+                              color: _brandPrimary,
+                            ),
+                          ),
+                          pw.SizedBox(height: 1),
+                          pw.Text(
+                            'Smarter Insights, Better Guidance.',
+                            style: pw.TextStyle(
+                              fontSize: 8.8,
+                              fontStyle: pw.FontStyle.italic,
+                              color: _slate,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              pw.SizedBox(width: 12),
+              pw.SizedBox(width: 10),
               _pillBadge(statusText, statusColor, safe),
             ],
           ),
-          pw.SizedBox(height: 8),
-          pw.Container(height: 1, color: _border),
+          pw.SizedBox(height: 9),
+          pw.Container(height: 0.8, color: _border),
           pw.SizedBox(height: 6),
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -286,13 +300,13 @@ class AcademicReportPdfBuilder {
                 safe(
                   'Waktu Analisis: ${AcademicReportPdfFormatter.formatDateTime(report.analyzedAt)}',
                 ),
-                style: const pw.TextStyle(fontSize: 8.5, color: _slate),
+                style: const pw.TextStyle(fontSize: 8.3, color: _slate),
               ),
               pw.Text(
                 safe(
                   'Waktu Pembuatan PDF: ${AcademicReportPdfFormatter.formatDateTime(generatedAt)}',
                 ),
-                style: const pw.TextStyle(fontSize: 8.5, color: _slate),
+                style: const pw.TextStyle(fontSize: 8.3, color: _slate),
               ),
             ],
           ),
@@ -301,84 +315,58 @@ class AcademicReportPdfBuilder {
     );
   }
 
-  pw.Widget _buildIdentityAndInputsSection(
-    AcademicAnalysisReport report,
+  // ---------------------------------------------------------------------------
+  // BAGIAN 1 — IDENTITAS MAHASISWA (Compact 2-Column Scan Grid)
+  // ---------------------------------------------------------------------------
+
+  pw.Widget _buildStudentIdentitySection(
+    StudentAnalysisReference s,
     String Function(String) safe,
   ) {
-    final s = report.student;
-    final identityRows = <List<String>>[
-      ['Nama Mahasiswa', s.fullName],
-      [
+    final fields = <MapEntry<String, String>>[
+      MapEntry('Nama Mahasiswa', s.fullName),
+      MapEntry(
         'NIM',
         AcademicReportPdfFormatter.optionalField(s.nim) ?? 'Belum tersedia',
-      ],
+      ),
       if (AcademicReportPdfFormatter.hasMeaningfulValue(s.studyProgramName))
-        ['Program Studi', s.studyProgramName.trim()],
+        MapEntry('Program Studi', s.studyProgramName.trim()),
       if (AcademicReportPdfFormatter.hasMeaningfulValue(s.concentrationName))
-        ['Konsentrasi', s.concentrationName.trim()],
-      if (s.cohortYear > 0) ['Angkatan', '${s.cohortYear}'],
-      ['Kelas', s.classType.dbValue],
+        MapEntry('Konsentrasi', s.concentrationName.trim()),
+      if (s.cohortYear > 0) MapEntry('Angkatan', '${s.cohortYear}'),
+      MapEntry('Kelas', s.classType.dbValue),
     ];
 
-    final saCountText = s.totalActiveQuestionsCount > 0
-        ? '${s.answeredQuestionsCount}/${s.totalActiveQuestionsCount} pertanyaan aktif terjawab'
-        : 'Belum tersedia';
-
-    final inputRows = <List<String>>[
-      ['IPK', AcademicReportPdfFormatter.formatGpa(s.gpa), 'Skala 0.00 - 4.00'],
-      [
-        'Rata-rata Kehadiran',
-        AcademicReportPdfFormatter.formatAttendance(s.attendanceAverage),
-        s.completedSemesters > 0
-            ? '${s.completedSemesters} semester tercatat (0% - 100%)'
-            : 'Skala 0% - 100%',
-      ],
-      [
-        'Academic Self-Efficacy',
-        AcademicReportPdfFormatter.formatSelfEfficacy(s.selfEfficacyScore),
-        'Skala efektif 1.00 - 4.00 ($saCountText)',
-      ],
-    ];
+    final rows = <pw.TableRow>[];
+    for (var i = 0; i < fields.length; i += 2) {
+      final left = fields[i];
+      final right = i + 1 < fields.length ? fields[i + 1] : null;
+      rows.add(
+        pw.TableRow(
+          children: [
+            _identityCell(left.key, left.value, safe),
+            if (right != null)
+              _identityCell(right.key, right.value, safe)
+            else
+              pw.SizedBox(),
+          ],
+        ),
+      );
+    }
 
     return pw.Wrap(
       children: [
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            _sectionHeader(
-              '1. Identitas Mahasiswa & Indikator Akademik',
-              _brandPrimary,
-              safe,
-            ),
-            _keyValueTable(identityRows, safe),
-            pw.SizedBox(height: 8),
-            pw.TableHelper.fromTextArray(
-              headers: [
-                safe('Indikator Akademik'),
-                safe('Nilai Tercatat'),
-                safe('Keterangan / Skala'),
-              ],
-              data: [
-                for (final row in inputRows)
-                  [safe(row[0]), safe(row[1]), safe(row[2])],
-              ],
-              headerStyle: pw.TextStyle(
-                fontSize: 8.5,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColors.white,
-              ),
-              headerDecoration: const pw.BoxDecoration(color: _brandPrimary),
-              cellStyle: const pw.TextStyle(fontSize: 8.5, color: _ink),
-              cellPadding: const pw.EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 5,
-              ),
-              border: pw.TableBorder.all(color: _border),
+            _sectionHeader('1. Identitas Mahasiswa', _brandPrimary, safe),
+            pw.Table(
+              border: pw.TableBorder.all(color: _borderSoft),
               columnWidths: const {
-                0: pw.FlexColumnWidth(2.1),
-                1: pw.FlexColumnWidth(1.5),
-                2: pw.FlexColumnWidth(3.0),
+                0: pw.FlexColumnWidth(1),
+                1: pw.FlexColumnWidth(1),
               },
+              children: rows,
             ),
           ],
         ),
@@ -386,154 +374,49 @@ class AcademicReportPdfBuilder {
     );
   }
 
-  pw.Widget _buildAnalysisStatusSection(
+  pw.Widget _identityCell(
+    String label,
+    String value,
+    String Function(String) safe,
+  ) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            safe(label),
+            style: pw.TextStyle(
+              fontSize: 7.8,
+              fontWeight: pw.FontWeight.bold,
+              color: _slate,
+            ),
+          ),
+          pw.SizedBox(height: 1.5),
+          pw.Text(
+            safe(value),
+            style: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+              color: _ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // BAGIAN 2 — RINGKASAN EKSEKUTIF
+  // ---------------------------------------------------------------------------
+
+  pw.Widget _buildExecutiveSummarySection(
     AcademicAnalysisReport report,
-    DateTime generatedAt,
     String Function(String) safe,
   ) {
     final overallLabel = AcademicReportPdfFormatter.overallStatusBadgeLabel(
       report.overallStatus,
     );
-
-    final fuzzyReason = _branchReasonText(
-      methodLabel: 'Fuzzy Tsukamoto',
-      execution: report.fuzzyExecution,
-      perspectiveExplanation: report.summary.fuzzyPerspective.explanation,
-    );
-    final fcReason = _branchReasonText(
-      methodLabel: 'Forward Chaining',
-      execution: report.fcExecution,
-      perspectiveExplanation: report.summary.fcPerspective.explanation,
-    );
-
-    return pw.Wrap(
-      children: [
-        pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            _sectionHeader('2. Status Analisis Terpadu', _brandPrimary, safe),
-            pw.Container(
-              width: double.infinity,
-              padding: const pw.EdgeInsets.all(10),
-              decoration: pw.BoxDecoration(
-                color: _bgNeutralTint,
-                border: pw.Border.all(color: _border),
-                borderRadius: pw.BorderRadius.circular(5),
-              ),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text(
-                        safe('Status Keseluruhan: $overallLabel'),
-                        style: pw.TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: pw.FontWeight.bold,
-                          color: _ink,
-                        ),
-                      ),
-                      pw.Text(
-                        safe(
-                          'Analisis: ${AcademicReportPdfFormatter.formatDateTime(report.analyzedAt)}',
-                        ),
-                        style: const pw.TextStyle(fontSize: 8, color: _slate),
-                      ),
-                    ],
-                  ),
-                  pw.SizedBox(height: 6),
-                  _statusDetailRow(
-                    methodName: 'Fuzzy Tsukamoto',
-                    status: report.fuzzyExecution.status,
-                    detail: fuzzyReason,
-                    safe: safe,
-                  ),
-                  pw.SizedBox(height: 4),
-                  _statusDetailRow(
-                    methodName: 'Forward Chaining',
-                    status: report.fcExecution.status,
-                    detail: fcReason,
-                    safe: safe,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  String _branchReasonText<T>({
-    required String methodLabel,
-    required MethodExecutionOverview<T> execution,
-    required String perspectiveExplanation,
-  }) {
-    if (execution.isSuccess) {
-      return '$methodLabel berhasil dijalankan pada data akademik yang siap.';
-    }
-    if (execution.isNotReady) {
-      final issues = execution.readiness.issues;
-      return issues.isEmpty
-          ? execution.readiness.summaryMessage
-          : '${execution.readiness.summaryMessage} (${issues.join(' ')})';
-    }
-    if (execution.isNoResult) {
-      return perspectiveExplanation;
-    }
-    return execution.errorMessage ??
-        '$methodLabel mengalami kendala teknis saat pemrosesan.';
-  }
-
-  pw.Widget _statusDetailRow({
-    required String methodName,
-    required MethodAnalysisStatus status,
-    required String detail,
-    required String Function(String) safe,
-  }) {
-    final badgeColor = switch (status) {
-      MethodAnalysisStatus.success => _priorityLow,
-      MethodAnalysisStatus.notReady => _warning,
-      MethodAnalysisStatus.noResult => _brandPrimary,
-      MethodAnalysisStatus.failed => _priorityHigh,
-    };
-
-    return pw.Row(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.SizedBox(
-          width: 112,
-          child: _pillBadge(methodName, badgeColor, safe),
-        ),
-        pw.SizedBox(width: 8),
-        pw.Expanded(
-          child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                safe('Status: ${status.label}'),
-                style: pw.TextStyle(
-                  fontSize: 8.5,
-                  fontWeight: pw.FontWeight.bold,
-                  color: badgeColor,
-                ),
-              ),
-              pw.Text(
-                safe(detail),
-                style: const pw.TextStyle(fontSize: 8.2, color: _ink),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _buildIntegratedSummarySection(
-    AcademicAnalysisReport report,
-    String Function(String) safe,
-  ) {
     final fuzzy = report.summary.fuzzyPerspective;
     final fc = report.summary.fcPerspective;
 
@@ -542,11 +425,45 @@ class AcademicReportPdfBuilder {
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            _sectionHeader(
-              '3. Ringkasan Terpadu (Parallel Inference)',
-              _brandPrimary,
-              safe,
+            _sectionHeader('2. Ringkasan Eksekutif', _brandPrimary, safe),
+            pw.Container(
+              width: double.infinity,
+              padding: const pw.EdgeInsets.all(9),
+              decoration: pw.BoxDecoration(
+                color: _bgNeutralTint,
+                border: pw.Border.all(color: _border),
+                borderRadius: pw.BorderRadius.circular(5),
+              ),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    safe('Status Kelengkapan Analisis: $overallLabel'),
+                    style: pw.TextStyle(
+                      fontSize: 9,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _ink,
+                    ),
+                  ),
+                  pw.Row(
+                    children: [
+                      _pillBadge(
+                        'Fuzzy: ${report.fuzzyExecution.status.label}',
+                        _statusColorFor(report.fuzzyExecution.status),
+                        safe,
+                      ),
+                      pw.SizedBox(width: 6),
+                      _pillBadge(
+                        'FC: ${report.fcExecution.status.label}',
+                        _statusColorFor(report.fcExecution.status),
+                        safe,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
+            pw.SizedBox(height: 8),
             pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
@@ -573,15 +490,24 @@ class AcademicReportPdfBuilder {
                         pw.Text(
                           safe(fuzzy.headline),
                           style: pw.TextStyle(
-                            fontSize: 8.8,
+                            fontSize: 9,
                             fontWeight: pw.FontWeight.bold,
                             color: _ink,
                           ),
                         ),
                         pw.SizedBox(height: 3),
                         pw.Text(
-                          safe(fuzzy.explanation),
-                          style: const pw.TextStyle(fontSize: 8.2, color: _ink),
+                          safe(
+                            _concisePerspectiveText(
+                              report.fuzzyExecution,
+                              fuzzy.explanation,
+                            ),
+                          ),
+                          style: const pw.TextStyle(
+                            fontSize: 8.4,
+                            color: _ink,
+                            lineSpacing: 1.4,
+                          ),
                         ),
                       ],
                     ),
@@ -611,15 +537,24 @@ class AcademicReportPdfBuilder {
                         pw.Text(
                           safe(fc.headline),
                           style: pw.TextStyle(
-                            fontSize: 8.8,
+                            fontSize: 9,
                             fontWeight: pw.FontWeight.bold,
                             color: _ink,
                           ),
                         ),
                         pw.SizedBox(height: 3),
                         pw.Text(
-                          safe(fc.explanation),
-                          style: const pw.TextStyle(fontSize: 8.2, color: _ink),
+                          safe(
+                            _concisePerspectiveText(
+                              report.fcExecution,
+                              fc.explanation,
+                            ),
+                          ),
+                          style: const pw.TextStyle(
+                            fontSize: 8.4,
+                            color: _ink,
+                            lineSpacing: 1.4,
+                          ),
                         ),
                       ],
                     ),
@@ -640,9 +575,9 @@ class AcademicReportPdfBuilder {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(
-                    safe('Kesimpulan Analisis Terpadu'),
+                    safe('Kesimpulan Terpadu'),
                     style: pw.TextStyle(
-                      fontSize: 9,
+                      fontSize: 9.2,
                       fontWeight: pw.FontWeight.bold,
                       color: _brandPrimary,
                     ),
@@ -650,7 +585,11 @@ class AcademicReportPdfBuilder {
                   pw.SizedBox(height: 3),
                   pw.Text(
                     safe(report.summary.overallConclusion),
-                    style: const pw.TextStyle(fontSize: 8.5, color: _ink),
+                    style: const pw.TextStyle(
+                      fontSize: 8.6,
+                      color: _ink,
+                      lineSpacing: 1.4,
+                    ),
                   ),
                   pw.SizedBox(height: 6),
                   pw.Text(
@@ -665,9 +604,10 @@ class AcademicReportPdfBuilder {
                   pw.Text(
                     safe(report.summary.advisorDecisionNote),
                     style: pw.TextStyle(
-                      fontSize: 8.2,
+                      fontSize: 8.3,
                       fontStyle: pw.FontStyle.italic,
                       color: _slate,
+                      lineSpacing: 1.3,
                     ),
                   ),
                 ],
@@ -679,8 +619,123 @@ class AcademicReportPdfBuilder {
     );
   }
 
+  /// Avoids repeating `summaryMessage` twice inside the executive card when
+  /// [IntegratedSummaryBuilder] appends `Kekurangan: ...` onto an already
+  /// issue-detailed `summaryMessage`.
+  String _concisePerspectiveText<T>(
+    MethodExecutionOverview<T> execution,
+    String perspectiveExplanation,
+  ) {
+    if (execution.isNotReady) {
+      return execution.readiness.summaryMessage;
+    }
+    return perspectiveExplanation;
+  }
+
+  PdfColor _statusColorFor(MethodAnalysisStatus status) {
+    return switch (status) {
+      MethodAnalysisStatus.success => _priorityLow,
+      MethodAnalysisStatus.notReady => _warning,
+      MethodAnalysisStatus.noResult => _brandPrimary,
+      MethodAnalysisStatus.failed => _priorityHigh,
+    };
+  }
+
   // ---------------------------------------------------------------------------
-  // Bagian Fuzzy Tsukamoto
+  // BAGIAN 3 — INDIKATOR AKADEMIK
+  // ---------------------------------------------------------------------------
+
+  pw.Widget _buildAcademicIndicatorsSection(
+    StudentAnalysisReference s,
+    String Function(String) safe,
+  ) {
+    final questionnaireText = s.totalActiveQuestionsCount > 0
+        ? '${s.answeredQuestionsCount} / ${s.totalActiveQuestionsCount} item aktif'
+        : 'Belum tersedia';
+    final questionnaireNote = s.totalActiveQuestionsCount > 0
+        ? (s.answeredQuestionsCount == s.totalActiveQuestionsCount
+              ? 'Seluruh pertanyaan aktif terjawab (terpisah dari skor 1.00–4.00)'
+              : 'Keterisian item kuesioner (terpisah dari skor 1.00–4.00)')
+        : 'Data instrumen kuesioner tidak tersedia';
+
+    final rows = <List<String>>[
+      [
+        'Indeks Prestasi Kumulatif (IPK)',
+        AcademicReportPdfFormatter.formatGpa(s.gpa),
+        'Skala 0.00 – 4.00',
+      ],
+      [
+        'Rata-rata Kehadiran',
+        AcademicReportPdfFormatter.formatAttendance(s.attendanceAverage),
+        s.completedSemesters > 0
+            ? '${s.completedSemesters} semester tercatat (0% – 100%)'
+            : 'Skala 0% – 100%',
+      ],
+      [
+        'Academic Self-Efficacy',
+        AcademicReportPdfFormatter.formatSelfEfficacy(s.selfEfficacyScore),
+        'Skala efektif Likert 1.00 – 4.00',
+      ],
+      ['Rasio Keterisian Kuesioner', questionnaireText, questionnaireNote],
+    ];
+
+    return pw.Wrap(
+      children: [
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            _sectionHeader('3. Indikator Akademik', _brandPrimary, safe),
+            pw.TableHelper.fromTextArray(
+              headers: [
+                safe('Indikator Akademik'),
+                safe('Nilai Tercatat'),
+                safe('Skala / Keterangan'),
+              ],
+              data: [
+                for (final row in rows)
+                  [safe(row[0]), safe(row[1]), safe(row[2])],
+              ],
+              headerStyle: pw.TextStyle(
+                fontSize: 8.6,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              headerAlignments: const {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerRight,
+                2: pw.Alignment.centerLeft,
+              },
+              cellAlignments: const {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerRight,
+                2: pw.Alignment.centerLeft,
+              },
+              headerDecoration: const pw.BoxDecoration(color: _brandPrimary),
+              oddRowDecoration: const pw.BoxDecoration(color: _bgNeutralTint),
+              cellStyle: const pw.TextStyle(fontSize: 8.6, color: _ink),
+              headerPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 6,
+              ),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 5.5,
+              ),
+              border: pw.TableBorder.all(color: _border),
+              columnWidths: const {
+                0: pw.FlexColumnWidth(2.2),
+                1: pw.FlexColumnWidth(1.4),
+                2: pw.FlexColumnWidth(3.0),
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // BAGIAN 4 — HASIL FUZZY TSUKAMOTO
   // ---------------------------------------------------------------------------
 
   List<pw.Widget> _buildFuzzySection(
@@ -701,12 +756,7 @@ class AcademicReportPdfBuilder {
         MethodAnalysisStatus.failed || MethodAnalysisStatus.success =>
           'Evaluasi Fuzzy Tsukamoto Gagal Diproses',
       };
-      final statusColor = switch (exec.status) {
-        MethodAnalysisStatus.notReady => _warning,
-        MethodAnalysisStatus.noResult => _brandPrimary,
-        MethodAnalysisStatus.failed ||
-        MethodAnalysisStatus.success => _priorityHigh,
-      };
+      final statusColor = _statusColorFor(exec.status);
       final bgColor = switch (exec.status) {
         MethodAnalysisStatus.notReady => _bgWarningTint,
         MethodAnalysisStatus.noResult => _bgPrimaryTint,
@@ -756,7 +806,6 @@ class AcademicReportPdfBuilder {
     };
 
     return [
-      // Keep section title together with score summary & gauge bar
       pw.Wrap(
         children: [
           pw.Column(
@@ -780,39 +829,45 @@ class AcademicReportPdfBuilder {
                   children: [
                     pw.Row(
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: pw.CrossAxisAlignment.center,
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
-                        pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text(
-                              safe('Skor Prioritas Akhir: $scoreText / 100'),
-                              style: pw.TextStyle(
-                                fontSize: 12,
-                                fontWeight: pw.FontWeight.bold,
-                                color: _brandPrimary,
-                              ),
-                            ),
-                            if (guidance != null)
+                        pw.Expanded(
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: [
                               pw.Text(
-                                safe(
-                                  '${guidance.subBandLabel} • ${guidance.urgencyFrame}',
-                                ),
-                                style: const pw.TextStyle(
-                                  fontSize: 8.5,
-                                  color: _slate,
+                                safe('Skor Prioritas Akhir: $scoreText / 100'),
+                                style: pw.TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: _brandPrimary,
                                 ),
                               ),
-                          ],
+                              if (guidance != null) ...[
+                                pw.SizedBox(height: 2),
+                                pw.Text(
+                                  safe(
+                                    '${guidance.subBandLabel} • ${guidance.urgencyFrame}',
+                                  ),
+                                  style: const pw.TextStyle(
+                                    fontSize: 8.6,
+                                    color: _slate,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                        pw.Row(
+                        pw.SizedBox(width: 8),
+                        pw.Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
                           children: [
                             _pillBadge(
                               'Prioritas $categoryLabel',
                               categoryColor,
                               safe,
                             ),
-                            pw.SizedBox(width: 6),
                             _pillBadge(
                               '${result.activeRules.length}/27 Rule Aktif (${result.configVersion})',
                               _brandPrimary,
@@ -830,7 +885,11 @@ class AcademicReportPdfBuilder {
                       pw.SizedBox(height: 8),
                       pw.Text(
                         safe(guidance.interpretation),
-                        style: const pw.TextStyle(fontSize: 8.8, color: _ink),
+                        style: const pw.TextStyle(
+                          fontSize: 8.8,
+                          color: _ink,
+                          lineSpacing: 1.4,
+                        ),
                       ),
                     ],
                   ],
@@ -909,7 +968,7 @@ class AcademicReportPdfBuilder {
                     ),
                   ],
                   [
-                    safe('Academic Self-Efficacy (Skala 1-4)'),
+                    safe('Academic Self-Efficacy (Skala 1–4)'),
                     safe(
                       AcademicReportPdfFormatter.formatSelfEfficacy(
                         result.input.selfEfficacy,
@@ -933,15 +992,34 @@ class AcademicReportPdfBuilder {
                   ],
                 ],
                 headerStyle: pw.TextStyle(
-                  fontSize: 8.5,
+                  fontSize: 8.6,
                   fontWeight: pw.FontWeight.bold,
                   color: PdfColors.white,
                 ),
+                headerAlignments: const {
+                  0: pw.Alignment.centerLeft,
+                  1: pw.Alignment.centerRight,
+                  2: pw.Alignment.centerRight,
+                  3: pw.Alignment.centerRight,
+                  4: pw.Alignment.centerRight,
+                },
+                cellAlignments: const {
+                  0: pw.Alignment.centerLeft,
+                  1: pw.Alignment.centerRight,
+                  2: pw.Alignment.centerRight,
+                  3: pw.Alignment.centerRight,
+                  4: pw.Alignment.centerRight,
+                },
                 headerDecoration: const pw.BoxDecoration(color: _brandPrimary),
-                cellStyle: const pw.TextStyle(fontSize: 8.5, color: _ink),
+                oddRowDecoration: const pw.BoxDecoration(color: _bgNeutralTint),
+                cellStyle: const pw.TextStyle(fontSize: 8.6, color: _ink),
+                headerPadding: const pw.EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 6,
+                ),
                 cellPadding: const pw.EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 5,
+                  horizontal: 8,
+                  vertical: 5.5,
                 ),
                 border: pw.TableBorder.all(color: _border),
               ),
@@ -966,7 +1044,7 @@ class AcademicReportPdfBuilder {
                 pw.Text(
                   safe('Ringkasan Defuzzifikasi Tsukamoto'),
                   style: pw.TextStyle(
-                    fontSize: 9,
+                    fontSize: 9.2,
                     fontWeight: pw.FontWeight.bold,
                     color: _brandPrimary,
                   ),
@@ -979,7 +1057,7 @@ class AcademicReportPdfBuilder {
                     'Skor Akhir (Z*) = $scoreText',
                   ),
                   style: pw.TextStyle(
-                    fontSize: 8.5,
+                    fontSize: 8.8,
                     fontWeight: pw.FontWeight.bold,
                     color: _ink,
                   ),
@@ -990,18 +1068,22 @@ class AcademicReportPdfBuilder {
                   pw.Text(
                     safe('Saran Tindak Lanjut (Berdasarkan Skor Fuzzy):'),
                     style: pw.TextStyle(
-                      fontSize: 8.8,
+                      fontSize: 9,
                       fontWeight: pw.FontWeight.bold,
                       color: _brandPrimary,
                     ),
                   ),
-                  pw.SizedBox(height: 3),
+                  pw.SizedBox(height: 4),
                   for (final step in guidance.followUpSuggestions)
                     pw.Padding(
-                      padding: const pw.EdgeInsets.only(bottom: 2, left: 4),
+                      padding: const pw.EdgeInsets.only(bottom: 3, left: 4),
                       child: pw.Text(
                         safe('• $step'),
-                        style: const pw.TextStyle(fontSize: 8.3, color: _ink),
+                        style: const pw.TextStyle(
+                          fontSize: 8.5,
+                          color: _ink,
+                          lineSpacing: 1.35,
+                        ),
                       ),
                     ),
                 ],
@@ -1018,85 +1100,96 @@ class AcademicReportPdfBuilder {
     String Function(String) safe,
   ) {
     final clamped = score.clamp(0.0, 100.0);
-    const totalWidth = 480.0;
-    final markerLeft = ((clamped / 100.0) * totalWidth - 4).clamp(
-      0.0,
-      totalWidth - 8,
-    );
 
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.SizedBox(
-          width: totalWidth,
-          height: 16,
-          child: pw.Stack(
-            alignment: pw.Alignment.centerLeft,
-            children: [
-              pw.Row(
+    return pw.LayoutBuilder(
+      builder: (context, constraints) {
+        final barWidth = (constraints?.maxWidth ?? 480.0).clamp(120.0, 600.0);
+        final markerLeft = ((clamped / 100.0) * barWidth - 4).clamp(
+          0.0,
+          barWidth - 8,
+        );
+
+        return pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(
+              width: barWidth,
+              height: 16,
+              child: pw.Stack(
+                alignment: pw.Alignment.centerLeft,
                 children: [
-                  pw.Container(
-                    width: totalWidth * 0.35,
-                    height: 8,
-                    color: _priorityLow,
+                  pw.Row(
+                    children: [
+                      pw.Expanded(
+                        flex: 35,
+                        child: pw.Container(height: 8, color: _priorityLow),
+                      ),
+                      pw.Expanded(
+                        flex: 30,
+                        child: pw.Container(height: 8, color: _priorityMedium),
+                      ),
+                      pw.Expanded(
+                        flex: 35,
+                        child: pw.Container(height: 8, color: _priorityHigh),
+                      ),
+                    ],
                   ),
-                  pw.Container(
-                    width: totalWidth * 0.30,
-                    height: 8,
-                    color: _priorityMedium,
-                  ),
-                  pw.Container(
-                    width: totalWidth * 0.35,
-                    height: 8,
-                    color: _priorityHigh,
+                  pw.Positioned(
+                    left: markerLeft,
+                    child: pw.Container(
+                      width: 8,
+                      height: 14,
+                      decoration: pw.BoxDecoration(
+                        color: _ink,
+                        border: pw.Border.all(color: PdfColors.white, width: 1),
+                        borderRadius: pw.BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              pw.Positioned(
-                left: markerLeft,
-                child: pw.Container(
-                  width: 8,
-                  height: 14,
-                  decoration: pw.BoxDecoration(
-                    color: _ink,
-                    border: pw.Border.all(color: PdfColors.white, width: 1),
-                    borderRadius: pw.BorderRadius.circular(2),
+            ),
+            pw.SizedBox(height: 4),
+            pw.SizedBox(
+              width: barWidth,
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    safe('0 – 35 Rendah'),
+                    style: pw.TextStyle(
+                      fontSize: 7.8,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _priorityLow,
+                    ),
                   ),
-                ),
+                  pw.Text(
+                    safe('>35 – 65 Sedang'),
+                    style: pw.TextStyle(
+                      fontSize: 7.8,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _priorityMedium,
+                    ),
+                  ),
+                  pw.Text(
+                    safe('>65 – 100 Tinggi'),
+                    style: pw.TextStyle(
+                      fontSize: 7.8,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _priorityHigh,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        pw.SizedBox(height: 3),
-        pw.SizedBox(
-          width: totalWidth,
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Text(
-                safe('0 Rendah (≤35)'),
-                style: const pw.TextStyle(fontSize: 7.5, color: _priorityLow),
-              ),
-              pw.Text(
-                safe('Sedang (35–65)'),
-                style: const pw.TextStyle(
-                  fontSize: 7.5,
-                  color: _priorityMedium,
-                ),
-              ),
-              pw.Text(
-                safe('Tinggi (>65–100)'),
-                style: const pw.TextStyle(fontSize: 7.5, color: _priorityHigh),
-              ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 
   // ---------------------------------------------------------------------------
-  // Bagian Forward Chaining (Indikasi Permasalahan Akademik & Rekomendasi PA)
+  // BAGIAN 5 — HASIL FORWARD CHAINING (Fakta -> Rule -> Indikasi -> Rekomendasi)
   // ---------------------------------------------------------------------------
 
   List<pw.Widget> _buildForwardChainingSection(
@@ -1199,6 +1292,9 @@ class AcademicReportPdfBuilder {
 
     final indications = _extractIndicationEntries(result, perspective, kb);
     final recommendations = perspective.recommendations;
+    final firedRulesLabel = result.firedRuleCodes.isEmpty
+        ? 'Tidak ada'
+        : result.firedRuleCodes.join(', ');
 
     return [
       pw.Wrap(
@@ -1213,7 +1309,7 @@ class AcademicReportPdfBuilder {
               ),
               pw.Container(
                 width: double.infinity,
-                padding: const pw.EdgeInsets.all(10),
+                padding: const pw.EdgeInsets.all(11),
                 decoration: pw.BoxDecoration(
                   color: _bgSecondaryTint,
                   border: pw.Border.all(color: _brandSecondary, width: 0.8),
@@ -1240,6 +1336,17 @@ class AcademicReportPdfBuilder {
                     pw.SizedBox(height: 8),
                     pw.Text(
                       safe(
+                        'Alur Inferensi: Fakta Awal (${result.initialFacts.length}) → Rule Terpicu (${result.firedRuleCodes.length}) → Indikasi (${indications.length}) → Rekomendasi PA (${recommendations.length})',
+                      ),
+                      style: pw.TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _brandSecondary,
+                      ),
+                    ),
+                    pw.SizedBox(height: 6),
+                    pw.Text(
+                      safe(
                         'Fakta Awal yang Terbentuk (${result.initialFacts.length}):',
                       ),
                       style: pw.TextStyle(
@@ -1254,9 +1361,18 @@ class AcademicReportPdfBuilder {
                         padding: const pw.EdgeInsets.only(bottom: 2, left: 4),
                         child: pw.Text(
                           safe('• $code — ${kb.findFact(code)?.name ?? code}'),
-                          style: const pw.TextStyle(fontSize: 8.2, color: _ink),
+                          style: const pw.TextStyle(fontSize: 8.4, color: _ink),
                         ),
                       ),
+                    pw.SizedBox(height: 5),
+                    pw.Text(
+                      safe('Rule Terpicu: $firedRulesLabel'),
+                      style: pw.TextStyle(
+                        fontSize: 8.4,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _brandPrimary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1265,10 +1381,31 @@ class AcademicReportPdfBuilder {
         ],
       ),
       if (indications.isNotEmpty) ...[
-        pw.SizedBox(height: 8),
-        for (var i = 0; i < indications.length; i++) ...[
+        pw.SizedBox(height: 10),
+        pw.Wrap(
+          children: [
+            pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  safe(
+                    'Indikasi Permasalahan Akademik (${indications.length})',
+                  ),
+                  style: pw.TextStyle(
+                    fontSize: 9.8,
+                    fontWeight: pw.FontWeight.bold,
+                    color: _brandSecondary,
+                  ),
+                ),
+                pw.SizedBox(height: 6),
+                _buildPdfIndicationBlock(1, indications.first, safe),
+              ],
+            ),
+          ],
+        ),
+        for (var i = 1; i < indications.length; i++) ...[
+          pw.SizedBox(height: 7),
           _buildPdfIndicationBlock(i + 1, indications[i], safe),
-          if (i < indications.length - 1) pw.SizedBox(height: 6),
         ],
       ],
       if (recommendations.isNotEmpty) ...[
@@ -1295,7 +1432,7 @@ class AcademicReportPdfBuilder {
           ],
         ),
         for (var i = 1; i < recommendations.length; i++) ...[
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: 7),
           _buildPdfRecommendationBlock(i + 1, recommendations[i], safe),
         ],
       ],
@@ -1334,7 +1471,7 @@ class AcademicReportPdfBuilder {
       final relatedRecTitles = <String>[];
       for (final rec in recByCode.values) {
         if (rec.triggeredByRuleCodes.any(stage2Rules.contains)) {
-          relatedRecTitles.add('${rec.code}: ${rec.title}');
+          relatedRecTitles.add(rec.title);
         }
       }
 
@@ -1381,7 +1518,7 @@ class AcademicReportPdfBuilder {
                     child: pw.Text(
                       safe('Indikasi $index: ${entry.title}'),
                       style: pw.TextStyle(
-                        fontSize: 9.2,
+                        fontSize: 9.4,
                         fontWeight: pw.FontWeight.bold,
                         color: _ink,
                       ),
@@ -1400,7 +1537,11 @@ class AcademicReportPdfBuilder {
               pw.SizedBox(height: 3),
               pw.Text(
                 safe(entry.description),
-                style: const pw.TextStyle(fontSize: 8.3, color: _ink),
+                style: const pw.TextStyle(
+                  fontSize: 8.5,
+                  color: _ink,
+                  lineSpacing: 1.35,
+                ),
               ),
               if (entry.supportingFactLabels.isNotEmpty) ...[
                 pw.SizedBox(height: 4),
@@ -1408,17 +1549,17 @@ class AcademicReportPdfBuilder {
                   safe(
                     'Fakta Pendukung: ${entry.supportingFactLabels.join('; ')}',
                   ),
-                  style: const pw.TextStyle(fontSize: 8, color: _slate),
+                  style: const pw.TextStyle(fontSize: 8.2, color: _slate),
                 ),
               ],
               if (entry.relatedRecTitles.isNotEmpty) ...[
                 pw.SizedBox(height: 3),
                 pw.Text(
                   safe(
-                    'Rekomendasi Terkait: ${entry.relatedRecTitles.join('; ')}',
+                    'Rekomendasi Terkait: ${entry.relatedRecTitles.join(' • ')}',
                   ),
                   style: pw.TextStyle(
-                    fontSize: 8,
+                    fontSize: 8.2,
                     fontWeight: pw.FontWeight.bold,
                     color: _brandSecondary,
                   ),
@@ -1457,7 +1598,7 @@ class AcademicReportPdfBuilder {
                     child: pw.Text(
                       safe('$index. ${rec.title} (${rec.category})'),
                       style: pw.TextStyle(
-                        fontSize: 9.2,
+                        fontSize: 9.4,
                         fontWeight: pw.FontWeight.bold,
                         color: _brandPrimary,
                       ),
@@ -1475,7 +1616,11 @@ class AcademicReportPdfBuilder {
                 pw.SizedBox(height: 4),
                 pw.Text(
                   safe(rec.whyAppears),
-                  style: const pw.TextStyle(fontSize: 8.2, color: _ink),
+                  style: const pw.TextStyle(
+                    fontSize: 8.5,
+                    color: _ink,
+                    lineSpacing: 1.35,
+                  ),
                 ),
               ],
               if (rec.advisorSteps.isNotEmpty) ...[
@@ -1483,18 +1628,22 @@ class AcademicReportPdfBuilder {
                 pw.Text(
                   safe('Langkah Pendampingan yang Dapat Dipertimbangkan PA:'),
                   style: pw.TextStyle(
-                    fontSize: 8.2,
+                    fontSize: 8.4,
                     fontWeight: pw.FontWeight.bold,
                     color: _slate,
                   ),
                 ),
-                pw.SizedBox(height: 2),
+                pw.SizedBox(height: 2.5),
                 for (final step in rec.advisorSteps)
                   pw.Padding(
-                    padding: const pw.EdgeInsets.only(left: 6, bottom: 1.5),
+                    padding: const pw.EdgeInsets.only(left: 6, bottom: 2),
                     child: pw.Text(
                       safe('• $step'),
-                      style: const pw.TextStyle(fontSize: 8.1, color: _ink),
+                      style: const pw.TextStyle(
+                        fontSize: 8.4,
+                        color: _ink,
+                        lineSpacing: 1.3,
+                      ),
                     ),
                   ),
               ],
@@ -1506,7 +1655,7 @@ class AcademicReportPdfBuilder {
   }
 
   // ---------------------------------------------------------------------------
-  // Bagian Detail Proses Inferensi
+  // BAGIAN 6 — DETAIL PROSES INFERENSI
   // ---------------------------------------------------------------------------
 
   List<pw.Widget> _buildInferenceProcessDetailsSection(
@@ -1519,7 +1668,6 @@ class AcademicReportPdfBuilder {
 
     final widgets = <pw.Widget>[];
 
-    // Section heading coupled with Fuzzy trace header/summary so heading never orphans
     widgets.add(
       pw.Wrap(
         children: [
@@ -1530,7 +1678,7 @@ class AcademicReportPdfBuilder {
               pw.Text(
                 safe('A. Jejak Aturan Fuzzy Tsukamoto'),
                 style: pw.TextStyle(
-                  fontSize: 9.5,
+                  fontSize: 9.6,
                   fontWeight: pw.FontWeight.bold,
                   color: _brandPrimary,
                 ),
@@ -1541,7 +1689,7 @@ class AcademicReportPdfBuilder {
                   safe(
                     report.fuzzyExecution.errorMessage ?? 'Detail proses Fuzzy Tsukamoto tidak tersedia pada laporan ini.',
                   ),
-                  style: const pw.TextStyle(fontSize: 8.2, color: _slate),
+                  style: const pw.TextStyle(fontSize: 8.4, color: _slate),
                 )
               else
                 pw.Text(
@@ -1549,7 +1697,7 @@ class AcademicReportPdfBuilder {
                     'Menampilkan ${fuzzyResult.activeRules.length} aturan aktif (α > 0) '
                     'dari ${fuzzyResult.ruleEvaluations.length} kombinasi aturan:',
                   ),
-                  style: const pw.TextStyle(fontSize: 8.2, color: _slate),
+                  style: const pw.TextStyle(fontSize: 8.4, color: _slate),
                 ),
             ],
           ),
@@ -1566,7 +1714,7 @@ class AcademicReportPdfBuilder {
               safe(
                 'Tidak ada aturan Fuzzy Tsukamoto dengan alpha-predikat > 0.',
               ),
-              style: const pw.TextStyle(fontSize: 8.2, color: _slate),
+              style: const pw.TextStyle(fontSize: 8.4, color: _slate),
             ),
           ),
         );
@@ -1592,27 +1740,46 @@ class AcademicReportPdfBuilder {
                 ],
             ],
             headerStyle: pw.TextStyle(
-              fontSize: 8,
+              fontSize: 8.2,
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
+            headerAlignments: const {
+              0: pw.Alignment.centerLeft,
+              1: pw.Alignment.centerLeft,
+              2: pw.Alignment.centerRight,
+              3: pw.Alignment.centerRight,
+              4: pw.Alignment.centerRight,
+            },
+            cellAlignments: const {
+              0: pw.Alignment.centerLeft,
+              1: pw.Alignment.centerLeft,
+              2: pw.Alignment.centerRight,
+              3: pw.Alignment.centerRight,
+              4: pw.Alignment.centerRight,
+            },
             headerDecoration: const pw.BoxDecoration(color: _brandPrimary),
-            cellStyle: const pw.TextStyle(fontSize: 7.8, color: _ink),
+            oddRowDecoration: const pw.BoxDecoration(color: _bgNeutralTint),
+            cellStyle: const pw.TextStyle(fontSize: 8.1, color: _ink),
+            headerPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: 5,
+            ),
             cellPadding: const pw.EdgeInsets.symmetric(
-              horizontal: 5,
-              vertical: 4,
+              horizontal: 6,
+              vertical: 4.5,
             ),
             border: pw.TableBorder.all(color: _border),
             columnWidths: const {
-              0: pw.FlexColumnWidth(0.7),
-              1: pw.FlexColumnWidth(3.8),
-              2: pw.FlexColumnWidth(1.0),
-              3: pw.FlexColumnWidth(0.8),
-              4: pw.FlexColumnWidth(1.0),
+              0: pw.FlexColumnWidth(0.65),
+              1: pw.FlexColumnWidth(3.85),
+              2: pw.FlexColumnWidth(0.95),
+              3: pw.FlexColumnWidth(0.75),
+              4: pw.FlexColumnWidth(0.95),
             },
           ),
         );
-        widgets.add(pw.SizedBox(height: 5));
+        widgets.add(pw.SizedBox(height: 6));
         widgets.add(
           pw.Text(
             safe(
@@ -1622,7 +1789,7 @@ class AcademicReportPdfBuilder {
               '${AcademicReportPdfFormatter.formatScore(fuzzyResult.finalScore)}',
             ),
             style: pw.TextStyle(
-              fontSize: 8.3,
+              fontSize: 8.6,
               fontWeight: pw.FontWeight.bold,
               color: _brandPrimary,
             ),
@@ -1641,7 +1808,7 @@ class AcademicReportPdfBuilder {
               pw.Text(
                 safe('B. Jejak Inferensi Forward Chaining'),
                 style: pw.TextStyle(
-                  fontSize: 9.5,
+                  fontSize: 9.6,
                   fontWeight: pw.FontWeight.bold,
                   color: _brandSecondary,
                 ),
@@ -1652,7 +1819,7 @@ class AcademicReportPdfBuilder {
                   safe(
                     report.fcExecution.errorMessage ?? 'Detail proses Forward Chaining tidak tersedia pada laporan ini.',
                   ),
-                  style: const pw.TextStyle(fontSize: 8.2, color: _slate),
+                  style: const pw.TextStyle(fontSize: 8.4, color: _slate),
                 )
               else
                 _keyValueTable([
@@ -1690,7 +1857,7 @@ class AcademicReportPdfBuilder {
               safe(
                 'Tidak ada iterasi aturan yang terpenuhi pada Forward Chaining.',
               ),
-              style: const pw.TextStyle(fontSize: 8.2, color: _slate),
+              style: const pw.TextStyle(fontSize: 8.4, color: _slate),
             ),
           ),
         );
@@ -1718,22 +1885,39 @@ class AcademicReportPdfBuilder {
                 ],
             ],
             headerStyle: pw.TextStyle(
-              fontSize: 8,
+              fontSize: 8.2,
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
+            headerAlignments: const {
+              0: pw.Alignment.center,
+              1: pw.Alignment.centerLeft,
+              2: pw.Alignment.centerLeft,
+              3: pw.Alignment.centerLeft,
+            },
+            cellAlignments: const {
+              0: pw.Alignment.center,
+              1: pw.Alignment.centerLeft,
+              2: pw.Alignment.centerLeft,
+              3: pw.Alignment.centerLeft,
+            },
             headerDecoration: const pw.BoxDecoration(color: _brandSecondary),
-            cellStyle: const pw.TextStyle(fontSize: 7.8, color: _ink),
+            oddRowDecoration: const pw.BoxDecoration(color: _bgNeutralTint),
+            cellStyle: const pw.TextStyle(fontSize: 8.1, color: _ink),
+            headerPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: 5,
+            ),
             cellPadding: const pw.EdgeInsets.symmetric(
-              horizontal: 5,
-              vertical: 4,
+              horizontal: 6,
+              vertical: 4.5,
             ),
             border: pw.TableBorder.all(color: _border),
             columnWidths: const {
-              0: pw.FlexColumnWidth(0.7),
-              1: pw.FlexColumnWidth(2.0),
-              2: pw.FlexColumnWidth(2.1),
-              3: pw.FlexColumnWidth(2.2),
+              0: pw.FlexColumnWidth(0.65),
+              1: pw.FlexColumnWidth(1.95),
+              2: pw.FlexColumnWidth(2.15),
+              3: pw.FlexColumnWidth(2.25),
             },
           ),
         );
@@ -1763,22 +1947,33 @@ class AcademicReportPdfBuilder {
                 ],
             ],
             headerStyle: pw.TextStyle(
-              fontSize: 8,
+              fontSize: 8.2,
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.white,
             ),
+            headerAlignments: const {
+              0: pw.Alignment.centerLeft,
+              1: pw.Alignment.centerLeft,
+              2: pw.Alignment.centerLeft,
+              3: pw.Alignment.centerLeft,
+            },
             headerDecoration: const pw.BoxDecoration(color: _brandSecondary),
-            cellStyle: const pw.TextStyle(fontSize: 7.8, color: _ink),
+            oddRowDecoration: const pw.BoxDecoration(color: _bgNeutralTint),
+            cellStyle: const pw.TextStyle(fontSize: 8.1, color: _ink),
+            headerPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: 5,
+            ),
             cellPadding: const pw.EdgeInsets.symmetric(
-              horizontal: 5,
-              vertical: 4,
+              horizontal: 6,
+              vertical: 4.5,
             ),
             border: pw.TableBorder.all(color: _border),
             columnWidths: const {
-              0: pw.FlexColumnWidth(0.9),
-              1: pw.FlexColumnWidth(2.1),
-              2: pw.FlexColumnWidth(1.2),
-              3: pw.FlexColumnWidth(2.6),
+              0: pw.FlexColumnWidth(2.05),
+              1: pw.FlexColumnWidth(1.75),
+              2: pw.FlexColumnWidth(0.90),
+              3: pw.FlexColumnWidth(2.30),
             },
           ),
         );
@@ -1789,7 +1984,7 @@ class AcademicReportPdfBuilder {
   }
 
   // ---------------------------------------------------------------------------
-  // Bagian Penutup (Mandatory Non-Diagnostic Statement & Timestamp)
+  // BAGIAN 7 — PENUTUP & CATATAN ETIS
   // ---------------------------------------------------------------------------
 
   pw.Widget _buildClosingSection(
@@ -1804,7 +1999,7 @@ class AcademicReportPdfBuilder {
             _sectionHeader('7. Penutup & Catatan Etis', _brandPrimary, safe),
             pw.Container(
               width: double.infinity,
-              padding: const pw.EdgeInsets.all(12),
+              padding: const pw.EdgeInsets.all(11),
               decoration: pw.BoxDecoration(
                 color: _bgNeutralTint,
                 border: pw.Border.all(color: _brandPrimary, width: 0.8),
@@ -1815,15 +2010,19 @@ class AcademicReportPdfBuilder {
                 children: [
                   pw.Text(
                     safe(mandatoryClosingStatement),
-                    style: const pw.TextStyle(fontSize: 8.6, color: _ink),
+                    style: const pw.TextStyle(
+                      fontSize: 8.7,
+                      color: _ink,
+                      lineSpacing: 1.4,
+                    ),
                   ),
-                  pw.SizedBox(height: 8),
+                  pw.SizedBox(height: 7),
                   pw.Text(
                     safe(
                       'Waktu Pembuatan Laporan: ${AcademicReportPdfFormatter.formatDateTime(generatedAt)}',
                     ),
                     style: pw.TextStyle(
-                      fontSize: 8,
+                      fontSize: 8.2,
                       fontWeight: pw.FontWeight.bold,
                       color: _slate,
                     ),
@@ -1855,7 +2054,7 @@ class AcademicReportPdfBuilder {
       child: pw.Text(
         safe(title),
         style: pw.TextStyle(
-          fontSize: 10.5,
+          fontSize: 10.8,
           fontWeight: pw.FontWeight.bold,
           color: color,
         ),
@@ -1877,7 +2076,7 @@ class AcademicReportPdfBuilder {
       child: pw.Text(
         safe(label),
         style: pw.TextStyle(
-          fontSize: 7.8,
+          fontSize: 7.9,
           fontWeight: pw.FontWeight.bold,
           color: PdfColors.white,
         ),
@@ -1910,7 +2109,7 @@ class AcademicReportPdfBuilder {
           pw.Text(
             safe(title),
             style: pw.TextStyle(
-              fontSize: 9.2,
+              fontSize: 9.4,
               fontWeight: pw.FontWeight.bold,
               color: _ink,
             ),
@@ -1918,7 +2117,11 @@ class AcademicReportPdfBuilder {
           pw.SizedBox(height: 3),
           pw.Text(
             safe(message),
-            style: const pw.TextStyle(fontSize: 8.3, color: _ink),
+            style: const pw.TextStyle(
+              fontSize: 8.5,
+              color: _ink,
+              lineSpacing: 1.35,
+            ),
           ),
           if (bullets.isNotEmpty) ...[
             pw.SizedBox(height: 5),
@@ -1927,7 +2130,7 @@ class AcademicReportPdfBuilder {
                 padding: const pw.EdgeInsets.only(left: 6, bottom: 2),
                 child: pw.Text(
                   safe('• $item'),
-                  style: const pw.TextStyle(fontSize: 8.1, color: _ink),
+                  style: const pw.TextStyle(fontSize: 8.3, color: _ink),
                 ),
               ),
           ],
@@ -1959,7 +2162,7 @@ class AcademicReportPdfBuilder {
                 child: pw.Text(
                   safe(r[0]),
                   style: pw.TextStyle(
-                    fontSize: 8.5,
+                    fontSize: 8.4,
                     fontWeight: pw.FontWeight.bold,
                     color: _slate,
                   ),
@@ -1972,7 +2175,7 @@ class AcademicReportPdfBuilder {
                 ),
                 child: pw.Text(
                   safe(r[1]),
-                  style: const pw.TextStyle(fontSize: 8.5, color: _ink),
+                  style: const pw.TextStyle(fontSize: 8.4, color: _ink),
                 ),
               ),
             ],

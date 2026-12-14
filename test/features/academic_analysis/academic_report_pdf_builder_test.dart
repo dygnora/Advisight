@@ -616,5 +616,102 @@ void main() {
       expect(text, containsCompact('R27'));
       expect(text, containsCompact('Penutup & Catatan Etis'));
     });
+
+    test('places Identity, Executive Summary, and Academic Indicators on Page 1 and student header on Page 2+ (FASE 6B)', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+      final report = await orchestrator.call(
+        makeProfile(name: 'Budi Santoso', nim: '220001'),
+        analyzedAt: fixedAnalyzedAt,
+      );
+
+      final inspectPdf = await builder.buildPdf(
+        report,
+        knowledgeBase: DefaultKnowledgeBase.simulationDraft,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+
+      final pageTexts = extractPdfContentText(inspectPdf).trim().split('\n');
+      expect(pageTexts.length, greaterThanOrEqualTo(3));
+
+      // Page 1 contains Cover + Bagian 1 + Bagian 2 + Bagian 3 without duplicate running header
+      final page1 = compact(pageTexts.first);
+      expect(page1, contains(compact('1. Identitas Mahasiswa')));
+      expect(page1, contains(compact('2. Ringkasan Eksekutif')));
+      expect(page1, contains(compact('3. Indikator Akademik')));
+      expect(page1, contains(compact('Rasio Keterisian Kuesioner')));
+      expect(page1, contains(compact('16 / 16 item aktif')));
+      expect(page1.contains(compact('Budi Santoso (NIM 220001)')), isFalse);
+
+      // Page 2+ carries student identifier in continuation header + FC inference flow
+      final page2 = compact(pageTexts[1]);
+      expect(page2, contains(compact('Budi Santoso (NIM 220001)')));
+      expect(
+        compact(pageTexts.join('\n')),
+        contains(compact('Alur Inferensi: Fakta Awal')),
+      );
+    });
+
+    test('handles long conclusion and 6 recommendations cleanly across pages without orphan text (FASE 6B)', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+      final base = await orchestrator.call(
+        makeProfile(name: 'Zahra Permatasari', nim: '220009'),
+        analyzedAt: fixedAnalyzedAt,
+      );
+      final manyRecs = [
+        for (var i = 1; i <= 6; i++)
+          FcRecommendationDigest(
+            code: 'REC_PANJANG_$i',
+            title: 'Rekomendasi Pendampingan Terstruktur Tahap $i',
+            category: 'Pendampingan Intensif',
+            whyAppears: 'Muncul karena kombinasi indikator akademik membutuhkan pemantauan berkala antara dosen PA dan mahasiswa.',
+            advisorSteps: const [
+              'Lakukan peninjauan kemajuan belajar mahasiswa secara objektif dan suportif.',
+              'Susun target belajar mingguan yang realistis.',
+            ],
+            triggeredByRuleCodes: const ['R10', 'R11'],
+          ),
+      ];
+
+      final longReport = AcademicAnalysisReport(
+        student: base.student,
+        analyzedAt: base.analyzedAt,
+        overallStatus: base.overallStatus,
+        readiness: base.readiness,
+        fuzzyExecution: base.fuzzyExecution,
+        fcExecution: base.fcExecution,
+        summary: IntegratedReportSummary(
+          fuzzyPerspective: base.summary.fuzzyPerspective,
+          fcPerspective: ForwardChainingPerspectiveSummary(
+            isAvailable: true,
+            status: MethodAnalysisStatus.success,
+            conditionBullets: base.summary.fcPerspective.conditionBullets,
+            derivedIndications: base.summary.fcPerspective.derivedIndications,
+            recommendations: manyRecs,
+            headline: base.summary.fcPerspective.headline,
+            explanation: base.summary.fcPerspective.explanation,
+          ),
+          overallConclusion:
+              '${base.summary.overallConclusion} Pemantauan dilakukan secara berkala.',
+          advisorDecisionNote: base.summary.advisorDecisionNote,
+        ),
+      );
+
+      final unicodePdf = await builder.buildPdf(
+        longReport,
+        generatedAt: fixedGeneratedAt,
+      );
+      final pageCount = countPdfPages(unicodePdf);
+      expect(pageCount, greaterThanOrEqualTo(4));
+
+      final inspectPdf = await builder.buildPdf(
+        longReport,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final text = extractPdfContentText(inspectPdf);
+      expect(text, containsCompact('REC_PANJANG_6'));
+      expect(text, containsCompact('Halaman $pageCount dari $pageCount'));
+    });
   });
 }
