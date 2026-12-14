@@ -28,6 +28,8 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
        _tempDirectoryProvider = tempDirectoryProvider ?? getTemporaryDirectory,
        _shareHandler = shareHandler ?? SharePlus.instance.share;
 
+  static const String exportSubfolderName = 'advisight_pdf_exports';
+
   final AcademicReportPdfBuilder _pdfBuilder;
   final TempDirectoryProvider _tempDirectoryProvider;
   final PlatformShareHandler _shareHandler;
@@ -64,6 +66,7 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
       );
     }
 
+    File? stagedFile;
     try {
       final isWeb = isWebOverride ?? kIsWeb;
       final XFile sharedFile;
@@ -75,8 +78,17 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
         );
       } else {
         final tempDir = await _tempDirectoryProvider();
-        final file = File('${tempDir.path}${Platform.pathSeparator}$fileName');
+        final exportDir = Directory(
+          '${tempDir.path}${Platform.pathSeparator}$exportSubfolderName',
+        );
+        await exportDir.create(recursive: true);
+        await _cleanupStaleExports(exportDir);
+
+        final file = File(
+          '${exportDir.path}${Platform.pathSeparator}$fileName',
+        );
         await file.writeAsBytes(bytes, flush: true);
+        stagedFile = file;
         sharedFile = XFile(
           file.path,
           mimeType: 'application/pdf',
@@ -92,6 +104,7 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
       );
 
       if (shareResult.status == ShareResultStatus.unavailable) {
+        await _deleteQuietly(stagedFile);
         throw const ConfigurationException(
           'Fitur berbagi PDF tidak tersedia pada perangkat atau lingkungan ini.',
         );
@@ -109,9 +122,33 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
     } on AppException {
       rethrow;
     } catch (_) {
+      await _deleteQuietly(stagedFile);
       throw const ServerException(
         'Gagal membuka menu ekspor PDF perangkat. Silakan coba kembali.',
       );
+    }
+  }
+
+  Future<void> _cleanupStaleExports(Directory exportDir) async {
+    try {
+      await for (final entity in exportDir.list()) {
+        if (entity is File && entity.path.toLowerCase().endsWith('.pdf')) {
+          await _deleteQuietly(entity);
+        }
+      }
+    } catch (_) {
+      // Cache cleanup failure must not block exporting the newly requested PDF.
+    }
+  }
+
+  Future<void> _deleteQuietly(File? file) async {
+    if (file == null) return;
+    try {
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (_) {
+      // Ignore transient OS file-lock errors on temporary cache entries.
     }
   }
 }

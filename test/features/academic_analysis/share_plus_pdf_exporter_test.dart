@@ -99,10 +99,51 @@ void main() {
       expect(capturedParams!.files, hasLength(1));
       final sharedXFile = capturedParams!.files!.first;
       expect(sharedXFile.mimeType, 'application/pdf');
+      expect(
+        sharedXFile.path,
+        contains(SharePlusPdfExporterImpl.exportSubfolderName),
+      );
+      expect(sharedXFile.path.endsWith('.pdf'), isTrue);
       expect(await File(sharedXFile.path).exists(), isTrue);
     });
 
-    test('returns dismissed outcome when user closes share sheet', () async {
+    test('cleans up stale PDF files so repeated exports do not accumulate on disk (FASE 6C)', () async {
+      final tempDir = await Directory.systemTemp.createTemp('advisight_pdf_');
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final exporter = SharePlusPdfExporterImpl(
+        tempDirectoryProvider: () async => tempDir,
+        isWebOverride: false,
+        shareHandler: (_) async =>
+            const ShareResult('ok', ShareResultStatus.success),
+      );
+
+      final report = await RunAcademicAnalysisUseCase().call(
+        sampleProfile(),
+        analyzedAt: fixedTime,
+      );
+
+      await exporter.exportReport(report, generatedAt: fixedTime);
+      await exporter.exportReport(
+        report,
+        generatedAt: fixedTime.add(const Duration(minutes: 5)),
+      );
+
+      final exportDir = Directory(
+        '${tempDir.path}${Platform.pathSeparator}${SharePlusPdfExporterImpl.exportSubfolderName}',
+      );
+      final remainingPdfs = await exportDir
+          .list()
+          .where((e) => e.path.endsWith('.pdf'))
+          .toList();
+      expect(remainingPdfs, hasLength(1));
+    });
+
+    test('returns dismissed outcome and removes staged file on unavailable/error', () async {
       final tempDir = await Directory.systemTemp.createTemp('advisight_pdf_');
       addTearDown(() async {
         if (await tempDir.exists()) {
@@ -121,11 +162,17 @@ void main() {
         analyzedAt: fixedTime,
       );
 
-      // ShareResultStatus.unavailable must map to ConfigurationException
+      // ShareResultStatus.unavailable must map to ConfigurationException & clean up staged file
       await expectLater(
         () => exporter.exportReport(report, generatedAt: fixedTime),
         throwsA(isA<ConfigurationException>()),
       );
+
+      final exportDir = Directory(
+        '${tempDir.path}${Platform.pathSeparator}${SharePlusPdfExporterImpl.exportSubfolderName}',
+      );
+      final filesAfterFailure = await exportDir.list().toList();
+      expect(filesAfterFailure, isEmpty);
 
       final dismissedExporter = SharePlusPdfExporterImpl(
         tempDirectoryProvider: () async => tempDir,

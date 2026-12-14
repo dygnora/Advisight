@@ -843,5 +843,101 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'supports responsive 1100x800 layout in Dark Mode, AppBar PDF export trigger, and student-isolated export (FASE 6C)',
+      (tester) async {
+        final s1 = buildStudent(
+          id: 's1',
+          name: 'Budi Santoso',
+          nim: '220001',
+          gpa: 2.30,
+          attendance: 65.0,
+          selfEfficacy: 2.10,
+        );
+        final s2 = buildStudent(
+          id: 's2',
+          name: 'Dewi Permata',
+          nim: '220002',
+          gpa: 3.85,
+          attendance: 96.0,
+          selfEfficacy: 3.80,
+        );
+
+        final fakeExporter = _FakePdfExporter(
+          (report) async => PdfExportResult(
+            fileName: 'Laporan_${report.student.nim}.pdf',
+            byteLength: 1024,
+            channel: PdfDeliveryChannel.shareSheet,
+            outcome: PdfDeliveryOutcome.shared,
+            generatedAt: DateTime(2026, 12, 14, 23, 50),
+          ),
+        );
+
+        await pumpReportScreen(
+          tester,
+          studentId: 's2',
+          students: [s1, s2],
+          size: const Size(1100, 800),
+          theme: AppTheme.darkTheme,
+          pdfExporter: fakeExporter,
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Dewi Permata'), findsOneWidget);
+        expect(find.text('Budi Santoso'), findsNothing);
+
+        // Trigger export from AppBar action button
+        await tester.tap(find.byTooltip('Ekspor PDF'));
+        await tester.pumpAndSettle();
+
+        expect(fakeExporter.calls, 1);
+        expect(fakeExporter.lastReport?.student.respondentId, 's2');
+        expect(fakeExporter.lastReport?.student.nim, '220002');
+        expect(fakeExporter.lastReport?.student.fullName, 'Dewi Permata');
+        expect(
+          find.textContaining('Laporan PDF siap dibagikan'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'hides Ekspor PDF action completely when PA access is blocked by fail-closed production policy (FASE 6C)',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            retry: (_, _) => null,
+            overrides: [
+              authRepositoryProvider.overrideWithValue(
+                _FakeAuthRepo(sampleAdvisor),
+              ),
+              appEnvironmentConfigProvider.overrideWithValue(
+                const AppEnvironmentConfig(
+                  environment: AppEnvironment.production,
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const AcademicAnalysisReportScreen(studentId: 's1'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Akses Laporan Analisis Diblokir'), findsOneWidget);
+        expect(find.text('Ekspor PDF'), findsNothing);
+        expect(find.byTooltip('Ekspor PDF'), findsNothing);
+      },
+    );
   });
 }
