@@ -3,27 +3,53 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/app_environment_config.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/environment_mode_banner.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../students/data/policies/student_access_policy_impl.dart';
+import '../../../students/domain/entities/student_academic_profile.dart';
+import '../../../students/presentation/providers/student_providers.dart';
+import '../../domain/entities/dashboard_summary.dart';
+import '../providers/dashboard_providers.dart';
+import '../widgets/dashboard_header_card.dart';
+import '../widgets/dashboard_quick_actions.dart';
+import '../widgets/dashboard_skeleton_view.dart';
+import '../widgets/priority_distribution_card.dart';
+import '../widgets/student_preview_card.dart';
+import '../widgets/summary_stat_card.dart';
 
-/// Phase 3 Dashboard foundation view for Dosen PA.
-///
-/// Does not display dummy academic figures. Academic data aggregation and
-/// Parallel Inference metrics will be wired in FASE 4–5.
+/// Academic Advisor (Dosen PA) Dashboard displaying real student data metrics,
+/// independent readiness states, Fuzzy Tsukamoto priority overview, and
+/// actionable navigation shortcuts without fabricated statistics.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
+
+  String _safeErrorMessage(Object error) {
+    if (error is Failure) return error.message;
+    if (error is AppException) return error.message;
+    return 'Data akademik belum dapat dimuat saat ini. Periksa koneksi atau coba muat ulang.';
+  }
+
+  void _navigateToStudents(
+    WidgetRef ref, {
+    StudentListFilterIntent filter = StudentListFilterIntent.all,
+  }) {
+    ref.read(studentListFilterIntentProvider.notifier).setIntent(filter);
+    ref.read(shellTabIndexProvider.notifier).setTab(ShellTabs.students);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final advisorAsync = ref.watch(currentAdvisorProvider);
     final envConfig = ref.watch(appEnvironmentConfigProvider);
     final policy = ref.watch(studentAccessPolicyProvider);
-    final theme = Theme.of(context);
     final colors = context.advisightColors;
 
     return advisorAsync.when(
@@ -32,7 +58,7 @@ class DashboardScreen extends ConsumerWidget {
       ),
       error: (err, _) => ErrorStateView(
         title: 'Gagal Memuat Profil Dosen PA',
-        message: err.toString(),
+        message: _safeErrorMessage(err),
         onRetry: () => ref.invalidate(currentAdvisorProvider),
       ),
       data: (advisor) {
@@ -43,6 +69,15 @@ class DashboardScreen extends ConsumerWidget {
             retryLabel: 'Keluar',
             onRetry: () => ref.read(signOutAdvisorUseCaseProvider).call(),
           );
+        }
+
+        // Enforce StudentAccessPolicy synchronously before touching student data
+        // so fail-closed production mode never queries Supabase.
+        AuthorizationException? authorizationBlock;
+        try {
+          policy.ensureAuthorized(advisor);
+        } on AuthorizationException catch (e) {
+          authorizationBlock = e;
         }
 
         return LayoutBuilder(
@@ -56,7 +91,8 @@ class DashboardScreen extends ConsumerWidget {
                       2
                 : AppConstants.spacingMd;
 
-            return ListView(
+            final listContent = ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
                 horizontalPadding,
                 AppConstants.spacingMd,
@@ -64,104 +100,50 @@ class DashboardScreen extends ConsumerWidget {
                 AppConstants.spacingLg,
               ),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            StatusBadge(
-                              label: advisor.displayRoleLabel,
-                              color: colors.brandPrimary,
-                              icon: Icons.badge_outlined,
-                            ),
-                            StatusBadge(
-                              label: envConfig.environment.label,
-                              color: envConfig.isDevelopment
-                                  ? colors.incompleteWarning
-                                  : colors.brandSecondary,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'Selamat datang, ${advisor.fullName}',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Fondasi aplikasi Advisight telah aktif. Data akademik mahasiswa dari AkademikQ serta analisis paralel Fuzzy Tsukamoto dan Forward Chaining akan diintegrasikan pada fase berikutnya.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                DashboardHeaderCard(
+                  advisor: advisor,
+                  environmentConfig: envConfig,
                 ),
                 const SizedBox(height: 12),
                 EnvironmentModeBanner(
                   environmentConfig: envConfig,
                   isAdvisorScoped: policy.isAdvisorScoped,
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'Kesiapan Modul Platform',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                const SizedBox(height: 18),
+                if (authorizationBlock != null) ...[
+                  ErrorStateView(
+                    icon: Icons.lock_outline_rounded,
+                    title: 'Akses Ringkasan Mahasiswa Diblokir',
+                    message: authorizationBlock.message,
                   ),
-                ),
-                const SizedBox(height: 10),
-                if (isWide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _FoundationModuleCard(
-                          icon: Icons.verified_user_outlined,
-                          title: 'Autentikasi & Profil PA',
-                          statusLabel: 'Aktif (Fase 3)',
-                          statusColor: colors.priorityLow,
-                          description: 'Sesi Supabase Auth, profil public.profiles, dan pemisahan environment aktif.',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _FoundationModuleCard(
-                          icon: Icons.hub_outlined,
-                          title: 'Integrasi Data & Engine',
-                          statusLabel: 'Terjadwal Fase 4–5',
-                          statusColor: colors.brandSecondary,
-                          description: 'Pembacaan data AkademikQ, Fuzzy Tsukamoto, Forward Chaining, serta laporan terpadu.',
-                        ),
-                      ),
-                    ],
-                  )
-                else ...[
-                  _FoundationModuleCard(
-                    icon: Icons.verified_user_outlined,
-                    title: 'Autentikasi & Profil PA',
-                    statusLabel: 'Aktif (Fase 3)',
-                    statusColor: colors.priorityLow,
-                    description: 'Sesi Supabase Auth, profil public.profiles, dan pemisahan environment aktif.',
-                  ),
-                  const SizedBox(height: 10),
-                  _FoundationModuleCard(
-                    icon: Icons.hub_outlined,
-                    title: 'Integrasi Data & Engine',
-                    statusLabel: 'Terjadwal Fase 4–5',
-                    statusColor: colors.brandSecondary,
-                    description: 'Pembacaan data AkademikQ, Fuzzy Tsukamoto, Forward Chaining, serta laporan terpadu.',
+                ] else ...[
+                  _DashboardDataContent(
+                    isWide: isWide,
+                    isAdvisorScoped: policy.isAdvisorScoped,
+                    colors: colors,
+                    safeErrorMapper: _safeErrorMessage,
+                    onNavigateToStudents: (filter) =>
+                        _navigateToStudents(ref, filter: filter),
+                    onNavigateToProfile: () => ref
+                        .read(shellTabIndexProvider.notifier)
+                        .setTab(ShellTabs.profile),
                   ),
                 ],
               ],
+            );
+
+            if (authorizationBlock != null) {
+              return listContent;
+            }
+
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(studentAcademicProfilesProvider);
+                await ref
+                    .read(studentAcademicProfilesProvider.future)
+                    .then<void>((_) {}, onError: (_, _) {});
+              },
+              child: listContent,
             );
           },
         );
@@ -170,56 +152,386 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _FoundationModuleCard extends StatelessWidget {
-  const _FoundationModuleCard({
-    required this.icon,
-    required this.title,
-    required this.statusLabel,
-    required this.statusColor,
-    required this.description,
+class _DashboardDataContent extends ConsumerWidget {
+  const _DashboardDataContent({
+    required this.isWide,
+    required this.isAdvisorScoped,
+    required this.colors,
+    required this.safeErrorMapper,
+    required this.onNavigateToStudents,
+    required this.onNavigateToProfile,
   });
 
-  final IconData icon;
-  final String title;
-  final String statusLabel;
-  final Color statusColor;
-  final String description;
+  final bool isWide;
+  final bool isAdvisorScoped;
+  final AdvisightColors colors;
+  final String Function(Object error) safeErrorMapper;
+  final void Function(StudentListFilterIntent filter) onNavigateToStudents;
+  final VoidCallback onNavigateToProfile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profilesAsync = ref.watch(studentAcademicProfilesProvider);
+    final summaryAsync = ref.watch(dashboardSummaryProvider);
+    final batchState = ref.watch(dashboardFuzzyBatchProvider);
+
+    return summaryAsync.when(
+      loading: () => const DashboardSkeletonView(),
+      error: (err, _) => Card(
+        child: ErrorStateView(
+          title: 'Gagal Memuat Data Mahasiswa',
+          message: safeErrorMapper(err),
+          onRetry: () => ref.invalidate(studentAcademicProfilesProvider),
+        ),
+      ),
+      data: (summary) {
+        final rawStudents = profilesAsync.maybeWhen(
+          data: (eval) => eval.records,
+          orElse: () => const <StudentAcademicProfile>[],
+        );
+
+        void triggerBatch() {
+          ref
+              .read(dashboardFuzzyBatchProvider.notifier)
+              .computePriorities(rawStudents);
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              title: 'Ringkasan Statistik Akademik',
+              subtitle: isAdvisorScoped
+                  ? 'Berdasarkan mahasiswa dalam cakupan Dosen PA Anda'
+                  : 'Berdasarkan seluruh data mahasiswa terdata (mode pengujian)',
+            ),
+            const SizedBox(height: 12),
+            _StatsGrid(
+              isWide: isWide,
+              isAdvisorScoped: isAdvisorScoped,
+              summary: summary,
+              colors: colors,
+              onOpenAllStudents: () =>
+                  onNavigateToStudents(StudentListFilterIntent.all),
+              onOpenIncompleteStudents: () =>
+                  onNavigateToStudents(StudentListFilterIntent.incompleteData),
+              onOpenAttentionStudents: () =>
+                  onNavigateToStudents(StudentListFilterIntent.needsAttention),
+            ),
+            if (summary.incompleteDataCount > 0) ...[
+              const SizedBox(height: 10),
+              _IncompleteBreakdownStrip(summary: summary, colors: colors),
+            ],
+            const SizedBox(height: 22),
+            const SectionHeader(
+              title: 'Ringkasan Prioritas Pendampingan',
+              subtitle: 'Gambaran kebutuhan pendampingan dari Fuzzy Tsukamoto',
+            ),
+            const SizedBox(height: 10),
+            PriorityDistributionCard(
+              summary: summary,
+              batchErrorMessage: batchState.errorMessage,
+              onComputePriorities: triggerBatch,
+              onOpenStudents: () =>
+                  onNavigateToStudents(StudentListFilterIntent.all),
+            ),
+            const SizedBox(height: 22),
+            SectionHeader(
+              title: 'Mahasiswa yang Perlu Perhatian',
+              subtitle:
+                  'Menampilkan mahasiswa dengan prioritas Tinggi atau Sedang '
+                  'dari evaluasi Fuzzy Tsukamoto',
+              trailing: summary.attentionStudents.isNotEmpty
+                  ? TextButton(
+                      onPressed: () => onNavigateToStudents(
+                        StudentListFilterIntent.needsAttention,
+                      ),
+                      child: const Text('Lihat Semua'),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 10),
+            _AttentionSection(
+              isWide: isWide,
+              summary: summary,
+              onComputePriorities: triggerBatch,
+              onOpenStudents: () =>
+                  onNavigateToStudents(StudentListFilterIntent.all),
+              onOpenAttentionStudents: () =>
+                  onNavigateToStudents(StudentListFilterIntent.needsAttention),
+            ),
+            const SizedBox(height: 22),
+            const SectionHeader(
+              title: 'Aksi Cepat Dosen PA',
+              subtitle: 'Akses langsung ke fungsi utama pendampingan akademik',
+            ),
+            const SizedBox(height: 10),
+            DashboardQuickActions(
+              onOpenStudentList: () =>
+                  onNavigateToStudents(StudentListFilterIntent.all),
+              onOpenAttentionStudents: () =>
+                  onNavigateToStudents(StudentListFilterIntent.needsAttention),
+              onOpenProfile: onNavigateToProfile,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StatsGrid extends StatelessWidget {
+  const _StatsGrid({
+    required this.isWide,
+    required this.isAdvisorScoped,
+    required this.summary,
+    required this.colors,
+    required this.onOpenAllStudents,
+    required this.onOpenIncompleteStudents,
+    required this.onOpenAttentionStudents,
+  });
+
+  final bool isWide;
+  final bool isAdvisorScoped;
+  final DashboardSummary summary;
+  final AdvisightColors colors;
+  final VoidCallback onOpenAllStudents;
+  final VoidCallback onOpenIncompleteStudents;
+  final VoidCallback onOpenAttentionStudents;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final cards = [
+      SummaryStatCard(
+        title: isAdvisorScoped
+            ? 'Mahasiswa Cakupan PA'
+            : 'Total Mahasiswa Terdata',
+        value: summary.totalStudents,
+        icon: Icons.groups_outlined,
+        accentColor: colors.brandPrimary,
+        caption: isAdvisorScoped
+            ? 'Terhubung ke akun PA Anda'
+            : 'Seluruh responden terdata (Opsi B)',
+        onTap: onOpenAllStudents,
+      ),
+      SummaryStatCard(
+        title: 'Siap Analisis Lengkap',
+        value: summary.readyForBothCount,
+        icon: Icons.fact_check_outlined,
+        accentColor: colors.brandSecondary,
+        caption: 'IPK, absensi, & asesmen terpenuhi',
+        onTap: onOpenAllStudents,
+      ),
+      SummaryStatCard(
+        title: 'Data Belum Lengkap',
+        value: summary.incompleteDataCount,
+        icon: Icons.hourglass_bottom_rounded,
+        accentColor: colors.incompleteWarning,
+        caption: 'Menunggu data akademik atau asesmen',
+        onTap: onOpenIncompleteStudents,
+      ),
+      SummaryStatCard(
+        title: 'Prioritas Tinggi',
+        value: summary.highPriorityCount,
+        pendingLabel: 'Belum Dianalisis',
+        icon: Icons.priority_high_rounded,
+        accentColor: colors.priorityHigh,
+        caption: summary.hasComputedPriorities
+            ? 'Dari ${summary.analyzedFuzzyCount} hasil Fuzzy'
+            : 'Menunggu evaluasi Fuzzy Tsukamoto',
+        onTap: onOpenAttentionStudents,
+      ),
+      SummaryStatCard(
+        title: 'Prioritas Sedang',
+        value: summary.mediumPriorityCount,
+        pendingLabel: 'Belum Dianalisis',
+        icon: Icons.trending_up_rounded,
+        accentColor: colors.priorityMedium,
+        caption: summary.hasComputedPriorities
+            ? 'Dari ${summary.analyzedFuzzyCount} hasil Fuzzy'
+            : 'Menunggu evaluasi Fuzzy Tsukamoto',
+        onTap: onOpenAttentionStudents,
+      ),
+      SummaryStatCard(
+        title: 'Prioritas Rendah',
+        value: summary.lowPriorityCount,
+        pendingLabel: 'Belum Dianalisis',
+        icon: Icons.check_circle_outline_rounded,
+        accentColor: colors.priorityLow,
+        caption: summary.hasComputedPriorities
+            ? 'Dari ${summary.analyzedFuzzyCount} hasil Fuzzy'
+            : 'Tidak mencakup data belum lengkap',
+        onTap: onOpenAllStudents,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 900 ? 3 : (isWide ? 3 : 2);
+        const spacing = 12.0;
+        final itemWidth =
+            (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
           children: [
-            Row(
+            for (final card in cards) SizedBox(width: itemWidth, child: card),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _IncompleteBreakdownStrip extends StatelessWidget {
+  const _IncompleteBreakdownStrip({
+    required this.summary,
+    required this.colors,
+  });
+
+  final DashboardSummary summary;
+  final AdvisightColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (summary.waitingAttendanceCount > 0)
+          StatusBadge(
+            label: 'Menunggu Absensi: ${summary.waitingAttendanceCount}',
+            color: colors.incompleteWarning,
+            icon: Icons.event_busy_outlined,
+          ),
+        if (summary.incompleteAssessmentCount > 0)
+          StatusBadge(
+            label:
+                'Asesmen Belum Lengkap: ${summary.incompleteAssessmentCount}',
+            color: colors.incompleteWarning,
+            icon: Icons.assignment_late_outlined,
+          ),
+        if (summary.missingGpaCount > 0)
+          StatusBadge(
+            label: 'IPK Tidak Tersedia: ${summary.missingGpaCount}',
+            color: colors.incompleteWarning,
+            icon: Icons.school_outlined,
+          ),
+      ],
+    );
+  }
+}
+
+class _AttentionSection extends StatelessWidget {
+  const _AttentionSection({
+    required this.isWide,
+    required this.summary,
+    required this.onComputePriorities,
+    required this.onOpenStudents,
+    required this.onOpenAttentionStudents,
+  });
+
+  final bool isWide;
+  final DashboardSummary summary;
+  final VoidCallback onComputePriorities;
+  final VoidCallback onOpenStudents;
+  final VoidCallback onOpenAttentionStudents;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (summary.priorityAvailability) {
+      case DashboardPriorityAvailability.noStudents:
+        return const Card(
+          child: EmptyStateView(
+            icon: Icons.groups_outlined,
+            title: 'Belum Ada Mahasiswa Terdata',
+            subtitle:
+                'Belum ada mahasiswa yang dapat dievaluasi untuk pendampingan.',
+          ),
+        );
+
+      case DashboardPriorityAvailability.incompleteDataOnly:
+        return Card(
+          child: EmptyStateView(
+            icon: Icons.hourglass_empty_rounded,
+            title: 'Belum Ada Data Siap Analisis',
+            subtitle:
+                'Mahasiswa terdata saat ini masih menunggu kelengkapan IPK, '
+                'absensi, atau kuesioner Self Assessment.',
+            actionLabel: 'Lihat Daftar Mahasiswa',
+            onAction: onOpenStudents,
+          ),
+        );
+
+      case DashboardPriorityAvailability.notAnalyzedYet:
+        return Card(
+          child: EmptyStateView(
+            icon: Icons.analytics_outlined,
+            title: 'Prioritas Mahasiswa Belum Dihitung',
+            subtitle:
+                'Klik "Hitung Prioritas" untuk mengidentifikasi mahasiswa '
+                'yang memerlukan perhatian lebih dulu berdasarkan Fuzzy Tsukamoto.',
+            actionLabel: summary.isCalculatingPriorities
+                ? null
+                : 'Hitung Prioritas Fuzzy',
+            onAction: summary.isCalculatingPriorities
+                ? null
+                : onComputePriorities,
+          ),
+        );
+
+      case DashboardPriorityAvailability.partial:
+      case DashboardPriorityAvailability.available:
+        if (summary.attentionStudents.isEmpty) {
+          return Card(
+            child: EmptyStateView(
+              icon: Icons.verified_outlined,
+              title: 'Tidak Ada Prioritas Tinggi atau Sedang',
+              subtitle:
+                  'Dari ${summary.analyzedFuzzyCount} mahasiswa siap data yang '
+                  'telah dievaluasi, seluruhnya berada pada kategori prioritas rendah.',
+              actionLabel: 'Lihat Daftar Mahasiswa',
+              onAction: onOpenStudents,
+            ),
+          );
+        }
+
+        if (!isWide) {
+          return Column(
+            children: [
+              for (var i = 0; i < summary.attentionStudents.length; i++) ...[
+                StudentPreviewCard(
+                  preview: summary.attentionStudents[i],
+                  onTap: onOpenAttentionStudents,
+                ),
+                if (i < summary.attentionStudents.length - 1)
+                  const SizedBox(height: 10),
+              ],
+            ],
+          );
+        }
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            const spacing = 12.0;
+            final cardWidth = (constraints.maxWidth - spacing) / 2;
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
               children: [
-                Icon(icon, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                for (final item in summary.attentionStudents)
+                  SizedBox(
+                    width: cardWidth,
+                    child: StudentPreviewCard(
+                      preview: item,
+                      onTap: onOpenAttentionStudents,
                     ),
                   ),
-                ),
               ],
-            ),
-            const SizedBox(height: 10),
-            StatusBadge(label: statusLabel, color: statusColor),
-            const SizedBox(height: 10),
-            Text(
-              description,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+            );
+          },
+        );
+    }
   }
 }
