@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/priority_badge.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../domain/entities/academic_analysis_report.dart';
 
-/// Displays Fuzzy Tsukamoto evaluation outputs (score, priority category,
-/// meaningful 0–100 priority band gauge, evaluated inputs, fuzzification summary,
-/// and PA guidance) strictly from engine results without recomputing in UI.
+/// Displays PA-centric mentoring priority assessment, contextual band gauge,
+/// contributing academic factors, and practical follow-up guidance while
+/// keeping internal fuzzy math/defuzzification details out of the main UI.
 class FuzzyResultSectionCard extends StatelessWidget {
   const FuzzyResultSectionCard({
     super.key,
@@ -27,16 +28,24 @@ class FuzzyResultSectionCard extends StatelessWidget {
     final outcome = execution.outcome;
     final result = outcome?.result;
     final guidance = outcome?.guidance;
+    final neutralVisual = StudentStatusColorMapper.fromPriority(
+      category: null,
+      brightness: theme.brightness,
+      hasIncompleteData: execution.isNotReady,
+      evaluationFailed: execution.isFailed || execution.isNoResult,
+    );
 
     if (execution.isNotReady) {
       return _buildMessageCard(
         theme,
         colors,
-        badgeLabel: 'Data Fuzzy Belum Siap',
-        badgeColor: colors.incompleteWarning,
+        badgeLabel: 'Data Belum Siap',
+        badgeColor: neutralVisual.foregroundColor,
+        badgeBg: neutralVisual.softBackground,
+        badgeBorder: neutralVisual.borderColor,
         badgeIcon: Icons.hourglass_bottom_rounded,
-        title: 'Evaluasi Fuzzy Tsukamoto Belum Dapat Dijalankan',
-        message: execution.readiness.summaryMessage,
+        title: 'Prioritas Pendampingan Belum Dapat Ditentukan',
+        message: 'Indikator IPK, kehadiran, atau keyakinan diri belajar belum lengkap untuk menilai prioritas pendampingan.',
         issues: execution.readiness.issues,
       );
     }
@@ -45,11 +54,13 @@ class FuzzyResultSectionCard extends StatelessWidget {
       return _buildMessageCard(
         theme,
         colors,
-        badgeLabel: 'Tidak Ada Aturan Aktif',
-        badgeColor: colors.brandPrimary,
-        badgeIcon: Icons.rule_outlined,
-        title: 'Tidak Ada Aturan Fuzzy yang Aktif (∑αᵢ = 0)',
-        message: execution.errorMessage ?? 'Data input lengkap, namun tidak ada aturan pada konfigurasi Fuzzy Tsukamoto yang memiliki alpha-predikat > 0.',
+        badgeLabel: 'Belum Dapat Dianalisis',
+        badgeColor: neutralVisual.foregroundColor,
+        badgeBg: neutralVisual.softBackground,
+        badgeBorder: neutralVisual.borderColor,
+        badgeIcon: Icons.info_outline_rounded,
+        title: 'Belum Dapat Ditentukan Secara Otomatis',
+        message: execution.errorMessage ?? 'Kombinasi indikator saat ini belum dapat diklasifikasikan secara otomatis. Disarankan peninjauan langsung oleh Dosen PA.',
       );
     }
 
@@ -59,16 +70,22 @@ class FuzzyResultSectionCard extends StatelessWidget {
         colors,
         badgeLabel: 'Gagal Diproses',
         badgeColor: colors.priorityHigh,
+        badgeBg: colors.statusHighBg,
+        badgeBorder: colors.priorityHigh.withValues(alpha: 0.35),
         badgeIcon: Icons.error_outline_rounded,
-        title: 'Evaluasi Fuzzy Tsukamoto Gagal',
+        title: 'Analisis Prioritas Gagal Diproses',
         message:
             execution.errorMessage ??
-            'Terjadi kesalahan teknis saat menjalankan Fuzzy Tsukamoto.',
+            'Terjadi kendala saat memproses prioritas pendampingan mahasiswa.',
         showRetry: true,
       );
     }
 
     final score = result.finalScore ?? 0.0;
+    final statusVisual = StudentStatusColorMapper.fromPriority(
+      category: result.priorityCategory,
+      brightness: theme.brightness,
+    );
 
     return Card(
       child: Padding(
@@ -85,16 +102,18 @@ class FuzzyResultSectionCard extends StatelessWidget {
                   category: result.priorityCategory,
                   score: result.finalScore,
                 ),
-                StatusBadge(
-                  label:
-                      'Konfigurasi ${result.configVersion} • ${result.activeRules.length}/27 Rule Aktif',
-                  color: colors.brandPrimary,
-                ),
+                if (guidance != null)
+                  StatusBadge(
+                    label: guidance.urgencyFrame,
+                    color: colors.brandSecondary,
+                    backgroundColor: colors.surfaceSubtle,
+                    borderColor: colors.cardBorder,
+                  ),
               ],
             ),
             const SizedBox(height: 14),
             Text(
-              'Skor Prioritas Akhir: ${AppFormatters.formatScore(result.finalScore)}',
+              'Skor Prioritas Pendampingan: ${AppFormatters.formatScore(result.finalScore)} / 100',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -102,10 +121,10 @@ class FuzzyResultSectionCard extends StatelessWidget {
             if (guidance != null) ...[
               const SizedBox(height: 4),
               Text(
-                '${guidance.subBandLabel} • ${guidance.urgencyFrame}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.brandPrimary,
+                guidance.headline,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: statusVisual.foregroundColor,
                 ),
               ),
             ],
@@ -114,87 +133,52 @@ class FuzzyResultSectionCard extends StatelessWidget {
             if (guidance != null) ...[
               const SizedBox(height: 14),
               Text(guidance.interpretation, style: theme.textTheme.bodyMedium),
-            ],
-            const Divider(height: 24),
-            Text(
-              'Nilai Input & Derajat Keanggotaan (Fuzzifikasi)',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _VariableMembershipTile(
-              label: 'IPK',
-              inputDisplay: AppFormatters.formatGpa(result.input.gpa),
-              membership: result.gpaMembership,
-            ),
-            const SizedBox(height: 8),
-            _VariableMembershipTile(
-              label: 'Rata-rata Kehadiran',
-              inputDisplay: AppFormatters.formatAttendance(
-                result.input.attendance,
-              ),
-              membership: result.attendanceMembership,
-            ),
-            const SizedBox(height: 8),
-            _VariableMembershipTile(
-              label: 'Academic Self-Efficacy (Skala 1–4)',
-              inputDisplay: AppFormatters.formatSelfEfficacy(
-                result.input.selfEfficacy,
-              ),
-              membership: result.selfEfficacyMembership,
-            ),
-            const Divider(height: 24),
-            Text(
-              'Ringkasan Defuzzifikasi Tsukamoto',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 14,
-              runSpacing: 6,
-              children: [
+              if (guidance.contributingFactors.isNotEmpty) ...[
+                const Divider(height: 24),
                 Text(
-                  '∑αᵢ: ${result.sumAlpha.toStringAsFixed(4)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-                Text(
-                  '∑(αᵢ·zᵢ): ${result.sumAlphaZ.toStringAsFixed(4)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-                Text(
-                  'Z*: ${AppFormatters.formatScore(result.finalScore)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  'Faktor Akademik yang Memengaruhi',
+                  style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 8),
+                for (final factor in guidance.contributingFactors)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• '),
+                        Expanded(
+                          child: Text(factor, style: theme.textTheme.bodySmall),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
-            ),
-            if (guidance != null &&
-                guidance.followUpSuggestions.isNotEmpty) ...[
-              const Divider(height: 24),
-              Text(
-                'Panduan Pendampingan (Berdasarkan Skor Fuzzy)',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              for (final step in guidance.followUpSuggestions)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('• '),
-                      Expanded(
-                        child: Text(step, style: theme.textTheme.bodySmall),
-                      ),
-                    ],
+              if (guidance.followUpSuggestions.isNotEmpty) ...[
+                const Divider(height: 24),
+                Text(
+                  'Panduan Pendampingan untuk Dosen PA',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 8),
+                for (final step in guidance.followUpSuggestions)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• '),
+                        Expanded(
+                          child: Text(step, style: theme.textTheme.bodySmall),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ],
           ],
         ),
@@ -207,6 +191,8 @@ class FuzzyResultSectionCard extends StatelessWidget {
     AdvisightColors colors, {
     required String badgeLabel,
     required Color badgeColor,
+    required Color badgeBg,
+    required Color badgeBorder,
     required IconData badgeIcon,
     required String title,
     required String message,
@@ -219,7 +205,13 @@ class FuzzyResultSectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StatusBadge(label: badgeLabel, color: badgeColor, icon: badgeIcon),
+            StatusBadge(
+              label: badgeLabel,
+              color: badgeColor,
+              backgroundColor: badgeBg,
+              borderColor: badgeBorder,
+              icon: badgeIcon,
+            ),
             const SizedBox(height: 10),
             Text(
               title,
@@ -276,10 +268,22 @@ class _PriorityBandGauge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final normalized = (score.clamp(0.0, 100.0)) / 100.0;
+    final lowVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.low,
+      brightness: theme.brightness,
+    );
+    final medVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.medium,
+      brightness: theme.brightness,
+    );
+    final highVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.high,
+      brightness: theme.brightness,
+    );
 
     return Semantics(
       label:
-          'Posisi skor Fuzzy ${score.toStringAsFixed(2)} pada rentang 0 sampai 100',
+          'Posisi skor prioritas ${score.toStringAsFixed(2)} pada rentang 0 sampai 100',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -302,27 +306,15 @@ class _PriorityBandGauge extends StatelessWidget {
                           children: [
                             Expanded(
                               flex: 35,
-                              child: Container(
-                                color: colors.priorityLow.withValues(
-                                  alpha: 0.75,
-                                ),
-                              ),
+                              child: Container(color: lowVis.accentColor),
                             ),
                             Expanded(
                               flex: 30,
-                              child: Container(
-                                color: colors.priorityMedium.withValues(
-                                  alpha: 0.75,
-                                ),
-                              ),
+                              child: Container(color: medVis.accentColor),
                             ),
                             Expanded(
                               flex: 35,
-                              child: Container(
-                                color: colors.priorityHigh.withValues(
-                                  alpha: 0.75,
-                                ),
-                              ),
+                              child: Container(color: highVis.accentColor),
                             ),
                           ],
                         ),
@@ -334,10 +326,10 @@ class _PriorityBandGauge extends StatelessWidget {
                         width: 12,
                         height: 18,
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.onSurface,
+                          color: colors.brandPrimary,
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: theme.colorScheme.surface,
+                            color: theme.scaffoldBackgroundColor,
                             width: 1.5,
                           ),
                         ),
@@ -350,97 +342,32 @@ class _PriorityBandGauge extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  '0 Rendah (≤35)',
-                  style: theme.textTheme.labelSmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  'Sedang (35–65)',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  'Tinggi (>65) 100',
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelSmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VariableMembershipTile extends StatelessWidget {
-  const _VariableMembershipTile({
-    required this.label,
-    required this.inputDisplay,
-    required this.membership,
-  });
-
-  final String label;
-  final String inputDisplay;
-  final VariableMembership membership;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: context.advisightColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
             children: [
               Expanded(
                 child: Text(
-                  label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  '0 (Aman)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
                 ),
               ),
-              Text(
-                inputDisplay,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Text(
+                  'Perlu Diperhatikan',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              Text(
-                'μ(Rendah): ${AppFormatters.formatMembership(membership.low)}',
-                style: theme.textTheme.labelSmall,
-              ),
-              Text(
-                'μ(Sedang): ${AppFormatters.formatMembership(membership.medium)}',
-                style: theme.textTheme.labelSmall,
-              ),
-              Text(
-                'μ(Tinggi): ${AppFormatters.formatMembership(membership.high)}',
-                style: theme.textTheme.labelSmall,
+              Expanded(
+                child: Text(
+                  '100 (Tinggi)',
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
               ),
             ],
           ),

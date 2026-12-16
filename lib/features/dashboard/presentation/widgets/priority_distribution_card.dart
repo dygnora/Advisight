@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/status_badge.dart';
+import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../domain/entities/dashboard_summary.dart';
 
-/// Visualizes Fuzzy Tsukamoto mentoring priority distribution with explicit
-/// differentiation between `noStudents`, `incompleteDataOnly`, `notAnalyzedYet`,
-/// `partial`, and `available` states.
+/// Visualizes mentoring priority distribution using contextual muted colors
+/// (`Aman`, `Perlu Diperhatikan`, `Prioritas Tinggi`) without exposing
+/// algorithmic terminology in the primary advisor view.
 class PriorityDistributionCard extends StatelessWidget {
   const PriorityDistributionCard({
     super.key,
@@ -43,15 +45,14 @@ class PriorityDistributionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Distribusi Prioritas (Fuzzy Tsukamoto)',
+                      'Distribusi Kebutuhan Pendampingan',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Kategori Tinggi, Sedang, dan Rendah bersumber secara '
-                      'eksklusif dari perhitungan Fuzzy Tsukamoto.',
+                      'Ringkasan kondisi mahasiswa yang siap dianalisis berdasarkan tingkat kebutuhan pendampingan.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -71,10 +72,10 @@ class PriorityDistributionCard extends StatelessWidget {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(Icons.calculate_outlined, size: 18),
+                            : const Icon(Icons.auto_awesome_outlined, size: 18),
                         label: Text(
                           summary.isCalculatingPriorities
-                              ? 'Menghitung...'
+                              ? 'Menganalisis...'
                               : 'Hitung Prioritas',
                         ),
                       )
@@ -112,6 +113,7 @@ class PriorityDistributionCard extends StatelessWidget {
               StatusBadge(
                 label: batchErrorMessage!,
                 color: colors.priorityHigh,
+                backgroundColor: colors.statusHighBg,
                 icon: Icons.error_outline_rounded,
               ),
             ],
@@ -134,7 +136,9 @@ class PriorityDistributionCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      summary.aggregationLimitationNote,
+                      summary.incompleteDataCount > 0
+                          ? 'Mahasiswa dengan data akademik belum lengkap tidak dihitung ke dalam kelompok Aman.'
+                          : 'Ringkasan ini disusun dari data akademik terbaru setiap mahasiswa.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -154,6 +158,25 @@ class PriorityDistributionCard extends StatelessWidget {
     ThemeData theme,
     AdvisightColors colors,
   ) {
+    final brightness = theme.brightness;
+    final highVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.high,
+      brightness: brightness,
+    );
+    final medVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.medium,
+      brightness: brightness,
+    );
+    final lowVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.low,
+      brightness: brightness,
+    );
+    final neutralVis = StudentStatusColorMapper.fromPriority(
+      category: null,
+      brightness: brightness,
+      hasIncompleteData: true,
+    );
+
     switch (summary.priorityAvailability) {
       case DashboardPriorityAvailability.noStudents:
         return const EmptyStateView(
@@ -169,8 +192,7 @@ class PriorityDistributionCard extends StatelessWidget {
           title: 'Menunggu Kelengkapan Data Akademik',
           subtitle:
               'Seluruh ${summary.totalStudents} mahasiswa belum memiliki data '
-              'IPK, absensi, dan Self Assessment lengkap sehingga prioritas '
-              'Fuzzy belum dapat dihitung.',
+              'IPK, absensi, dan kuesioner lengkap sehingga status pendampingan belum dapat ditentukan.',
           actionLabel: 'Tinjau Daftar Mahasiswa',
           onAction: onOpenStudents,
         );
@@ -180,6 +202,7 @@ class PriorityDistributionCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
+            color: colors.surfaceSubtle,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: colors.cardBorder),
           ),
@@ -188,22 +211,23 @@ class PriorityDistributionCard extends StatelessWidget {
             children: [
               StatusBadge(
                 label: 'Belum Dianalisis',
-                color: colors.incompleteWarning,
-                icon: Icons.pending_outlined,
+                color: neutralVis.foregroundColor,
+                backgroundColor: neutralVis.softBackground,
+                borderColor: neutralVis.borderColor,
+                icon: neutralVis.icon,
               ),
               const SizedBox(height: 10),
               Text(
                 'Terdapat ${summary.fuzzyReadyCount} mahasiswa dengan data '
-                'lengkap yang siap dievaluasi. Tekan "Hitung Prioritas" untuk '
-                'menampilkan distribusi Tinggi, Sedang, dan Rendah secara lokal.',
+                'lengkap yang siap dianalisis. Tekan "Hitung Prioritas" untuk '
+                'memetakan mahasiswa yang memerlukan pendampingan.',
                 style: theme.textTheme.bodyMedium,
               ),
               if (summary.incompleteDataCount > 0) ...[
                 const SizedBox(height: 6),
                 Text(
                   '${summary.incompleteDataCount} mahasiswa lainnya masih '
-                  'memiliki data belum lengkap dan tidak dikategorikan sebagai '
-                  'prioritas rendah.',
+                  'memiliki data belum lengkap dan ditandai netral.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -227,7 +251,9 @@ class PriorityDistributionCard extends StatelessWidget {
               high: high,
               medium: med,
               low: low,
-              colors: colors,
+              highColor: highVis.accentColor,
+              mediumColor: medVis.accentColor,
+              lowColor: lowVis.accentColor,
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -235,37 +261,52 @@ class PriorityDistributionCard extends StatelessWidget {
               runSpacing: 8,
               children: [
                 StatusBadge(
-                  label: 'Tinggi: $high (${_pct(high, totalAnalyzed)})',
-                  color: colors.priorityHigh,
-                  icon: Icons.priority_high_rounded,
+                  label:
+                      'Prioritas Tinggi: $high (${_pct(high, totalAnalyzed)})',
+                  color: highVis.foregroundColor,
+                  backgroundColor: highVis.softBackground,
+                  borderColor: highVis.borderColor,
+                  icon: highVis.icon,
                 ),
                 StatusBadge(
-                  label: 'Sedang: $med (${_pct(med, totalAnalyzed)})',
-                  color: colors.priorityMedium,
-                  icon: Icons.trending_up_rounded,
+                  label:
+                      'Perlu Diperhatikan: $med (${_pct(med, totalAnalyzed)})',
+                  color: medVis.foregroundColor,
+                  backgroundColor: medVis.softBackground,
+                  borderColor: medVis.borderColor,
+                  icon: medVis.icon,
                 ),
                 StatusBadge(
-                  label: 'Rendah: $low (${_pct(low, totalAnalyzed)})',
-                  color: colors.priorityLow,
-                  icon: Icons.check_circle_outline_rounded,
+                  label: 'Aman: $low (${_pct(low, totalAnalyzed)})',
+                  color: lowVis.foregroundColor,
+                  backgroundColor: lowVis.softBackground,
+                  borderColor: lowVis.borderColor,
+                  icon: lowVis.icon,
                 ),
                 if (summary.unanalyzedFuzzyReadyCount > 0)
                   StatusBadge(
                     label:
                         'Belum Dianalisis: ${summary.unanalyzedFuzzyReadyCount}',
                     color: colors.brandPrimary,
+                    backgroundColor: colors.surfaceSubtle,
+                    borderColor: colors.cardBorder,
                     icon: Icons.pending_outlined,
                   ),
                 if (summary.incompleteDataCount > 0)
                   StatusBadge(
                     label: 'Data Belum Lengkap: ${summary.incompleteDataCount}',
-                    color: colors.incompleteWarning,
-                    icon: Icons.warning_amber_rounded,
+                    color: neutralVis.foregroundColor,
+                    backgroundColor: neutralVis.softBackground,
+                    borderColor: neutralVis.borderColor,
+                    icon: neutralVis.icon,
                   ),
                 if (summary.failedFuzzyCount > 0)
                   StatusBadge(
-                    label: 'Gagal Evaluasi: ${summary.failedFuzzyCount}',
-                    color: colors.priorityHigh,
+                    label:
+                        'Belum Dapat Dianalisis: ${summary.failedFuzzyCount}',
+                    color: neutralVis.foregroundColor,
+                    backgroundColor: neutralVis.softBackground,
+                    borderColor: neutralVis.borderColor,
                     icon: Icons.error_outline_rounded,
                   ),
               ],
@@ -273,7 +314,7 @@ class PriorityDistributionCard extends StatelessWidget {
             if (summary.wasBatchTruncated) ...[
               const SizedBox(height: 10),
               Text(
-                'Evaluasi ringkasan dibatasi maksimal ${summary.maxBatchSize} '
+                'Analisis ringkasan dibatasi maksimal ${summary.maxBatchSize} '
                 'mahasiswa per sesi agar dashboard tetap responsif.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -296,13 +337,17 @@ class _PrioritySegmentedBar extends StatelessWidget {
     required this.high,
     required this.medium,
     required this.low,
-    required this.colors,
+    required this.highColor,
+    required this.mediumColor,
+    required this.lowColor,
   });
 
   final int high;
   final int medium;
   final int low;
-  final AdvisightColors colors;
+  final Color highColor;
+  final Color mediumColor;
+  final Color lowColor;
 
   @override
   Widget build(BuildContext context) {
@@ -311,27 +356,27 @@ class _PrioritySegmentedBar extends StatelessWidget {
 
     return Semantics(
       label:
-          'Grafik distribusi prioritas Fuzzy: Tinggi $high, Sedang $medium, Rendah $low',
+          'Grafik distribusi status pendampingan: Prioritas Tinggi $high, Perlu Diperhatikan $medium, Aman $low',
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
         child: SizedBox(
-          height: 14,
+          height: 12,
           child: Row(
             children: [
               if (high > 0)
                 Expanded(
                   flex: high,
-                  child: Container(color: colors.priorityHigh),
+                  child: Container(color: highColor),
                 ),
               if (medium > 0)
                 Expanded(
                   flex: medium,
-                  child: Container(color: colors.priorityMedium),
+                  child: Container(color: mediumColor),
                 ),
               if (low > 0)
                 Expanded(
                   flex: low,
-                  child: Container(color: colors.priorityLow),
+                  child: Container(color: lowColor),
                 ),
             ],
           ),

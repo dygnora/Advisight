@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/priority_badge.dart';
 import '../../../../core/widgets/status_badge.dart';
-import '../../domain/entities/data_completeness.dart';
 import '../../domain/services/student_directory_filter_service.dart';
 
-/// Scannable student directory card presenting identity, academic context,
-/// completeness status, independent Fuzzy/FC readiness, and optional Fuzzy
-/// priority state without auto-running inference.
+/// Clean, scannable student directory card displaying identity, contextual
+/// muted mentoring status, concise academic indicators, and completeness state
+/// without technical algorithm jargon.
 class StudentDirectoryCard extends StatelessWidget {
   const StudentDirectoryCard({
     super.key,
@@ -27,11 +28,19 @@ class StudentDirectoryCard extends StatelessWidget {
     final readiness = profile.readiness;
     final priority = entry.priority;
 
-    final completenessColor = readiness.isBothReady
-        ? colors.priorityLow
-        : (readiness.isPartialReady
-              ? colors.brandSecondary
-              : colors.incompleteWarning);
+    final hasIncomplete =
+        priority.status == StudentPriorityStatus.incompleteData ||
+        !readiness.isBothReady;
+    final statusVisual = StudentStatusColorMapper.fromPriority(
+      category: priority.status == StudentPriorityStatus.evaluated
+          ? priority.priorityCategory
+          : null,
+      brightness: theme.brightness,
+      hasIncompleteData:
+          priority.status == StudentPriorityStatus.incompleteData,
+      evaluationFailed:
+          priority.status == StudentPriorityStatus.evaluationFailed,
+    );
 
     final subtitleParts = <String>[
       if (profile.studyProgramName.trim().isNotEmpty &&
@@ -45,12 +54,18 @@ class StudentDirectoryCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Buka detail mahasiswa ${profile.fullName}, NIM ${profile.nim}',
+      label:
+          'Buka detail mahasiswa ${profile.fullName}, NIM ${profile.nim}, status ${statusVisual.label}',
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: statusVisual.accentColor, width: 4),
+              ),
+            ),
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,16 +75,14 @@ class StudentDirectoryCard extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 20,
-                      backgroundColor: colors.brandPrimary.withValues(
-                        alpha: 0.12,
-                      ),
+                      backgroundColor: statusVisual.softBackground,
                       child: Text(
                         profile.fullName.isNotEmpty
                             ? profile.fullName[0].toUpperCase()
                             : 'M',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: colors.brandPrimary,
+                          color: statusVisual.foregroundColor,
                         ),
                       ),
                     ),
@@ -120,30 +133,45 @@ class StudentDirectoryCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    StatusBadge(
-                      label: readiness.overallLabel,
-                      color: completenessColor,
-                      icon: readiness.isBothReady
-                          ? Icons.verified_outlined
-                          : Icons.hourglass_bottom_rounded,
-                    ),
-                    _buildPriorityIndicator(colors, priority),
+                    _buildPrimaryStatusBadge(priority),
+                    if (!readiness.isBothReady)
+                      StatusBadge(
+                        label: readiness.overallLabel,
+                        color: colors.brandSecondary,
+                        backgroundColor: colors.surfaceSubtle,
+                        borderColor: colors.cardBorder,
+                        icon: Icons.info_outline_rounded,
+                      )
+                    else if (!hasIncomplete)
+                      StatusBadge(
+                        label: readiness.overallLabel,
+                        color: colors.brandSecondary,
+                        backgroundColor: colors.surfaceSubtle,
+                        borderColor: colors.cardBorder,
+                        icon: Icons.verified_outlined,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+                  spacing: 14,
+                  runSpacing: 4,
                   children: [
-                    _ReadinessChip(
-                      methodLabel: 'Fuzzy',
-                      readiness: readiness.fuzzyReadiness,
-                      colors: colors,
+                    _InlineMetric(
+                      label: 'IPK',
+                      value: AppFormatters.formatGpa(profile.gpa),
                     ),
-                    _ReadinessChip(
-                      methodLabel: 'Forward Chaining',
-                      readiness: readiness.fcReadiness,
-                      colors: colors,
+                    _InlineMetric(
+                      label: 'Kehadiran',
+                      value: AppFormatters.formatAttendance(
+                        profile.attendanceAverage,
+                      ),
+                    ),
+                    _InlineMetric(
+                      label: 'Keyakinan Diri',
+                      value: AppFormatters.formatSelfEfficacy(
+                        profile.selfEfficacyScore,
+                      ),
                     ),
                   ],
                 ),
@@ -155,81 +183,53 @@ class StudentDirectoryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPriorityIndicator(
-    AdvisightColors colors,
-    StudentPrioritySnapshot priority,
-  ) {
+  Widget _buildPrimaryStatusBadge(StudentPrioritySnapshot priority) {
     return switch (priority.status) {
       StudentPriorityStatus.evaluated => PriorityBadge(
         category: priority.priorityCategory,
         score: priority.finalScore,
         compact: true,
       ),
-      StudentPriorityStatus.notAnalyzed => StatusBadge(
-        label: 'Belum Dianalisis',
-        color: colors.brandPrimary,
-        icon: Icons.pending_outlined,
+      StudentPriorityStatus.notAnalyzed => const PriorityBadge(
+        category: null,
+        compact: true,
       ),
-      StudentPriorityStatus.incompleteData => StatusBadge(
-        label: 'Prioritas Menunggu Data',
-        color: colors.incompleteWarning,
-        icon: Icons.schedule_outlined,
+      StudentPriorityStatus.incompleteData => const PriorityBadge(
+        category: null,
+        compact: true,
+        hasIncompleteData: true,
       ),
-      StudentPriorityStatus.evaluationFailed => StatusBadge(
-        label: 'Evaluasi Gagal',
-        color: colors.priorityHigh,
-        icon: Icons.error_outline_rounded,
+      StudentPriorityStatus.evaluationFailed => const PriorityBadge(
+        category: null,
+        compact: true,
+        evaluationFailed: true,
       ),
     };
   }
 }
 
-class _ReadinessChip extends StatelessWidget {
-  const _ReadinessChip({
-    required this.methodLabel,
-    required this.readiness,
-    required this.colors,
-  });
+class _InlineMetric extends StatelessWidget {
+  const _InlineMetric({required this.label, required this.value});
 
-  final String methodLabel;
-  final MethodReadiness readiness;
-  final AdvisightColors colors;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    final color = readiness.isReady
-        ? colors.brandSecondary
-        : colors.incompleteWarning;
-    final statusText = readiness.isReady ? 'Siap' : 'Belum Siap';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final theme = Theme.of(context);
+    return RichText(
+      text: TextSpan(
+        style: theme.textTheme.bodySmall,
         children: [
-          Icon(
-            readiness.isReady
-                ? Icons.check_circle_outline_rounded
-                : Icons.info_outline_rounded,
-            size: 14,
-            color: color,
+          TextSpan(
+            text: '$label: ',
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              '$methodLabel: $statusText',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
+          TextSpan(
+            text: value,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ],

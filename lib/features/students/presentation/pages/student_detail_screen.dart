@@ -6,6 +6,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/environment_mode_banner.dart';
 import '../../../../core/widgets/error_state_view.dart';
@@ -24,9 +25,9 @@ import '../../domain/services/student_directory_filter_service.dart';
 import '../providers/student_directory_providers.dart';
 import '../providers/student_providers.dart';
 
-/// Academic Advisor (Dosen PA) Student Detail view showing identity, actual
-/// academic data, independent Fuzzy/FC readiness, cached Fuzzy priority status
-/// (without auto-running inference), and the FASE 5C analysis bridge action.
+/// PA-centric Student Detail view prioritizing contextual mentoring status,
+/// immediate follow-up guidance, readable academic indicators, and direct
+/// navigation to the unified analysis report without exposing algorithm internals.
 class StudentDetailScreen extends ConsumerWidget {
   const StudentDetailScreen({
     super.key,
@@ -147,38 +148,14 @@ class StudentDetailScreen extends ConsumerWidget {
                     isAdvisorScoped: policy.isAdvisorScoped,
                   ),
                   const SizedBox(height: 14),
-                  _IdentitySectionCard(profile: resolvedProfile),
-                  const SizedBox(height: 18),
-                  const SectionHeader(
-                    title: 'Ringkasan Data Akademik',
-                    subtitle: 'Data aktual dari AkademikQ (nilai kosong tidak diisi nol)',
-                  ),
-                  const SizedBox(height: 10),
-                  _AcademicMetricsCard(profile: resolvedProfile),
-                  const SizedBox(height: 18),
-                  const SectionHeader(
-                    title: 'Kesiapan Analisis (Independen)',
-                    subtitle: 'Persyaratan input Fuzzy Tsukamoto dan Forward Chaining diperiksa terpisah',
-                  ),
-                  const SizedBox(height: 10),
-                  _IndependentReadinessSection(
-                    isWide: isWide,
-                    readiness: resolvedProfile.readiness,
-                  ),
-                  const SizedBox(height: 18),
-                  const SectionHeader(
-                    title: 'Status Prioritas & Sistem Pakar',
-                    subtitle: 'Menampilkan hasil yang sudah tersedia tanpa memicu perhitungan otomatis',
-                  ),
-                  const SizedBox(height: 10),
-                  _PriorityAndExpertStatusSection(
-                    isWide: isWide,
+                  _ContextualStudentHeroCard(
                     profile: resolvedProfile,
                     priority: prioritySnapshot,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   _AnalysisBridgeCard(
                     profile: resolvedProfile,
+                    priority: prioritySnapshot,
                     onOpenReport: () {
                       ref
                           .read(selectedStudentIdProvider.notifier)
@@ -193,6 +170,23 @@ class StudentDetailScreen extends ConsumerWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 20),
+                  const SectionHeader(
+                    title: 'Indikator Akademik Utama',
+                    subtitle: 'Data aktual dari AkademikQ (nilai kosong tidak diisi nol)',
+                  ),
+                  const SizedBox(height: 10),
+                  _AcademicMetricsCard(profile: resolvedProfile),
+                  const SizedBox(height: 20),
+                  const SectionHeader(
+                    title: 'Kelengkapan Data Analisis',
+                    subtitle: 'Kesiapan indikator untuk menentukan prioritas dan indikasi permasalahan',
+                  ),
+                  const SizedBox(height: 10),
+                  _IndependentReadinessSection(
+                    isWide: isWide,
+                    readiness: resolvedProfile.readiness,
+                  ),
                 ],
               );
             },
@@ -203,15 +197,201 @@ class StudentDetailScreen extends ConsumerWidget {
   }
 }
 
-class _IdentitySectionCard extends StatelessWidget {
-  const _IdentitySectionCard({required this.profile});
+class _ContextualStudentHeroCard extends StatelessWidget {
+  const _ContextualStudentHeroCard({
+    required this.profile,
+    required this.priority,
+  });
 
   final StudentAcademicProfile profile;
+  final StudentPrioritySnapshot priority;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isEvaluated = priority.status == StudentPriorityStatus.evaluated;
+    final hasIncomplete =
+        priority.status == StudentPriorityStatus.incompleteData;
+    final isFailed = priority.status == StudentPriorityStatus.evaluationFailed;
+
+    final visual = StudentStatusColorMapper.fromPriority(
+      category: isEvaluated ? priority.priorityCategory : null,
+      brightness: theme.brightness,
+      hasIncompleteData: hasIncomplete,
+      evaluationFailed: isFailed,
+    );
+
+    final metaParts = <String>[
+      if (profile.studyProgramName.trim().isNotEmpty &&
+          profile.studyProgramName != '-')
+        profile.studyProgramName,
+      if (profile.concentrationName.trim().isNotEmpty &&
+          profile.concentrationName != '-')
+        profile.concentrationName,
+      'Angkatan ${profile.cohortYear}',
+      profile.classType.dbValue,
+    ];
+
+    final String statusSummary;
+    if (isEvaluated && priority.guidance != null) {
+      statusSummary =
+          '${priority.guidance!.headline} — ${priority.guidance!.urgencyFrame}.';
+    } else if (isFailed) {
+      statusSummary =
+          priority.errorMessage ??
+          'Analisis prioritas belum berhasil diproses pada sesi ini.';
+    } else if (hasIncomplete) {
+      statusSummary = 'Data akademik belum lengkap. Lengkapi indikator sebelum menentukan prioritas pendampingan.';
+    } else {
+      statusSummary = 'Data siap dianalisis. Buka halaman Analisis Lengkap untuk melihat indikasi dan rekomendasi PA.';
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: visual.softBackground,
+        borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+        border: Border.all(color: visual.borderColor),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              PriorityBadge(
+                category: isEvaluated ? priority.priorityCategory : null,
+                score: isEvaluated ? priority.finalScore : null,
+                hasIncompleteData: hasIncomplete,
+                evaluationFailed: isFailed,
+              ),
+              if (isEvaluated && priority.finalScore != null)
+                Text(
+                  'Skor Prioritas: ${AppFormatters.formatScore(priority.finalScore)}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: visual.foregroundColor,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: visual.accentColor.withValues(alpha: 0.22),
+                child: Text(
+                  profile.fullName.isNotEmpty
+                      ? profile.fullName[0].toUpperCase()
+                      : 'M',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 19,
+                    color: visual.foregroundColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.fullName,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'NIM ${profile.nim}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      metaParts.join(' • '),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.cardTheme.color ?? theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: visual.borderColor),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(visual.icon, size: 18, color: visual.foregroundColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    statusSummary,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnalysisBridgeCard extends StatelessWidget {
+  const _AnalysisBridgeCard({
+    required this.profile,
+    required this.priority,
+    required this.onOpenReport,
+  });
+
+  final StudentAcademicProfile profile;
+  final StudentPrioritySnapshot priority;
+  final VoidCallback onOpenReport;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.advisightColors;
+    final readiness = profile.readiness;
+    final guidance = priority.guidance;
+
+    final String helperText;
+    if (readiness.isBothReady) {
+      helperText = 'Tinjau ringkasan kondisi akademik, indikasi permasalahan, dan rekomendasi tindak lanjut pendampingan secara lengkap.';
+    } else if (readiness.isPartialReady) {
+      final readyLabel = profile.isFuzzyReady
+          ? 'analisis prioritas pendampingan'
+          : 'analisis permasalahan akademik';
+      final unreadyLabel = profile.isFuzzyReady
+          ? 'analisis permasalahan akademik'
+          : 'analisis prioritas pendampingan';
+      helperText =
+          'Saat ini baru $readyLabel yang siap ($unreadyLabel menunggu kelengkapan data) sehingga laporan akan tampil parsial.';
+    } else {
+      helperText = 'Data akademik belum memenuhi syarat untuk analisis. Lengkapi IPK, kehadiran, atau asesmen mahasiswa di AkademikQ terlebih dahulu.';
+    }
 
     return Card(
       child: Padding(
@@ -220,76 +400,69 @@ class _IdentitySectionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: colors.brandPrimary.withValues(alpha: 0.12),
+                Icon(
+                  Icons.assignment_outlined,
+                  color: readiness.isAnyReady
+                      ? colors.brandPrimary
+                      : colors.incompleteWarning,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    profile.fullName.isNotEmpty
-                        ? profile.fullName[0].toUpperCase()
-                        : 'M',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 20,
-                      color: colors.brandPrimary,
+                    'Ringkasan Kondisi & Analisis Lengkap',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile.fullName,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'NIM (Identitas Akademik): ${profile.nim}',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+              ],
+            ),
+            if (guidance != null) ...[
+              const SizedBox(height: 10),
+              Text(guidance.interpretation, style: theme.textTheme.bodyMedium),
+              if (guidance.followUpSuggestions.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Langkah Pendampingan Disarankan:',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 6),
+                for (final step in guidance.followUpSuggestions.take(2))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• '),
+                        Expanded(
+                          child: Text(step, style: theme.textTheme.bodySmall),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
+              const Divider(height: 20),
+            ] else ...[
+              const SizedBox(height: 8),
+            ],
+            Text(
+              helperText,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                StatusBadge(
-                  label: profile.readiness.overallLabel,
-                  color: profile.readiness.isBothReady
-                      ? colors.priorityLow
-                      : (profile.readiness.isPartialReady
-                            ? colors.brandSecondary
-                            : colors.incompleteWarning),
-                  icon: profile.readiness.isBothReady
-                      ? Icons.verified_outlined
-                      : Icons.hourglass_bottom_rounded,
-                ),
-                StatusBadge(
-                  label: 'Kode ${profile.respondentCode}',
-                  color: colors.brandPrimary,
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: readiness.isAnyReady ? onOpenReport : null,
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('Lihat Analisis Mahasiswa'),
+              ),
             ),
-            const Divider(height: 24),
-            _InfoRow(label: 'Program Studi', value: profile.studyProgramName),
-            const SizedBox(height: 8),
-            _InfoRow(label: 'Konsentrasi', value: profile.concentrationName),
-            const SizedBox(height: 8),
-            _InfoRow(label: 'Angkatan', value: '${profile.cohortYear}'),
-            const SizedBox(height: 8),
-            _InfoRow(label: 'Kelas', value: profile.classType.dbValue),
           ],
         ),
       ),
@@ -342,28 +515,37 @@ class _AcademicMetricsCard extends StatelessWidget {
               label: 'Indeks Prestasi Kumulatif (IPK)',
               value: AppFormatters.formatGpa(profile.gpa),
               subtitle: gpaAvailable
-                  ? 'Rentang valid 0,00 – 4,00'
-                  : 'Data IPK belum tersedia atau di luar rentang valid',
+                  ? 'Skala 0,00 – 4,00'
+                  : 'Data IPK belum tersedia atau belum valid',
+              progress: gpaAvailable
+                  ? (profile.gpa! / AppConstants.maxGpa).clamp(0.0, 1.0)
+                  : null,
               isComplete: gpaAvailable,
               colors: colors,
             ),
-            const Divider(height: 20),
+            const Divider(height: 22),
             _MetricRow(
               icon: Icons.event_available_outlined,
               label: 'Rata-rata Kehadiran Akhir',
               value: AppFormatters.formatAttendance(profile.attendanceAverage),
               subtitle:
                   'Status: ${profile.attendanceCompletionStatus.label} (${profile.completedSemesters}/4 semester)',
+              progress: attAvailable
+                  ? (profile.attendanceAverage! / 100.0).clamp(0.0, 1.0)
+                  : null,
               isComplete: attAvailable,
               colors: colors,
             ),
-            const Divider(height: 20),
+            const Divider(height: 22),
             _MetricRow(
               icon: Icons.psychology_alt_outlined,
-              label: 'Academic Self-Efficacy (Skala 1–4)',
+              label: 'Keyakinan Diri Belajar (Skala 1–4)',
               value: seDisplayValue,
               subtitle:
-                  'Asesmen ${profile.assessmentStatus?.dbValue ?? 'BELUM DIISI'} • ${profile.answeredQuestionsCount}/${profile.totalActiveQuestionsCount} pertanyaan aktif terjawab',
+                  'Kuesioner ${profile.assessmentStatus?.dbValue ?? 'BELUM DIISI'} • ${profile.answeredQuestionsCount}/${profile.totalActiveQuestionsCount} pertanyaan aktif terjawab',
+              progress: seValidRange
+                  ? ((profile.selfEfficacyScore! - 1.0) / 3.0).clamp(0.0, 1.0)
+                  : null,
               isComplete: seComplete,
               colors: colors,
             ),
@@ -383,38 +565,71 @@ class _IndependentReadinessSection extends StatelessWidget {
   final bool isWide;
   final AcademicReadiness readiness;
 
+  static String _paFriendlyTitle(String rawMethodName) {
+    final lower = rawMethodName.toLowerCase();
+    if (lower.contains('fuzzy')) return 'Analisis Prioritas Pendampingan';
+    if (lower.contains('forward')) return 'Analisis Permasalahan Akademik';
+    return rawMethodName;
+  }
+
+  static String _paFriendlySummary(MethodReadiness readiness) {
+    final title = _paFriendlyTitle(readiness.methodName);
+    if (readiness.isReady) {
+      return 'Data memenuhi syarat untuk $title.';
+    }
+    return 'Data belum lengkap untuk $title.';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final fuzzyCard = _ReadinessDetailCard(readiness: readiness.fuzzyReadiness);
-    final fcCard = _ReadinessDetailCard(readiness: readiness.fcReadiness);
+    final priorityCard = _ReadinessDetailCard(
+      displayTitle: _paFriendlyTitle(readiness.fuzzyReadiness.methodName),
+      summaryText: _paFriendlySummary(readiness.fuzzyReadiness),
+      readiness: readiness.fuzzyReadiness,
+    );
+    final issueCard = _ReadinessDetailCard(
+      displayTitle: _paFriendlyTitle(readiness.fcReadiness.methodName),
+      summaryText: _paFriendlySummary(readiness.fcReadiness),
+      readiness: readiness.fcReadiness,
+    );
 
     if (isWide) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: fuzzyCard),
+          Expanded(child: priorityCard),
           const SizedBox(width: 12),
-          Expanded(child: fcCard),
+          Expanded(child: issueCard),
         ],
       );
     }
 
-    return Column(children: [fuzzyCard, const SizedBox(height: 10), fcCard]);
+    return Column(
+      children: [priorityCard, const SizedBox(height: 10), issueCard],
+    );
   }
 }
 
 class _ReadinessDetailCard extends StatelessWidget {
-  const _ReadinessDetailCard({required this.readiness});
+  const _ReadinessDetailCard({
+    required this.displayTitle,
+    required this.summaryText,
+    required this.readiness,
+  });
 
+  final String displayTitle;
+  final String summaryText;
   final MethodReadiness readiness;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.advisightColors;
-    final color = readiness.isReady
-        ? colors.priorityLow
-        : colors.incompleteWarning;
+    final visual = StudentStatusColorMapper.fromPriority(
+      category: null,
+      brightness: theme.brightness,
+      hasIncompleteData: !readiness.isReady,
+    );
 
     return Card(
       child: Padding(
@@ -428,23 +643,27 @@ class _ReadinessDetailCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  readiness.methodName,
+                  displayTitle,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 StatusBadge(
                   label: readiness.isReady ? 'Siap' : 'Belum Siap',
-                  color: color,
+                  color: readiness.isReady
+                      ? colors.brandPrimary
+                      : visual.foregroundColor,
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.cardBorder,
                   icon: readiness.isReady
                       ? Icons.check_circle_outline_rounded
-                      : Icons.warning_amber_rounded,
+                      : Icons.hourglass_bottom_rounded,
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              readiness.summaryMessage,
+              summaryText,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -457,7 +676,7 @@ class _ReadinessDetailCard extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.circle, size: 6, color: color),
+                      Icon(Icons.circle, size: 6, color: colors.brandSecondary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(issue, style: theme.textTheme.bodySmall),
@@ -473,268 +692,13 @@ class _ReadinessDetailCard extends StatelessWidget {
   }
 }
 
-class _PriorityAndExpertStatusSection extends StatelessWidget {
-  const _PriorityAndExpertStatusSection({
-    required this.isWide,
-    required this.profile,
-    required this.priority,
-  });
-
-  final bool isWide;
-  final StudentAcademicProfile profile;
-  final StudentPrioritySnapshot priority;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.advisightColors;
-
-    final fuzzyStatusCard = Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Status Prioritas (Fuzzy Tsukamoto)',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (priority.status == StudentPriorityStatus.evaluated) ...[
-              PriorityBadge(
-                category: priority.priorityCategory,
-                score: priority.finalScore,
-              ),
-              if (priority.guidance != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  '${priority.guidance!.subBandLabel} • ${priority.guidance!.urgencyFrame}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  priority.guidance!.headline,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ] else if (priority.status ==
-                StudentPriorityStatus.evaluationFailed) ...[
-              StatusBadge(
-                label: 'Evaluasi Gagal',
-                color: colors.priorityHigh,
-                icon: Icons.error_outline_rounded,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                priority.errorMessage ??
-                    'Terjadi kendala saat mengevaluasi Fuzzy Tsukamoto.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ] else ...[
-              StatusBadge(
-                label: 'Belum Dianalisis',
-                color: priority.status == StudentPriorityStatus.incompleteData
-                    ? colors.incompleteWarning
-                    : colors.brandPrimary,
-                icon: Icons.pending_outlined,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                priority.status == StudentPriorityStatus.incompleteData
-                    ? 'Evaluasi Fuzzy Tsukamoto belum dapat dijalankan karena data akademik belum lengkap.'
-                    : 'Data memenuhi syarat, namun evaluasi Fuzzy Tsukamoto belum dijalankan pada sesi ini.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-
-    final fcReady = profile.readiness.fcReadiness.isReady;
-    final fcStatusCard = Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Status Sistem Pakar (Forward Chaining)',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 10),
-            StatusBadge(
-              label: fcReady
-                  ? 'Siap Dianalisis (Aturan R01–R16)'
-                  : 'Belum Siap Dianalisis',
-              color: fcReady ? colors.brandSecondary : colors.incompleteWarning,
-              icon: fcReady
-                  ? Icons.rule_folder_outlined
-                  : Icons.hourglass_bottom_rounded,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              fcReady
-                  ? 'Indikasi kondisi akademik dan rekomendasi tindakan PA akan dihasilkan melalui halaman Analisis Mahasiswa (FASE 5C).'
-                  : 'Forward Chaining belum dapat dijalankan hingga seluruh indikator input memenuhi validator.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (isWide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: fuzzyStatusCard),
-          const SizedBox(width: 12),
-          Expanded(child: fcStatusCard),
-        ],
-      );
-    }
-
-    return Column(
-      children: [fuzzyStatusCard, const SizedBox(height: 10), fcStatusCard],
-    );
-  }
-}
-
-class _AnalysisBridgeCard extends StatelessWidget {
-  const _AnalysisBridgeCard({
-    required this.profile,
-    required this.onOpenReport,
-  });
-
-  final StudentAcademicProfile profile;
-  final VoidCallback onOpenReport;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.advisightColors;
-    final readiness = profile.readiness;
-
-    final String helperText;
-    if (readiness.isBothReady) {
-      helperText = 'Kedua metode (Fuzzy Tsukamoto dan Forward Chaining) siap dijalankan untuk menyusun laporan analisis terpadu.';
-    } else if (readiness.isPartialReady) {
-      final readyMethod = profile.isFuzzyReady
-          ? 'Fuzzy Tsukamoto'
-          : 'Forward Chaining';
-      final unreadyMethod = profile.isFuzzyReady
-          ? 'Forward Chaining'
-          : 'Fuzzy Tsukamoto';
-      helperText =
-          'Hanya $readyMethod yang siap saat ini ($unreadyMethod belum siap). Analisis tetap dapat dijalankan dan akan menghasilkan laporan parsial.';
-    } else {
-      helperText = 'Data akademik belum memenuhi syarat untuk Fuzzy Tsukamoto maupun Forward Chaining. Lengkapi IPK, absensi, atau Self Assessment terlebih dahulu.';
-    }
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.analytics_outlined,
-                  color: readiness.isAnyReady
-                      ? colors.brandPrimary
-                      : colors.incompleteWarning,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Analisis Akademik Mahasiswa',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              helperText,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: readiness.isAnyReady ? onOpenReport : null,
-                icon: const Icon(Icons.insights_rounded),
-                label: const Text('Lihat Analisis Mahasiswa'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 120,
-          child: Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            value.trim().isEmpty ? '-' : value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _MetricRow extends StatelessWidget {
   const _MetricRow({
     required this.icon,
     required this.label,
     required this.value,
     required this.subtitle,
+    required this.progress,
     required this.isComplete,
     required this.colors,
   });
@@ -743,61 +707,78 @@ class _MetricRow extends StatelessWidget {
   final String label;
   final String value;
   final String subtitle;
+  final double? progress;
   final bool isComplete;
   final AdvisightColors colors;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusColor = isComplete
-        ? colors.priorityLow
-        : colors.incompleteWarning;
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: colors.surfaceSubtle,
-            borderRadius: BorderRadius.circular(10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: colors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: colors.brandPrimary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              isComplete
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.schedule_rounded,
+              size: 18,
+              color: isComplete ? colors.brandPrimary : colors.mutedIcon,
+            ),
+          ],
+        ),
+        if (progress != null) ...[
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: colors.surfaceSubtle,
+              color: colors.brandPrimary,
+            ),
           ),
-          child: Icon(icon, size: 18, color: colors.brandPrimary),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Icon(
-          isComplete ? Icons.check_circle_rounded : Icons.schedule_rounded,
-          size: 18,
-          color: statusColor,
-        ),
+        ],
       ],
     );
   }

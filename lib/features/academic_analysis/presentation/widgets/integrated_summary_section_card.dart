@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/priority_badge.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../domain/entities/academic_analysis_report.dart';
 
-/// Displays the two independent analytical perspectives (Fuzzy Tsukamoto and
-/// Forward Chaining) alongside the [IntegratedSummaryBuilder] conclusion.
+/// Displays the two independent analytical perspectives in PA-centric language
+/// (`Prioritas Pendampingan` and `Analisis Permasalahan Akademik`) alongside
+/// the integrated academic conclusion.
 class IntegratedSummarySectionCard extends StatelessWidget {
   const IntegratedSummarySectionCard({
     super.key,
@@ -26,8 +28,8 @@ class IntegratedSummarySectionCard extends StatelessWidget {
     final colors = context.advisightColors;
     final summary = report.summary;
 
-    final fuzzyBox = _buildFuzzyPerspectiveBox(theme, colors);
-    final fcBox = _buildFcPerspectiveBox(theme, colors);
+    final priorityBox = _buildPriorityPerspectiveBox(theme, colors);
+    final issuesBox = _buildAcademicIssuePerspectiveBox(theme, colors);
 
     return Card(
       child: Padding(
@@ -39,15 +41,15 @@ class IntegratedSummarySectionCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: fuzzyBox),
+                  Expanded(child: priorityBox),
                   const SizedBox(width: 12),
-                  Expanded(child: fcBox),
+                  Expanded(child: issuesBox),
                 ],
               )
             else ...[
-              fuzzyBox,
+              priorityBox,
               const SizedBox(height: 12),
-              fcBox,
+              issuesBox,
             ],
             const Divider(height: 24),
             Row(
@@ -76,14 +78,12 @@ class IntegratedSummarySectionCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: colors.incompleteWarning.withValues(alpha: 0.10),
+                  color: colors.surfaceSubtle,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: colors.incompleteWarning.withValues(alpha: 0.30),
-                  ),
+                  border: Border.all(color: colors.cardBorder),
                 ),
                 child: Text(
-                  'Arahan: Periksa dan lengkapi data IPK, absensi, atau Self Assessment mahasiswa di AkademikQ sebelum menjalankan evaluasi ulang.',
+                  'Arahan: Periksa dan lengkapi data IPK, absensi, atau kuesioner mahasiswa di AkademikQ sebelum menjalankan analisis ulang.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -96,7 +96,7 @@ class IntegratedSummarySectionCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFuzzyPerspectiveBox(ThemeData theme, AdvisightColors colors) {
+  Widget _buildPriorityPerspectiveBox(ThemeData theme, AdvisightColors colors) {
     final fuzzy = report.summary.fuzzyPerspective;
     final exec = report.fuzzyExecution;
 
@@ -112,7 +112,7 @@ class IntegratedSummarySectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Perspektif Fuzzy Tsukamoto',
+            'Prioritas Pendampingan',
             style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.w700,
               color: colors.brandPrimary,
@@ -131,9 +131,18 @@ class IntegratedSummarySectionCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(fuzzy.explanation, style: theme.textTheme.bodySmall),
           ] else ...[
-            _MethodUnavailableBadge(status: exec.status, colors: colors),
+            _MethodUnavailableBadge(
+              status: exec.status,
+              theme: theme,
+              colors: colors,
+            ),
             const SizedBox(height: 8),
-            Text(fuzzy.explanation, style: theme.textTheme.bodySmall),
+            Text(
+              exec.isNotReady
+                  ? 'Data indikator untuk menentukan prioritas pendampingan belum lengkap.'
+                  : fuzzy.explanation,
+              style: theme.textTheme.bodySmall,
+            ),
             if (exec.isFailed && onRetryAnalysis != null) ...[
               const SizedBox(height: 8),
               TextButton.icon(
@@ -148,10 +157,12 @@ class IntegratedSummarySectionCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFcPerspectiveBox(ThemeData theme, AdvisightColors colors) {
+  Widget _buildAcademicIssuePerspectiveBox(
+    ThemeData theme,
+    AdvisightColors colors,
+  ) {
     final fc = report.summary.fcPerspective;
     final exec = report.fcExecution;
-    final fcResult = exec.outcome?.result;
 
     return Container(
       width: double.infinity,
@@ -165,38 +176,49 @@ class IntegratedSummarySectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Perspektif Forward Chaining',
+            'Analisis Permasalahan Akademik',
             style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.w700,
-              color: colors.brandSecondary,
+              color: colors.brandPrimary,
             ),
           ),
           const SizedBox(height: 8),
-          if (fc.isAvailable && fcResult != null) ...[
+          if (fc.isAvailable) ...[
             Wrap(
               spacing: 8,
               runSpacing: 6,
               children: [
                 StatusBadge(
-                  label: '${fcResult.firedRuleCodes.length} Rule Aktif',
+                  label: '${fc.derivedIndications.length} Indikasi Kondisi',
                   color: colors.brandPrimary,
+                  backgroundColor:
+                      theme.cardTheme.color ?? theme.colorScheme.surface,
+                  borderColor: colors.cardBorder,
                 ),
                 StatusBadge(
-                  label: '${fc.derivedIndications.length} Indikasi',
+                  label: '${fc.recommendations.length} Rekomendasi Tindakan',
                   color: colors.brandSecondary,
-                ),
-                StatusBadge(
-                  label: '${fc.recommendations.length} Rekomendasi',
-                  color: colors.brandAccent,
+                  backgroundColor:
+                      theme.cardTheme.color ?? theme.colorScheme.surface,
+                  borderColor: colors.cardBorder,
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(fc.explanation, style: theme.textTheme.bodySmall),
           ] else ...[
-            _MethodUnavailableBadge(status: exec.status, colors: colors),
+            _MethodUnavailableBadge(
+              status: exec.status,
+              theme: theme,
+              colors: colors,
+            ),
             const SizedBox(height: 8),
-            Text(fc.explanation, style: theme.textTheme.bodySmall),
+            Text(
+              exec.isNotReady
+                  ? 'Data indikator untuk mengidentifikasi permasalahan akademik belum lengkap.'
+                  : fc.explanation,
+              style: theme.textTheme.bodySmall,
+            ),
             if (exec.isFailed && onRetryAnalysis != null) ...[
               const SizedBox(height: 8),
               TextButton.icon(
@@ -213,36 +235,50 @@ class IntegratedSummarySectionCard extends StatelessWidget {
 }
 
 class _MethodUnavailableBadge extends StatelessWidget {
-  const _MethodUnavailableBadge({required this.status, required this.colors});
+  const _MethodUnavailableBadge({
+    required this.status,
+    required this.theme,
+    required this.colors,
+  });
 
   final MethodAnalysisStatus status;
+  final ThemeData theme;
   final AdvisightColors colors;
 
   @override
   Widget build(BuildContext context) {
-    final (label, color, icon) = switch (status) {
+    final neutral = StudentStatusColorMapper.fromPriority(
+      category: null,
+      brightness: theme.brightness,
+      hasIncompleteData: status == MethodAnalysisStatus.notReady,
+      evaluationFailed: status == MethodAnalysisStatus.failed,
+    );
+
+    final (label, icon) = switch (status) {
       MethodAnalysisStatus.notReady => (
         'Data Belum Siap',
-        colors.incompleteWarning,
         Icons.hourglass_bottom_rounded,
       ),
       MethodAnalysisStatus.noResult => (
-        'Tidak Ada Rule Terpenuhi',
-        colors.brandPrimary,
-        Icons.rule_outlined,
+        'Belum Ada Indikasi Khusus',
+        Icons.info_outline_rounded,
       ),
       MethodAnalysisStatus.failed => (
         'Gagal Diproses',
-        colors.priorityHigh,
         Icons.error_outline_rounded,
       ),
       MethodAnalysisStatus.success => (
         'Tersedia',
-        colors.priorityLow,
         Icons.check_circle_outline_rounded,
       ),
     };
 
-    return StatusBadge(label: label, color: color, icon: icon);
+    return StatusBadge(
+      label: label,
+      color: neutral.foregroundColor,
+      backgroundColor: neutral.softBackground,
+      borderColor: neutral.borderColor,
+      icon: icon,
+    );
   }
 }

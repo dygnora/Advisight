@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// Compact semantic pill badge with high-contrast foreground and soft tint.
+/// Compact semantic pill badge pairing icon, explicit text, and accessible tint.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({
     super.key,
     required this.label,
     required this.color,
+    this.backgroundColor,
+    this.borderColor,
     this.icon,
   });
 
   final String label;
   final Color color;
+  final Color? backgroundColor;
+  final Color? borderColor;
   final IconData? icon;
 
   @override
@@ -20,9 +24,11 @@ class StatusBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: backgroundColor ?? color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: 0.32)),
+          border: Border.all(
+            color: borderColor ?? color.withValues(alpha: 0.30),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

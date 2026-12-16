@@ -3,58 +3,95 @@ import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import 'advisight_colors.dart';
 
-/// Material 3 Light and Dark theme system for Advisight.
+/// Monochrome Material 3 Light and Dark theme system for Advisight.
 ///
 /// Visual identity:
-/// - Primary: Deep Academic Indigo/Navy (`#1E3A5F`)
-/// - Secondary: Intelligent Teal (`#0D9488`)
-/// - Accent: Soft Amber (`#D97706`)
+/// - Light: Warm Off-White (`#F7F7F5`), Crisp White (`#FFFFFF`), Charcoal (`#252525`),
+///   Graphite (`#555555`), Border (`#E2E2DF`)
+/// - Dark: Near-Black (`#171717`), Elevated Charcoal (`#242424`), Off-White Ink (`#F0F0ED`)
+/// - Color appears only via contextual student status palettes.
 class AppTheme {
   const AppTheme._();
 
-  static const Color primaryColor = Color(0xFF1E3A5F);
-  static const Color primaryDarkSurface = Color(0xFF132642);
-  static const Color secondaryColor = Color(0xFF0D9488);
-  static const Color accentColor = Color(0xFFD97706);
+  static const Color primaryColor = Color(0xFF252525);
+  static const Color secondaryColor = Color(0xFF555555);
+  static const Color lightBackground = Color(0xFFF7F7F5);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceSecondary = Color(0xFFEEEEEC);
+  static const Color lightBorder = Color(0xFFE2E2DF);
+  static const Color lightMuted = Color(0xFFA1A19D);
 
-  static const Color lightBackground = Color(0xFFF6F8FB);
-  static const Color darkBackground = Color(0xFF0B1220);
-  static const Color darkCardColor = Color(0xFF131E33);
-  static const Color errorLight = Color(0xFFDC2626);
-  static const Color errorDark = Color(0xFFF87171);
+  static const Color darkBackground = Color(0xFF171717);
+  static const Color darkCardColor = Color(0xFF242424);
+  static const Color darkSurfaceSecondary = Color(0xFF1F1F1D);
+  static const Color darkBorder = Color(0xFF333330);
+  static const Color darkInk = Color(0xFFF0F0ED);
+  static const Color darkSecondaryInk = Color(0xFFB8B8B3);
+
+  static const Color errorLight = Color(0xFF8C4C4D);
+  static const Color errorDark = Color(0xFFC48A8B);
 
   static ThemeData get lightTheme {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      primary: primaryColor,
-      secondary: secondaryColor,
-      tertiary: accentColor,
-      surface: lightBackground,
-      error: errorLight,
+    const colorScheme = ColorScheme(
       brightness: Brightness.light,
+      primary: primaryColor,
+      onPrimary: Colors.white,
+      primaryContainer: lightSurfaceSecondary,
+      onPrimaryContainer: primaryColor,
+      secondary: secondaryColor,
+      onSecondary: Colors.white,
+      secondaryContainer: lightSurfaceSecondary,
+      onSecondaryContainer: primaryColor,
+      tertiary: Color(0xFF3A3A38),
+      onTertiary: Colors.white,
+      error: errorLight,
+      onError: Colors.white,
+      errorContainer: Color(0xFFF4EAEA),
+      onErrorContainer: Color(0xFF6B3536),
+      surface: lightSurface,
+      onSurface: primaryColor,
+      surfaceContainerHighest: lightSurfaceSecondary,
+      onSurfaceVariant: secondaryColor,
+      outline: lightBorder,
+      outlineVariant: lightBorder,
     );
 
     return _buildTheme(
       colorScheme: colorScheme,
       extensions: const [AdvisightColors.light],
       scaffoldBackground: lightBackground,
-      cardColor: Colors.white,
-      borderColor: AdvisightColors.light.cardBorder,
-      appBarBackground: primaryColor,
-      appBarForeground: Colors.white,
-      navBarBackground: Colors.white,
+      cardColor: lightSurface,
+      surfaceSecondary: lightSurfaceSecondary,
+      borderColor: lightBorder,
+      appBarBackground: lightSurface,
+      appBarForeground: primaryColor,
+      navBarBackground: lightSurface,
     );
   }
 
   static ThemeData get darkTheme {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      primary: const Color(0xFF5B8DEF),
-      secondary: const Color(0xFF2DD4BF),
-      tertiary: const Color(0xFFFBBF24),
-      surface: darkBackground,
-      error: errorDark,
+    const colorScheme = ColorScheme(
       brightness: Brightness.dark,
+      primary: darkInk,
+      onPrimary: darkBackground,
+      primaryContainer: darkSurfaceSecondary,
+      onPrimaryContainer: darkInk,
+      secondary: darkSecondaryInk,
+      onSecondary: darkBackground,
+      secondaryContainer: darkSurfaceSecondary,
+      onSecondaryContainer: darkInk,
+      tertiary: Color(0xFFD6D6D1),
+      onTertiary: darkBackground,
+      error: errorDark,
+      onError: darkBackground,
+      errorContainer: Color(0xFF2B1E1F),
+      onErrorContainer: Color(0xFFE6BCBD),
+      surface: darkCardColor,
+      onSurface: darkInk,
+      surfaceContainerHighest: darkSurfaceSecondary,
+      onSurfaceVariant: darkSecondaryInk,
+      outline: darkBorder,
+      outlineVariant: darkBorder,
     );
 
     return _buildTheme(
@@ -62,9 +99,10 @@ class AppTheme {
       extensions: const [AdvisightColors.dark],
       scaffoldBackground: darkBackground,
       cardColor: darkCardColor,
-      borderColor: AdvisightColors.dark.cardBorder,
-      appBarBackground: primaryDarkSurface,
-      appBarForeground: Colors.white,
+      surfaceSecondary: darkSurfaceSecondary,
+      borderColor: darkBorder,
+      appBarBackground: darkCardColor,
+      appBarForeground: darkInk,
       navBarBackground: darkCardColor,
     );
   }
@@ -74,6 +112,7 @@ class AppTheme {
     required List<ThemeExtension<dynamic>> extensions,
     required Color scaffoldBackground,
     required Color cardColor,
+    required Color surfaceSecondary,
     required Color borderColor,
     required Color appBarBackground,
     required Color appBarForeground,
@@ -89,6 +128,7 @@ class AppTheme {
       colorScheme: colorScheme,
       extensions: extensions,
       scaffoldBackgroundColor: scaffoldBackground,
+      dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
       textTheme: baseTextTheme.apply(
         bodyColor: colorScheme.onSurface,
         displayColor: colorScheme.onSurface,
@@ -96,13 +136,16 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: appBarBackground,
         foregroundColor: appBarForeground,
+        surfaceTintColor: Colors.transparent,
         centerTitle: false,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
+        shape: Border(bottom: BorderSide(color: borderColor)),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: cardColor,
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.cardRadius),
@@ -122,7 +165,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1.8),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppConstants.inputRadius),
@@ -133,9 +176,27 @@ class AppTheme {
           vertical: 14,
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: cardColor,
+        selectedColor: colorScheme.primary,
+        side: BorderSide(color: borderColor),
+        checkmarkColor: colorScheme.onPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        labelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onSurface,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.onPrimary,
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(88, 48),
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.inputRadius),
           ),
@@ -145,6 +206,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(88, 48),
+          side: BorderSide(color: borderColor),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.inputRadius),
           ),
@@ -153,8 +215,17 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: navBarBackground,
-        indicatorColor: colorScheme.primary.withValues(alpha: 0.14),
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: colorScheme.primary.withValues(alpha: 0.10),
         elevation: 0,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant,
+          );
+        }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
@@ -166,9 +237,31 @@ class AppTheme {
           );
         }),
       ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: navBarBackground,
+        indicatorColor: colorScheme.primary.withValues(alpha: 0.10),
+        selectedIconTheme: IconThemeData(color: colorScheme.primary),
+        unselectedIconTheme: IconThemeData(color: colorScheme.onSurfaceVariant),
+        selectedLabelTextStyle: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: colorScheme.primary,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: cardColor,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: borderColor),
+        ),
       ),
     );
   }

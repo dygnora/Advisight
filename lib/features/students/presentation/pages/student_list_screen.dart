@@ -165,7 +165,7 @@ class StudentListScreen extends ConsumerWidget {
                             child: EmptyStateView(
                               icon: Icons.pending_actions_rounded,
                               title: 'Evaluasi Prioritas Belum Dilakukan',
-                              subtitle: 'Filter Perlu Pendampingan hanya menampilkan mahasiswa dengan hasil Fuzzy Tsukamoto kategori Tinggi atau Sedang. Silakan jalankan perhitungan ringkasan prioritas dari Dashboard terlebih dahulu.',
+                              subtitle: 'Filter Perlu Pendampingan hanya menampilkan mahasiswa dengan hasil analisis prioritas tinggi atau perlu diperhatikan. Silakan jalankan perhitungan ringkasan prioritas dari Dashboard terlebih dahulu.',
                               actionLabel: 'Buka Dashboard',
                               onAction: () => ref
                                   .read(shellTabIndexProvider.notifier)

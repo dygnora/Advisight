@@ -281,13 +281,23 @@ void main() {
       expect(text, containsCompact('Analisis lengkap'));
       expect(text, containsCompact('75.00'));
       expect(text, containsCompact('Prioritas Tinggi'));
-      expect(text, containsCompact('R01'));
-      expect(text, containsCompact('R11'));
-      expect(text, containsCompact('Working Memory'));
+      expect(text, containsCompact('1. Identitas Mahasiswa'));
+      expect(text, containsCompact('2. Ringkasan Analisis Akademik'));
+      expect(text, containsCompact('3. Indikator Akademik Utama'));
+      expect(text, containsCompact('4. Kondisi & Prioritas Pendampingan'));
+      expect(
+        text,
+        containsCompact('5. Indikasi Permasalahan & Rekomendasi Tindakan'),
+      );
+      expect(text, containsCompact('6. Penutup & Catatan Etis'));
       expect(text, containsCompact('Indikasi Evaluasi Akademik Prioritas'));
       expect(text, containsCompact('Konsultasi Akademik Terpadu Prioritas'));
       expect(text, containsCompact('bukan diagnosis atau keputusan final'));
       expect(text, containsCompact('Halaman 1 dari'));
+      // Jargon teknis internal tidak ditampilkan ke PDF utama Dosen PA
+      expect(compact(text).contains(compact('Working Memory')), isFalse);
+      expect(compact(text).contains(compact('Defuzzifikasi')), isFalse);
+      expect(compact(text).contains(compact('R01')), isFalse);
     });
 
     test(
@@ -334,10 +344,12 @@ void main() {
         expect(report.overallStatus, OverallAnalysisStatus.partial);
         expect(text, containsCompact('Siti Aminah'));
         expect(text, containsCompact('Analisis sebagian'));
-        expect(text, containsCompact('Skor Prioritas Akhir:'));
+        expect(text, containsCompact('Skor Prioritas Pendampingan:'));
         expect(
           text,
-          containsCompact('Evaluasi Forward Chaining Belum Dapat Dijalankan'),
+          containsCompact(
+            'Analisis Permasalahan Akademik Belum Dapat Dijalankan',
+          ),
         );
       },
     );
@@ -384,11 +396,16 @@ void main() {
       expect(report.overallStatus, OverallAnalysisStatus.partial);
       expect(text, containsCompact('Rafi Pratama'));
       expect(text, containsCompact('Analisis sebagian'));
+      expect(text, containsCompact('Data Belum Lengkap'));
       expect(
         text,
-        containsCompact('Evaluasi Fuzzy Tsukamoto Belum Dapat Dijalankan'),
+        containsCompact('Prioritas Pendampingan Belum Dapat Ditentukan'),
       );
-      expect(text, containsCompact('Basis Pengetahuan v1.0'));
+      expect(
+        text,
+        containsCompact('5. Indikasi Permasalahan & Rekomendasi Tindakan'),
+      );
+      expect(compact(text).contains(compact('Basis Pengetahuan')), isFalse);
     });
 
     test(
@@ -410,10 +427,7 @@ void main() {
         final text = extractPdfContentText(pdf);
 
         expect(text, containsCompact('Nadia Kusuma'));
-        expect(
-          text,
-          containsCompact('Evaluasi Fuzzy Tsukamoto Gagal Diproses'),
-        );
+        expect(text, containsCompact('Analisis Prioritas Gagal Diproses'));
         expect(text, containsCompact('Konsultasi Akademik Terpadu Prioritas'));
       },
     );
@@ -440,7 +454,7 @@ void main() {
         expect(text, containsCompact('75.00'));
         expect(
           text,
-          containsCompact('Evaluasi Forward Chaining Gagal Diproses'),
+          containsCompact('Analisis Permasalahan Akademik Gagal Diproses'),
         );
       },
     );
@@ -477,9 +491,10 @@ void main() {
       expect(report.overallStatus, OverallAnalysisStatus.unavailable);
       expect(text, containsCompact('Dian Pertiwi'));
       expect(text, containsCompact('Analisis belum tersedia'));
+      expect(text, containsCompact('Data Belum Lengkap'));
       expect(text, containsCompact('Belum tersedia'));
       expect(
-        compact(text).contains(compact('Skor Prioritas Akhir: 0.00')),
+        compact(text).contains(compact('Skor Prioritas Pendampingan: 0.00')),
         isFalse,
       );
     });
@@ -518,15 +533,19 @@ void main() {
       expect(text, containsCompact('Dewi Permata'));
       expect(
         text,
-        containsCompact('Tidak Ada Rule Terpenuhi (Bukan Kegagalan)'),
+        containsCompact(
+          'Belum Ada Indikasi Permasalahan Spesifik yang Terdeteksi',
+        ),
       );
       expect(
         text,
-        containsCompact('tidak menyimpulkan mahasiswa bebas dari permasalahan'),
+        containsCompact(
+          'tidak otomatis menyimpulkan mahasiswa bebas dari kendala akademik',
+        ),
       );
     });
 
-    test('paginates cleanly across multiple pages with 27 active Fuzzy rules and full Indonesian Unicode', () async {
+    test('paginates cleanly across multiple pages with 27 active Fuzzy rules and full Indonesian Unicode without exposing technical clutter', () async {
       final orchestrator = RunAcademicAnalysisUseCase();
       final baseReport = await orchestrator.call(
         makeProfile(
@@ -600,7 +619,7 @@ void main() {
         largeReport,
         generatedAt: fixedGeneratedAt,
       );
-      expect(countPdfPages(unicodeMultiPage), greaterThanOrEqualTo(3));
+      expect(countPdfPages(unicodeMultiPage), greaterThanOrEqualTo(2));
 
       // Stream check with Type1 fallback to inspect page headers & footers
       final inspectMultiPage = await builder.buildPdf(
@@ -609,15 +628,15 @@ void main() {
         fontBundle: PdfFontBundle.helveticaFallback(),
       );
       final pagesCount = countPdfPages(inspectMultiPage);
-      expect(pagesCount, greaterThanOrEqualTo(3));
+      expect(pagesCount, greaterThanOrEqualTo(2));
       final text = extractPdfContentText(inspectMultiPage);
       expect(text, containsCompact('Halaman 1 dari $pagesCount'));
       expect(text, containsCompact('Halaman $pagesCount dari $pagesCount'));
-      expect(text, containsCompact('R27'));
-      expect(text, containsCompact('Penutup & Catatan Etis'));
+      expect(compact(text).contains(compact('R27')), isFalse);
+      expect(text, containsCompact('6. Penutup & Catatan Etis'));
     });
 
-    test('places Identity, Executive Summary, and Academic Indicators on Page 1 and student header on Page 2+ (FASE 6B)', () async {
+    test('places Identity, Summary, and Academic Indicators on Page 1 and student header on Page 2+ (FASE 6B)', () async {
       final orchestrator = RunAcademicAnalysisUseCase();
       final report = await orchestrator.call(
         makeProfile(name: 'Budi Santoso', nim: '220001'),
@@ -632,23 +651,23 @@ void main() {
       );
 
       final pageTexts = extractPdfContentText(inspectPdf).trim().split('\n');
-      expect(pageTexts.length, greaterThanOrEqualTo(3));
+      expect(pageTexts.length, greaterThanOrEqualTo(2));
 
       // Page 1 contains Cover + Bagian 1 + Bagian 2 + Bagian 3 without duplicate running header
       final page1 = compact(pageTexts.first);
       expect(page1, contains(compact('1. Identitas Mahasiswa')));
-      expect(page1, contains(compact('2. Ringkasan Eksekutif')));
-      expect(page1, contains(compact('3. Indikator Akademik')));
-      expect(page1, contains(compact('Rasio Keterisian Kuesioner')));
+      expect(page1, contains(compact('2. Ringkasan Analisis Akademik')));
+      expect(page1, contains(compact('3. Indikator Akademik Utama')));
+      expect(page1, contains(compact('Keterisian Kuesioner')));
       expect(page1, contains(compact('16 / 16 item aktif')));
       expect(page1.contains(compact('Budi Santoso (NIM 220001)')), isFalse);
 
-      // Page 2+ carries student identifier in continuation header + FC inference flow
+      // Page 2+ carries student identifier in continuation header + Bagian 5
       final page2 = compact(pageTexts[1]);
       expect(page2, contains(compact('Budi Santoso (NIM 220001)')));
       expect(
         compact(pageTexts.join('\n')),
-        contains(compact('Alur Inferensi: Fakta Awal')),
+        contains(compact('5. Indikasi Permasalahan & Rekomendasi Tindakan')),
       );
     });
 
@@ -702,7 +721,7 @@ void main() {
         generatedAt: fixedGeneratedAt,
       );
       final pageCount = countPdfPages(unicodePdf);
-      expect(pageCount, greaterThanOrEqualTo(4));
+      expect(pageCount, greaterThanOrEqualTo(3));
 
       final inspectPdf = await builder.buildPdf(
         longReport,
@@ -710,7 +729,11 @@ void main() {
         fontBundle: PdfFontBundle.helveticaFallback(),
       );
       final text = extractPdfContentText(inspectPdf);
-      expect(text, containsCompact('REC_PANJANG_6'));
+      expect(
+        text,
+        containsCompact('Rekomendasi Pendampingan Terstruktur Tahap 6'),
+      );
+      expect(compact(text).contains(compact('REC_PANJANG_6')), isFalse);
       expect(text, containsCompact('Halaman $pageCount dari $pageCount'));
     });
   });

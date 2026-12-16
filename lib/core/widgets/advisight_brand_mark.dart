@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_constants.dart';
-import '../theme/advisight_colors.dart';
 
-/// Brand emblem and wordmark for Advisight ("Smarter Insights, Better Guidance.").
+/// Monochrome brand emblem and wordmark for Advisight ("Smarter Insights, Better Guidance.").
 class AdvisightBrandMark extends StatelessWidget {
   const AdvisightBrandMark({
     super.key,
@@ -21,33 +20,20 @@ class AdvisightBrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.advisightColors;
+    final scheme = theme.colorScheme;
 
     final emblem = Semantics(
       label: 'Logo ${AppConstants.appName}',
       child: Container(
-        padding: EdgeInsets.all(compact ? 8 : 16),
+        padding: EdgeInsets.all(compact ? 7 : 15),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF1E3A5F), Color(0xFF0D9488)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(compact ? 12 : 20),
-          boxShadow: compact
-              ? null
-              : [
-                  BoxShadow(
-                    color: const Color(0xFF1E3A5F).withValues(alpha: 0.28),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+          color: scheme.primary,
+          borderRadius: BorderRadius.circular(compact ? 10 : 18),
         ),
         child: Icon(
           Icons.insights_rounded,
           size: iconSize,
-          color: const Color(0xFFFDE68A),
+          color: scheme.onPrimary,
         ),
       ),
     );
@@ -65,33 +51,24 @@ class AdvisightBrandMark extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                RichText(
+                Text(
+                  AppConstants.appName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  text: const TextSpan(
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.2,
-                      color: Colors.white,
-                    ),
-                    children: [
-                      TextSpan(text: 'Advi'),
-                      TextSpan(
-                        text: 'sight',
-                        style: TextStyle(color: Color(0xFF5EEAD4)),
-                      ),
-                    ],
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                    color: scheme.onSurface,
                   ),
                 ),
                 if (showTagline)
-                  const Text(
+                  Text(
                     AppConstants.appTagline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.white70,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -107,20 +84,12 @@ class AdvisightBrandMark extends StatelessWidget {
       children: [
         emblem,
         const SizedBox(height: 14),
-        RichText(
-          text: TextSpan(
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.3,
-              color: theme.colorScheme.onSurface,
-            ),
-            children: [
-              const TextSpan(text: 'Advi'),
-              TextSpan(
-                text: 'sight',
-                style: TextStyle(color: colors.brandSecondary),
-              ),
-            ],
+        Text(
+          AppConstants.appName,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+            color: scheme.onSurface,
           ),
         ),
         if (showTagline) ...[
@@ -129,7 +98,7 @@ class AdvisightBrandMark extends StatelessWidget {
             AppConstants.appTagline,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: scheme.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
           ),

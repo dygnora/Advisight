@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../forward_chaining/domain/entities/fc_models.dart';
 import '../../domain/entities/academic_analysis_report.dart';
 
-/// Displays Forward Chaining outputs as **Indikasi Permasalahan Akademik**
-/// (never diagnosis), showing each derived indication, its producing rules,
-/// supporting facts, and mapped PA recommendations from the active KB v1.0.
+/// Displays PA-centric Academic Issue Indications and Follow-up Recommendations
+/// without exposing rule codes, knowledge base jargon, or raw fact codes.
 class ForwardChainingSectionCard extends StatelessWidget {
   const ForwardChainingSectionCard({
     super.key,
@@ -28,16 +28,24 @@ class ForwardChainingSectionCard extends StatelessWidget {
     final colors = context.advisightColors;
     final outcome = execution.outcome;
     final result = outcome?.result;
+    final neutralVisual = StudentStatusColorMapper.fromPriority(
+      category: null,
+      brightness: theme.brightness,
+      hasIncompleteData: execution.isNotReady,
+      evaluationFailed: execution.isFailed || execution.isNoResult,
+    );
 
     if (execution.isNotReady) {
       return _buildStatusCard(
         theme,
         colors,
-        badgeLabel: 'Data Sistem Pakar Belum Siap',
-        badgeColor: colors.incompleteWarning,
+        badgeLabel: 'Data Belum Siap',
+        badgeColor: neutralVisual.foregroundColor,
+        badgeBg: neutralVisual.softBackground,
+        badgeBorder: neutralVisual.borderColor,
         badgeIcon: Icons.hourglass_bottom_rounded,
-        title: 'Forward Chaining Belum Dapat Dijalankan',
-        message: execution.readiness.summaryMessage,
+        title: 'Analisis Permasalahan Akademik Belum Dapat Dijalankan',
+        message: 'Indikator akademik atau kuesioner yang diperlukan untuk mendeteksi indikasi permasalahan belum lengkap.',
         issues: execution.readiness.issues,
       );
     }
@@ -50,24 +58,22 @@ class ForwardChainingSectionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               StatusBadge(
-                label: 'Tidak Ada Rule Terpenuhi (Bukan Kegagalan)',
+                label: 'Tidak Ada Indikasi Terdeteksi',
                 color: colors.brandPrimary,
-                icon: Icons.rule_outlined,
+                backgroundColor: colors.surfaceSubtle,
+                borderColor: colors.cardBorder,
+                icon: Icons.info_outline_rounded,
               ),
               const SizedBox(height: 10),
               Text(
-                'Belum Ada Indikasi Permasalahan dari Basis Pengetahuan Saat Ini',
+                'Belum Ada Indikasi Permasalahan Spesifik yang Terdeteksi',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Inferensi Forward Chaining berhasil dijalankan pada basis pengetahuan '
-                '${result?.kbVersion ?? knowledgeBase.version}, namun tidak ada aturan '
-                'yang terpenuhi berdasarkan fakta awal yang tersedia. Hal tersebut '
-                'tidak otomatis berarti mahasiswa tidak memiliki permasalahan akademik; '
-                'disarankan konfirmasi langsung oleh Dosen PA.',
+                'Analisis terhadap data saat ini tidak menemukan pola indikasi permasalahan khusus. Kondisi ini tidak otomatis menjamin mahasiswa bebas kendala; konfirmasi langsung oleh Dosen PA tetap disarankan.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -75,7 +81,7 @@ class ForwardChainingSectionCard extends StatelessWidget {
               if (summaryPerspective.conditionBullets.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Fakta Kondisi Awal Tercatat:',
+                  'Kondisi Akademik Tercatat:',
                   style: theme.textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -99,11 +105,11 @@ class ForwardChainingSectionCard extends StatelessWidget {
         colors,
         badgeLabel: 'Gagal Diproses',
         badgeColor: colors.priorityHigh,
+        badgeBg: colors.statusHighBg,
+        badgeBorder: colors.priorityHigh.withValues(alpha: 0.35),
         badgeIcon: Icons.error_outline_rounded,
-        title: 'Evaluasi Forward Chaining Gagal',
-        message:
-            execution.errorMessage ??
-            'Terjadi kesalahan teknis saat menjalankan Forward Chaining.',
+        title: 'Analisis Permasalahan Akademik Gagal',
+        message: execution.errorMessage ?? 'Terjadi kendala saat menyusun indikasi permasalahan dan rekomendasi.',
         showRetry: true,
       );
     }
@@ -120,24 +126,8 @@ class ForwardChainingSectionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    StatusBadge(
-                      label: 'Basis Pengetahuan ${result.kbVersion} (R01–R16)',
-                      color: colors.brandSecondary,
-                      icon: Icons.verified_outlined,
-                    ),
-                    StatusBadge(
-                      label: '${result.firedRuleCodes.length} Rule Aktif',
-                      color: colors.brandPrimary,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 Text(
-                  'Fakta Awal yang Terbentuk',
+                  'Kondisi Akademik yang Teramati',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -148,10 +138,9 @@ class ForwardChainingSectionCard extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     for (final code in result.initialFacts)
-                      _FactPill(
-                        code: code,
-                        fact: knowledgeBase.findFact(code),
-                        color: colors.brandPrimary,
+                      _ConditionPill(
+                        label: knowledgeBase.findFact(code)?.name ?? code,
+                        colors: colors,
                       ),
                   ],
                 ),
@@ -206,13 +195,11 @@ class ForwardChainingSectionCard extends StatelessWidget {
     final list = <_DerivedIndicationEntry>[];
     for (final code in derivedCodes) {
       final fact = knowledgeBase.findFact(code);
-      final producerRules = <String>[];
       final supportingFacts = <String>{};
       final stage2Rules = <String>{};
 
       for (final iter in result.iterations) {
         if (iter.producedFacts.contains(code)) {
-          producerRules.add(iter.firedRuleCode);
           supportingFacts.addAll(iter.matchedConditions);
         }
         if (iter.matchedConditions.contains(code)) {
@@ -231,10 +218,7 @@ class ForwardChainingSectionCard extends StatelessWidget {
         _DerivedIndicationEntry(
           factCode: code,
           title: fact?.name ?? code,
-          description:
-              fact?.description ??
-              'Indikasi akademik teridentifikasi dari aturan.',
-          producerRules: producerRules,
+          description: fact?.description ?? 'Indikasi kondisi akademik yang perlu mendapat perhatian Dosen PA.',
           supportingFacts: supportingFacts
               .map((fCode) => knowledgeBase.findFact(fCode)?.name ?? fCode)
               .toList(growable: false),
@@ -251,6 +235,8 @@ class ForwardChainingSectionCard extends StatelessWidget {
     AdvisightColors colors, {
     required String badgeLabel,
     required Color badgeColor,
+    required Color badgeBg,
+    required Color badgeBorder,
     required IconData badgeIcon,
     required String title,
     required String message,
@@ -263,7 +249,13 @@ class ForwardChainingSectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StatusBadge(label: badgeLabel, color: badgeColor, icon: badgeIcon),
+            StatusBadge(
+              label: badgeLabel,
+              color: badgeColor,
+              backgroundColor: badgeBg,
+              borderColor: badgeBorder,
+              icon: badgeIcon,
+            ),
             const SizedBox(height: 10),
             Text(
               title,
@@ -315,7 +307,6 @@ class _DerivedIndicationEntry {
     required this.factCode,
     required this.title,
     required this.description,
-    required this.producerRules,
     required this.supportingFacts,
     required this.relatedRecommendations,
   });
@@ -323,37 +314,31 @@ class _DerivedIndicationEntry {
   final String factCode;
   final String title;
   final String description;
-  final List<String> producerRules;
   final List<String> supportingFacts;
   final List<FcRecommendationDigest> relatedRecommendations;
 }
 
-class _FactPill extends StatelessWidget {
-  const _FactPill({
-    required this.code,
-    required this.fact,
-    required this.color,
-  });
+class _ConditionPill extends StatelessWidget {
+  const _ConditionPill({required this.label, required this.colors});
 
-  final String code;
-  final Fact? fact;
-  final Color color;
+  final String label;
+  final AdvisightColors colors;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: colors.surfaceSubtle,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
+        border: Border.all(color: colors.cardBorder),
       ),
       child: Text(
-        fact?.name ?? code,
+        label,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: colors.brandPrimary,
         ),
       ),
     );
@@ -372,7 +357,6 @@ class _IndicationDetailCard extends StatelessWidget {
     final isPositive =
         entry.factCode == 'INDIKASI_KONDISI_BAIK' ||
         entry.factCode == 'INDIKASI_KONSULTASI_BERKALA';
-    final badgeColor = isPositive ? colors.priorityLow : colors.brandSecondary;
 
     return Card(
       child: Padding(
@@ -380,18 +364,16 @@ class _IndicationDetailCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                StatusBadge(
-                  label: entry.producerRules.isNotEmpty
-                      ? 'Aturan ${entry.producerRules.join(', ')}'
-                      : 'Indikasi Sistem',
-                  color: badgeColor,
-                  icon: Icons.lightbulb_outline_rounded,
-                ),
-              ],
+            StatusBadge(
+              label: isPositive ? 'Kondisi Positif' : 'Indikasi Perhatian',
+              color: isPositive ? colors.priorityLow : colors.brandPrimary,
+              backgroundColor: isPositive
+                  ? colors.statusLowBg
+                  : colors.surfaceSubtle,
+              borderColor: colors.cardBorder,
+              icon: isPositive
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.lightbulb_outline_rounded,
             ),
             const SizedBox(height: 10),
             Text(
@@ -405,7 +387,7 @@ class _IndicationDetailCard extends StatelessWidget {
             if (entry.supportingFacts.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
-                'Fakta Pendukung:',
+                'Kondisi Pendukung:',
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -417,7 +399,7 @@ class _IndicationDetailCard extends StatelessWidget {
             if (entry.relatedRecommendations.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
-                'Rekomendasi Terkait:',
+                'Tindak Lanjut Terkait:',
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -431,6 +413,8 @@ class _IndicationDetailCard extends StatelessWidget {
                     StatusBadge(
                       label: rec.title,
                       color: colors.brandPrimary,
+                      backgroundColor: colors.surfaceSubtle,
+                      borderColor: colors.cardBorder,
                       icon: Icons.task_alt_rounded,
                     ),
                 ],
@@ -458,23 +442,16 @@ class _RecommendationActionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                StatusBadge(
-                  label: digest.category,
-                  color: colors.brandPrimary,
-                  icon: Icons.recommend_outlined,
-                ),
-                if (digest.triggeredByRuleCodes.isNotEmpty)
-                  StatusBadge(
-                    label: 'Rule: ${digest.triggeredByRuleCodes.join(', ')}',
-                    color: colors.brandSecondary,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
+            if (digest.category.trim().isNotEmpty) ...[
+              StatusBadge(
+                label: digest.category,
+                color: colors.brandSecondary,
+                backgroundColor: colors.surfaceSubtle,
+                borderColor: colors.cardBorder,
+                icon: Icons.recommend_outlined,
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(
               digest.title,
               style: theme.textTheme.titleSmall?.copyWith(
@@ -491,7 +468,7 @@ class _RecommendationActionCard extends StatelessWidget {
             if (digest.advisorSteps.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
-                'Pertimbangan Langkah Pendampingan:',
+                'Langkah Tindak Lanjut PA:',
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),

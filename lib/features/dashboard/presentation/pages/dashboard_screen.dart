@@ -6,6 +6,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/environment_mode_banner.dart';
 import '../../../../core/widgets/error_state_view.dart';
@@ -14,6 +15,7 @@ import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../../students/data/policies/student_access_policy_impl.dart';
 import '../../../students/domain/entities/student_academic_profile.dart';
 import '../../../students/presentation/pages/student_detail_screen.dart';
@@ -256,7 +258,7 @@ class _DashboardDataContent extends ConsumerWidget {
             const SizedBox(height: 22),
             const SectionHeader(
               title: 'Ringkasan Prioritas Pendampingan',
-              subtitle: 'Gambaran kebutuhan pendampingan dari Fuzzy Tsukamoto',
+              subtitle: 'Gambaran kebutuhan pendampingan berdasarkan kondisi akademik',
             ),
             const SizedBox(height: 10),
             PriorityDistributionCard(
@@ -269,9 +271,7 @@ class _DashboardDataContent extends ConsumerWidget {
             const SizedBox(height: 22),
             SectionHeader(
               title: 'Mahasiswa yang Perlu Perhatian',
-              subtitle:
-                  'Menampilkan mahasiswa dengan prioritas Tinggi atau Sedang '
-                  'dari evaluasi Fuzzy Tsukamoto',
+              subtitle: 'Daftar mahasiswa dengan prioritas pendampingan tinggi atau perlu diperhatikan',
               trailing: summary.attentionStudents.isNotEmpty
                   ? TextButton(
                       onPressed: () => onNavigateToStudents(
@@ -331,6 +331,25 @@ class _StatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final highVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.high,
+      brightness: brightness,
+    );
+    final medVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.medium,
+      brightness: brightness,
+    );
+    final lowVis = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.low,
+      brightness: brightness,
+    );
+    final neutralVis = StudentStatusColorMapper.fromPriority(
+      category: null,
+      brightness: brightness,
+      hasIncompleteData: true,
+    );
+
     final cards = [
       SummaryStatCard(
         title: isAdvisorScoped
@@ -339,6 +358,7 @@ class _StatsGrid extends StatelessWidget {
         value: summary.totalStudents,
         icon: Icons.groups_outlined,
         accentColor: colors.brandPrimary,
+        badgeBackgroundColor: colors.surfaceSubtle,
         caption: isAdvisorScoped
             ? 'Terhubung ke akun PA Anda'
             : 'Seluruh responden terdata (Opsi B)',
@@ -349,47 +369,52 @@ class _StatsGrid extends StatelessWidget {
         value: summary.readyForBothCount,
         icon: Icons.fact_check_outlined,
         accentColor: colors.brandSecondary,
+        badgeBackgroundColor: colors.surfaceSubtle,
         caption: 'IPK, absensi, & asesmen terpenuhi',
         onTap: onOpenAllStudents,
       ),
       SummaryStatCard(
         title: 'Data Belum Lengkap',
         value: summary.incompleteDataCount,
-        icon: Icons.hourglass_bottom_rounded,
-        accentColor: colors.incompleteWarning,
-        caption: 'Menunggu data akademik atau asesmen',
+        icon: neutralVis.icon,
+        accentColor: neutralVis.foregroundColor,
+        badgeBackgroundColor: neutralVis.softBackground,
+        caption: 'Belum dapat diklasifikasikan aman',
         onTap: onOpenIncompleteStudents,
       ),
       SummaryStatCard(
         title: 'Prioritas Tinggi',
         value: summary.highPriorityCount,
         pendingLabel: 'Belum Dianalisis',
-        icon: Icons.priority_high_rounded,
-        accentColor: colors.priorityHigh,
+        icon: highVis.icon,
+        accentColor: highVis.foregroundColor,
+        badgeBackgroundColor: highVis.softBackground,
         caption: summary.hasComputedPriorities
-            ? 'Dari ${summary.analyzedFuzzyCount} hasil Fuzzy'
-            : 'Menunggu evaluasi Fuzzy Tsukamoto',
+            ? 'Dari ${summary.analyzedFuzzyCount} mahasiswa dianalisis'
+            : 'Menunggu analisis prioritas',
         onTap: onOpenAttentionStudents,
       ),
       SummaryStatCard(
-        title: 'Prioritas Sedang',
+        title: 'Perlu Diperhatikan',
         value: summary.mediumPriorityCount,
         pendingLabel: 'Belum Dianalisis',
-        icon: Icons.trending_up_rounded,
-        accentColor: colors.priorityMedium,
+        icon: medVis.icon,
+        accentColor: medVis.foregroundColor,
+        badgeBackgroundColor: medVis.softBackground,
         caption: summary.hasComputedPriorities
-            ? 'Dari ${summary.analyzedFuzzyCount} hasil Fuzzy'
-            : 'Menunggu evaluasi Fuzzy Tsukamoto',
+            ? 'Dari ${summary.analyzedFuzzyCount} mahasiswa dianalisis'
+            : 'Menunggu analisis prioritas',
         onTap: onOpenAttentionStudents,
       ),
       SummaryStatCard(
-        title: 'Prioritas Rendah',
+        title: 'Aman',
         value: summary.lowPriorityCount,
         pendingLabel: 'Belum Dianalisis',
-        icon: Icons.check_circle_outline_rounded,
-        accentColor: colors.priorityLow,
+        icon: lowVis.icon,
+        accentColor: lowVis.foregroundColor,
+        badgeBackgroundColor: lowVis.softBackground,
         caption: summary.hasComputedPriorities
-            ? 'Dari ${summary.analyzedFuzzyCount} hasil Fuzzy'
+            ? 'Dari ${summary.analyzedFuzzyCount} mahasiswa dianalisis'
             : 'Tidak mencakup data belum lengkap',
         onTap: onOpenAllStudents,
       ),
@@ -500,11 +525,11 @@ class _AttentionSection extends StatelessWidget {
             icon: Icons.analytics_outlined,
             title: 'Prioritas Mahasiswa Belum Dihitung',
             subtitle:
-                'Klik "Hitung Prioritas" untuk mengidentifikasi mahasiswa '
-                'yang memerlukan perhatian lebih dulu berdasarkan Fuzzy Tsukamoto.',
+                'Klik "Hitung Prioritas" untuk memetakan mahasiswa '
+                'yang memerlukan perhatian lebih dulu.',
             actionLabel: summary.isCalculatingPriorities
                 ? null
-                : 'Hitung Prioritas Fuzzy',
+                : 'Hitung Prioritas',
             onAction: summary.isCalculatingPriorities
                 ? null
                 : onComputePriorities,
@@ -517,10 +542,10 @@ class _AttentionSection extends StatelessWidget {
           return Card(
             child: EmptyStateView(
               icon: Icons.verified_outlined,
-              title: 'Tidak Ada Prioritas Tinggi atau Sedang',
+              title: 'Tidak Ada Mahasiswa Perlu Perhatian',
               subtitle:
                   'Dari ${summary.analyzedFuzzyCount} mahasiswa siap data yang '
-                  'telah dievaluasi, seluruhnya berada pada kategori prioritas rendah.',
+                  'telah dianalisis, seluruhnya berada pada status Aman.',
               actionLabel: 'Lihat Daftar Mahasiswa',
               onAction: onOpenStudents,
             ),

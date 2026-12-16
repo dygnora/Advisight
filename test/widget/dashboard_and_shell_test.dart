@@ -236,15 +236,15 @@ void main() {
         expect(find.byType(StudentPreviewCard), findsNothing);
 
         // Trigger controlled local Fuzzy priority calculation
-        await scrollIntoView(tester, find.text('Hitung Prioritas'));
-        await tester.tap(find.text('Hitung Prioritas'));
+        await scrollIntoView(tester, find.text('Hitung Prioritas').first);
+        await tester.tap(find.text('Hitung Prioritas').first);
         await tester.pumpAndSettle();
 
         // Now High=1, Medium=1, Low=1, Attention previews show Budi & Citra
         expect(find.byType(PriorityDistributionCard), findsOneWidget);
-        expect(find.text('Tinggi: 1 (33%)'), findsOneWidget);
-        expect(find.text('Sedang: 1 (33%)'), findsOneWidget);
-        expect(find.text('Rendah: 1 (33%)'), findsOneWidget);
+        expect(find.text('Prioritas Tinggi: 1 (33%)'), findsOneWidget);
+        expect(find.text('Perlu Diperhatikan: 1 (33%)'), findsOneWidget);
+        expect(find.text('Aman: 1 (33%)'), findsOneWidget);
         expect(find.text('Data Belum Lengkap: 1'), findsOneWidget);
 
         expect(find.byType(StudentPreviewCard), findsNWidgets(2));

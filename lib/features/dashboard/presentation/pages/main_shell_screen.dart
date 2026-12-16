@@ -20,9 +20,9 @@ class MainShellScreen extends ConsumerWidget {
   const MainShellScreen({super.key});
 
   static const _subtitles = [
-    'Ringkasan Pendampingan Akademik',
-    'Daftar Mahasiswa Terdata',
-    'Profil & Pengaturan Dosen PA',
+    'Ringkasan Pendampingan',
+    'Direktori Mahasiswa',
+    'Profil & Pengaturan',
   ];
 
   static const _pages = <Widget>[
@@ -94,9 +94,9 @@ class MainShellScreen extends ConsumerWidget {
                   _subtitles[selectedIndex],
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Colors.white70,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

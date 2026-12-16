@@ -282,17 +282,23 @@ void main() {
         // Bagian 2 — Ringkasan Hasil
         await scrollInReport(tester, find.text('Kesimpulan Terpadu'));
         expect(find.text('Skor Prioritas: 75.00 / 100'), findsOneWidget);
-        expect(find.text('5 Rule Aktif'), findsOneWidget);
-        expect(find.text('2 Indikasi'), findsOneWidget);
-        expect(find.text('4 Rekomendasi'), findsOneWidget);
+        expect(find.text('5 Rule Aktif'), findsNothing);
+        expect(find.text('2 Indikasi Kondisi'), findsOneWidget);
+        expect(find.text('4 Rekomendasi Tindakan'), findsOneWidget);
         expect(find.text('Kesimpulan Terpadu'), findsOneWidget);
 
-        // Bagian 3 — Fuzzy Tsukamoto
-        await scrollInReport(tester, find.text('Skor Prioritas Akhir: 75.00'));
-        expect(find.text('Skor Prioritas Akhir: 75.00'), findsOneWidget);
-        expect(find.textContaining('Z*: 75.00'), findsOneWidget);
+        // Bagian 3 — Prioritas Pendampingan (tanpa rumus teknis Z*)
+        await scrollInReport(
+          tester,
+          find.text('Skor Prioritas Pendampingan: 75.00 / 100'),
+        );
+        expect(
+          find.text('Skor Prioritas Pendampingan: 75.00 / 100'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Z*:'), findsNothing);
 
-        // Bagian 4 — Forward Chaining Indikasi & Rekomendasi (bukan diagnosis)
+        // Bagian 4 — Indikasi Permasalahan & Rekomendasi (tanpa kode rule)
         await scrollInReport(
           tester,
           find.text('Indikasi Evaluasi Akademik Prioritas'),
@@ -301,7 +307,7 @@ void main() {
           find.text('Indikasi Evaluasi Akademik Prioritas'),
           findsOneWidget,
         );
-        expect(find.text('Aturan R01'), findsOneWidget);
+        expect(find.text('Aturan R01'), findsNothing);
 
         await scrollInReport(
           tester,
@@ -312,17 +318,8 @@ void main() {
           findsAtLeastNWidgets(1),
         );
 
-        // Bagian 5 — Collapsible Detail Proses Sistem (including R11/R14 empty producedFacts)
-        await scrollInReport(tester, find.text('Detail Proses Sistem'));
-        await tester.tap(find.text('Detail Proses Sistem'));
-        await tester.pumpAndSettle();
-
-        await scrollInReport(tester, find.textContaining('Iterasi 4 • R11'));
-        expect(find.textContaining('Iterasi 4 • R11'), findsOneWidget);
-        expect(
-          find.textContaining('tidak menghasilkan fakta baru'),
-          findsAtLeastNWidgets(1),
-        );
+        // Detail Proses Sistem dipindahkan ke Diagnostik Teknis Internal
+        expect(find.text('Detail Proses Sistem'), findsNothing);
 
         // Bagian 6 — Catatan PA
         await scrollInReport(
@@ -378,10 +375,10 @@ void main() {
         expect(find.text('Status Analisis: Parsial'), findsOneWidget);
         await scrollInReport(
           tester,
-          find.text('Forward Chaining Belum Dapat Dijalankan'),
+          find.text('Analisis Permasalahan Akademik Belum Dapat Dijalankan'),
         );
         expect(
-          find.text('Forward Chaining Belum Dapat Dijalankan'),
+          find.text('Analisis Permasalahan Akademik Belum Dapat Dijalankan'),
           findsOneWidget,
         );
         expect(
@@ -416,9 +413,9 @@ void main() {
         expect(find.text('Status Analisis: Parsial'), findsOneWidget);
         await scrollInReport(
           tester,
-          find.text('Evaluasi Fuzzy Tsukamoto Gagal'),
+          find.text('Analisis Prioritas Gagal Diproses'),
         );
-        expect(find.text('Evaluasi Fuzzy Tsukamoto Gagal'), findsOneWidget);
+        expect(find.text('Analisis Prioritas Gagal Diproses'), findsOneWidget);
         expect(find.text('Coba Analisis Lagi'), findsAtLeastNWidgets(1));
 
         await scrollInReport(
@@ -457,18 +454,18 @@ void main() {
         );
         await scrollInReport(
           tester,
-          find.text('Evaluasi Fuzzy Tsukamoto Belum Dapat Dijalankan'),
+          find.text('Prioritas Pendampingan Belum Dapat Ditentukan'),
         );
         expect(
-          find.text('Evaluasi Fuzzy Tsukamoto Belum Dapat Dijalankan'),
+          find.text('Prioritas Pendampingan Belum Dapat Ditentukan'),
           findsOneWidget,
         );
         await scrollInReport(
           tester,
-          find.text('Forward Chaining Belum Dapat Dijalankan'),
+          find.text('Analisis Permasalahan Akademik Belum Dapat Dijalankan'),
         );
         expect(
-          find.text('Forward Chaining Belum Dapat Dijalankan'),
+          find.text('Analisis Permasalahan Akademik Belum Dapat Dijalankan'),
           findsOneWidget,
         );
       },
@@ -510,15 +507,16 @@ void main() {
         expect(find.text('Status Analisis: Parsial'), findsOneWidget);
         await scrollInReport(
           tester,
-          find.text('Tidak Ada Rule Terpenuhi (Bukan Kegagalan)'),
+          find.text('Tidak Ada Indikasi Terdeteksi'),
         );
+        expect(find.text('Tidak Ada Indikasi Terdeteksi'), findsOneWidget);
         expect(
-          find.text('Tidak Ada Rule Terpenuhi (Bukan Kegagalan)'),
+          find.text('Belum Ada Indikasi Permasalahan Spesifik yang Terdeteksi'),
           findsOneWidget,
         );
         expect(
           find.textContaining(
-            'tidak otomatis berarti mahasiswa tidak memiliki permasalahan akademik',
+            'konfirmasi langsung oleh Dosen PA tetap disarankan',
           ),
           findsOneWidget,
         );
@@ -573,7 +571,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
 
         expect(
-          find.textContaining('Menjalankan analisis paralel'),
+          find.textContaining('Menyiapkan laporan analisis akademik mahasiswa'),
           findsOneWidget,
         );
 

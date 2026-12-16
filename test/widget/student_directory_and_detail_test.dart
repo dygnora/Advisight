@@ -230,9 +230,10 @@ void main() {
         expect(find.byType(StudentDirectoryCard), findsNWidgets(3));
         expect(find.text('Budi Santoso'), findsOneWidget);
         expect(find.text('NIM 220001'), findsOneWidget);
-        expect(find.text('Fuzzy: Siap'), findsNWidgets(2));
-        expect(find.text('Forward Chaining: Siap'), findsNWidgets(2));
+        expect(find.text('Fuzzy: Siap'), findsNothing);
+        expect(find.text('Forward Chaining: Siap'), findsNothing);
         expect(find.text('Belum Dianalisis'), findsNWidgets(2));
+        expect(find.text('Data Belum Lengkap'), findsOneWidget);
 
         // Search by NIM
         await tester.enterText(find.byType(TextField), '220002');
@@ -323,8 +324,11 @@ void main() {
         await tester.pumpAndSettle();
 
         // Trigger Fuzzy calculation on Dashboard
-        await scrollDashboardIntoView(tester, find.text('Hitung Prioritas'));
-        await tester.tap(find.text('Hitung Prioritas'));
+        await scrollDashboardIntoView(
+          tester,
+          find.text('Hitung Prioritas').first,
+        );
+        await tester.tap(find.text('Hitung Prioritas').first);
         await tester.pumpAndSettle();
 
         // PreviewCard opens StudentDetailScreen directly
@@ -334,19 +338,27 @@ void main() {
 
         expect(find.byType(StudentDetailScreen), findsOneWidget);
         expect(find.text('Budi Santoso'), findsOneWidget);
-        expect(find.text('NIM (Identitas Akademik): 220001'), findsOneWidget);
+        expect(find.text('NIM 220001'), findsOneWidget);
+        await scrollInWidgetIntoView(
+          tester,
+          StudentDetailScreen,
+          find.text('2.10 / 4,00'),
+        );
         expect(find.text('2.10 / 4,00'), findsOneWidget);
         expect(
           find.textContaining('16/16 pertanyaan aktif terjawab'),
           findsOneWidget,
         );
 
-        // Bridge button opens FASE 5C placeholder
-        await scrollInWidgetIntoView(
-          tester,
-          StudentDetailScreen,
-          find.text('Lihat Analisis Mahasiswa'),
+        // Scroll back up to Bridge Card and open AcademicAnalysisReportScreen
+        await tester.drag(
+          find.descendant(
+            of: find.byType(StudentDetailScreen),
+            matching: find.byType(Scrollable),
+          ),
+          const Offset(0, 500),
         );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Lihat Analisis Mahasiswa'));
         await tester.pumpAndSettle();
 
@@ -433,6 +445,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Priority NOT auto-run on detail open -> top hero shows neutral Belum Dapat Dianalisis
+        expect(find.text('Belum Dapat Dianalisis'), findsOneWidget);
+        expect(
+          find.textContaining('laporan akan tampil parsial'),
+          findsOneWidget,
+        );
+
         await scrollInWidgetIntoView(
           tester,
           StudentDetailScreen,
@@ -449,24 +468,15 @@ void main() {
           findsOneWidget,
         );
 
-        // Priority NOT auto-run on detail open -> shows Belum Dianalisis
-        await scrollInWidgetIntoView(
-          tester,
-          StudentDetailScreen,
-          find.text('Belum Dianalisis'),
+        // Scroll back up to Bridge Card and open AcademicAnalysisReportScreen
+        await tester.drag(
+          find.descendant(
+            of: find.byType(StudentDetailScreen),
+            matching: find.byType(Scrollable),
+          ),
+          const Offset(0, 600),
         );
-        expect(find.text('Belum Dianalisis'), findsOneWidget);
-
-        // Partial readiness allows navigating to analysis placeholder
-        await scrollInWidgetIntoView(
-          tester,
-          StudentDetailScreen,
-          find.text('Lihat Analisis Mahasiswa'),
-        );
-        expect(
-          find.textContaining('akan menghasilkan laporan parsial'),
-          findsOneWidget,
-        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Lihat Analisis Mahasiswa'));
         await tester.pumpAndSettle();
         expect(find.byType(AcademicAnalysisReportScreen), findsOneWidget);
@@ -521,25 +531,20 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await scrollInWidgetIntoView(
-          tester,
-          StudentDetailScreen,
-          find.text('Academic Self-Efficacy (Skala 1–4)'),
-        );
-        expect(find.text('Belum tersedia'), findsNWidgets(3));
-        await scrollInWidgetIntoView(
-          tester,
-          StudentDetailScreen,
-          find.text('Lihat Analisis Mahasiswa'),
-        );
-
         final button = tester.widget<FilledButton>(
           find.ancestor(
             of: find.text('Lihat Analisis Mahasiswa'),
-            matching: find.byType(FilledButton),
+            matching: find.bySubtype<FilledButton>(),
           ),
         );
         expect(button.onPressed, isNull);
+
+        await scrollInWidgetIntoView(
+          tester,
+          StudentDetailScreen,
+          find.text('Keyakinan Diri Belajar (Skala 1–4)'),
+        );
+        expect(find.text('Belum tersedia'), findsNWidgets(3));
       },
     );
 

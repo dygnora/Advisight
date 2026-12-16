@@ -9,6 +9,7 @@ class SummaryStatCard extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.accentColor,
+    this.badgeBackgroundColor,
     required this.caption,
     this.pendingLabel,
     this.onTap,
@@ -18,6 +19,7 @@ class SummaryStatCard extends StatelessWidget {
   final int? value;
   final IconData icon;
   final Color accentColor;
+  final Color? badgeBackgroundColor;
   final String caption;
   final String? pendingLabel;
   final VoidCallback? onTap;
@@ -45,7 +47,9 @@ class SummaryStatCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.12),
+                    color:
+                        badgeBackgroundColor ??
+                        accentColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon, size: 18, color: accentColor),

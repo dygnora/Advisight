@@ -27,7 +27,11 @@ class EnvironmentModeBanner extends StatelessWidget {
     final isBlockedProd = environmentConfig.isProduction && !isAdvisorScoped;
     final tintColor = isBlockedProd
         ? colors.priorityHigh
-        : colors.incompleteWarning;
+        : colors.brandSecondary;
+    final bgColor = isBlockedProd ? colors.statusHighBg : colors.surfaceSubtle;
+    final borderColor = isBlockedProd
+        ? colors.priorityHigh.withValues(alpha: 0.45)
+        : colors.cardBorder;
     final icon = isBlockedProd
         ? Icons.gpp_bad_outlined
         : Icons.developer_mode_outlined;
@@ -44,9 +48,9 @@ class EnvironmentModeBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: tintColor.withValues(alpha: 0.10),
+          color: bgColor,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: tintColor.withValues(alpha: 0.35)),
+          border: Border.all(color: borderColor),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

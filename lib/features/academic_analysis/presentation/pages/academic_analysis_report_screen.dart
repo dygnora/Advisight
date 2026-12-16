@@ -22,7 +22,6 @@ import '../providers/pdf_export_provider.dart';
 import '../widgets/advisor_decision_note_card.dart';
 import '../widgets/forward_chaining_section_card.dart';
 import '../widgets/fuzzy_result_section_card.dart';
-import '../widgets/inference_process_details_card.dart';
 import '../widgets/integrated_summary_section_card.dart';
 import '../widgets/report_header_card.dart';
 
@@ -180,7 +179,7 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
           ),
           body: reportAsync.when(
             loading: () => const LoadingStateView(
-              message: 'Menjalankan analisis paralel Fuzzy Tsukamoto dan Forward Chaining...',
+              message: 'Menyiapkan laporan analisis akademik mahasiswa...',
             ),
             error: (err, _) => ErrorStateView(
               title: 'Gagal Memuat Laporan Analisis',
@@ -240,8 +239,8 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 20),
                       const SectionHeader(
-                        title: 'Ringkasan Hasil Analisis',
-                        subtitle: 'Dua metode dijalankan paralel dan disatukan di lapisan laporan',
+                        title: 'Ringkasan Analisis Akademik',
+                        subtitle: 'Gambaran terpadu kondisi prioritas dan kebutuhan pendampingan mahasiswa',
                       ),
                       const SizedBox(height: 10),
                       IntegratedSummarySectionCard(
@@ -251,9 +250,8 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 20),
                       const SectionHeader(
-                        title: 'Hasil Fuzzy Tsukamoto',
-                        subtitle:
-                            'Prioritas pendampingan akademik (skala 0–100)',
+                        title: 'Kondisi & Prioritas Pendampingan',
+                        subtitle: 'Tingkat kebutuhan pendampingan berdasarkan indikator akademik (skala 0–100)',
                       ),
                       const SizedBox(height: 10),
                       FuzzyResultSectionCard(
@@ -262,8 +260,8 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 20),
                       const SectionHeader(
-                        title: 'Indikasi Permasalahan Akademik',
-                        subtitle: 'Hasil inferensi Forward Chaining & rekomendasi tindakan PA',
+                        title: 'Indikasi Permasalahan & Rekomendasi Tindakan',
+                        subtitle: 'Identifikasi indikasi akademik dan langkah tindak lanjut untuk Dosen PA',
                       ),
                       const SizedBox(height: 10),
                       ForwardChainingSectionCard(
@@ -272,8 +270,6 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                         knowledgeBase: knowledgeBase,
                         onRetryAnalysis: () => _refreshAnalysis(ref),
                       ),
-                      const SizedBox(height: 20),
-                      InferenceProcessDetailsCard(report: report),
                       const SizedBox(height: 20),
                       AdvisorDecisionNoteCard(
                         advisorDecisionNote: report.summary.advisorDecisionNote,

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/priority_badge.dart';
 import '../../domain/entities/dashboard_summary.dart';
 
-/// Preview card for a student flagged by Fuzzy Tsukamoto as needing priority
-/// advisor follow-up.
+/// Preview card for a student needing academic advisor follow-up, styled with
+/// monochrome structure and contextual muted status accents.
 class StudentPreviewCard extends StatelessWidget {
   const StudentPreviewCard({super.key, required this.preview, this.onTap});
 
@@ -18,12 +19,21 @@ class StudentPreviewCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.advisightColors;
     final student = preview.profile;
+    final visual = StudentStatusColorMapper.fromPriority(
+      category: preview.priorityCategory,
+      brightness: theme.brightness,
+    );
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(color: visual.accentColor, width: 4),
+            ),
+          ),
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,16 +43,14 @@ class StudentPreviewCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: colors.brandPrimary.withValues(
-                      alpha: 0.12,
-                    ),
+                    backgroundColor: visual.softBackground,
                     child: Text(
                       student.fullName.isNotEmpty
                           ? student.fullName[0].toUpperCase()
                           : 'M',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: colors.brandPrimary,
+                        color: visual.foregroundColor,
                       ),
                     ),
                   ),
@@ -119,7 +127,7 @@ class StudentPreviewCard extends StatelessWidget {
                     ),
                   ),
                   _MetricChip(
-                    label: 'Self-Efficacy',
+                    label: 'Keyakinan Diri',
                     value: AppFormatters.formatSelfEfficacy(
                       student.selfEfficacyScore,
                     ),

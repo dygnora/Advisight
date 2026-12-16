@@ -9,6 +9,7 @@ import '../../../../core/widgets/environment_mode_banner.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
 import '../../../../core/widgets/status_badge.dart';
+import '../../../academic_analysis/presentation/pages/technical_diagnostics_screen.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../students/data/policies/student_access_policy_impl.dart';
 
@@ -116,6 +117,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
                                   advisor?.displayRoleLabel ??
                                   AppConstants.advisorRoleDisplay,
                               color: colors.brandPrimary,
+                              backgroundColor: colors.surfaceSubtle,
+                              borderColor: colors.cardBorder,
                               icon: Icons.verified_user_outlined,
                             ),
                           ],
@@ -178,7 +181,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${AppConstants.appTagline} • Fondasi Fase 3',
+                      AppConstants.appTagline,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -199,6 +202,27 @@ class ProfileSettingsScreen extends ConsumerWidget {
               icon: const Icon(Icons.logout_rounded),
               label: const Text('Keluar dari Akun'),
             ),
+            if (envConfig.isDevelopment &&
+                advisorAsync.asData?.value?.isAdmin == true) ...[
+              const SizedBox(height: 20),
+              Center(
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TechnicalDiagnosticsScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Diagnostik Teknis Internal (Dev)',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.mutedIcon,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

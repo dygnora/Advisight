@@ -59,60 +59,47 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.advisightColors;
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: isDark
-                ? const [Color(0xFF0B1220), Color(0xFF132642)]
-                : const [Color(0xFFF6F8FB), Color(0xFFE7EFF9)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: RepaintBoundary(
-                child: FadeTransition(
-                  opacity: _fade,
-                  child: ScaleTransition(
-                    scale: _scale,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const AdvisightBrandMark(iconSize: 48),
-                        const SizedBox(height: 14),
-                        Text(
-                          'Intelligent Academic Advising System',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.brandPrimary,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.4,
-                          ),
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: RepaintBoundary(
+              child: FadeTransition(
+                opacity: _fade,
+                child: ScaleTransition(
+                  scale: _scale,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AdvisightBrandMark(iconSize: 44),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Intelligent Academic Advising System',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.brandSecondary,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
                         ),
-                        if (widget.showProgress) ...[
-                          const SizedBox(height: 28),
-                          SizedBox(
-                            width: 140,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(999),
-                              child: LinearProgressIndicator(
-                                minHeight: 4,
-                                backgroundColor: colors.brandPrimary.withValues(
-                                  alpha: 0.14,
-                                ),
-                                color: colors.brandSecondary,
-                              ),
+                      ),
+                      if (widget.showProgress) ...[
+                        const SizedBox(height: 28),
+                        SizedBox(
+                          width: 140,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              minHeight: 4,
+                              backgroundColor: colors.surfaceSubtle,
+                              color: colors.brandPrimary,
                             ),
                           ),
-                        ],
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
