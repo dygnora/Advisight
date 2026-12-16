@@ -33,6 +33,14 @@ void main() {
   final advisor = AdvisorProfile(
     id: 'advisor-1',
     fullName: 'Dr. Anisa Rahmawati',
+    backendRole: AdvisorBackendRole.admin,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+  );
+
+  final interviewer = AdvisorProfile(
+    id: 'int-1',
+    fullName: 'Petugas AkademikQ',
     backendRole: AdvisorBackendRole.interviewer,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
@@ -218,6 +226,28 @@ void main() {
         expect(remote.fetchBundleCallCount, 0);
       },
     );
+
+    test('rejects interviewer accounts before querying remote datasource in Admin-only mode', () async {
+      final remote = _FakeRemoteDataSource(bundle: sampleBundle);
+      final repo = StudentAcademicRepositoryImpl(
+        remoteDataSource: remote,
+        accessPolicy: const DevelopmentAllStudentsPolicy(
+          AppEnvironmentConfig(environment: AppEnvironment.development),
+        ),
+      );
+
+      await expectLater(
+        () => repo.fetchAcademicProfiles(advisor: interviewer),
+        throwsA(
+          isA<AuthorizationFailure>().having(
+            (f) => f.code,
+            'code',
+            AppConstants.interviewerRoleForbiddenCode,
+          ),
+        ),
+      );
+      expect(remote.fetchBundleCallCount, 0);
+    });
 
     test('fetches active instrument reference cleanly', () async {
       const refInstrument = InstrumentReference(

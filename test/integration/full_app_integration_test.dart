@@ -354,8 +354,17 @@ void main() {
   final advisorTwo = AdvisorProfile(
     id: 'pa-2',
     fullName: 'Siti Rahma, M.T.',
-    backendRole: AdvisorBackendRole.interviewer,
+    backendRole: AdvisorBackendRole.admin,
     email: 'siti@univ.ac.id',
+    createdAt: DateTime(2025, 1, 1),
+    updatedAt: DateTime(2025, 1, 2),
+  );
+
+  final interviewerAccount = AdvisorProfile(
+    id: 'int-1',
+    fullName: 'Pewawancara AkademikQ',
+    backendRole: AdvisorBackendRole.interviewer,
+    email: 'interviewer@univ.ac.id',
     createdAt: DateTime(2025, 1, 1),
     updatedAt: DateTime(2025, 1, 2),
   );
@@ -406,6 +415,7 @@ void main() {
           accounts: {
             'ahmad@univ.ac.id': advisorOne,
             'siti@univ.ac.id': advisorTwo,
+            'interviewer@univ.ac.id': interviewerAccount,
           },
         );
         addTearDown(fakeAuth.dispose);
@@ -525,6 +535,57 @@ void main() {
         expect(find.textContaining('Ahmad Fauzi'), findsNothing);
         expect(container.read(shellTabIndexProvider), 0);
         expect(container.read(studentSearchQueryProvider), '');
+      },
+    );
+
+    testWidgets(
+      'Admin-only mode rejects interviewer login on LoginScreen without opening shell or querying students',
+      (tester) async {
+        final fakeAuth = _FakeAuthRepository(
+          accounts: {'interviewer@univ.ac.id': interviewerAccount},
+        );
+        addTearDown(fakeAuth.dispose);
+
+        final remoteDs = _CountingStudentRemoteDataSource(
+          bundle: _buildRealisticAkademikQBundle(),
+        );
+
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(fakeAuth),
+            studentAcademicRemoteDataSourceProvider.overrideWithValue(remoteDs),
+            appEnvironmentConfigProvider.overrideWithValue(
+              const AppEnvironmentConfig(
+                environment: AppEnvironment.development,
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const AdvisightApp(skipSplash: true),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byType(LoginScreen), findsOneWidget);
+        final formFields = find.byType(TextFormField);
+        await tester.enterText(formFields.at(0), 'interviewer@univ.ac.id');
+        await tester.enterText(formFields.at(1), 'secret123');
+        await tester.tap(find.byType(FilledButton).first);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byType(LoginScreen), findsOneWidget);
+        expect(find.byType(MainShellScreen), findsNothing);
+        expect(
+          find.text(AppConstants.interviewerRoleRejectedMessage),
+          findsOneWidget,
+        );
+        expect(remoteDs.fetchBundleCallCount, 0);
       },
     );
 

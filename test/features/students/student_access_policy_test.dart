@@ -8,32 +8,58 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final advisor = AdvisorProfile(
+  final admin = AdvisorProfile(
     id: 'advisor-1',
     fullName: 'Dr. Budi Santoso',
-    backendRole: AdvisorBackendRole.interviewer,
+    backendRole: AdvisorBackendRole.admin,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
     email: 'budi@kampus.ac.id',
   );
 
+  final interviewer = AdvisorProfile(
+    id: 'int-1',
+    fullName: 'Petugas Survei',
+    backendRole: AdvisorBackendRole.interviewer,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+    email: 'survei@kampus.ac.id',
+  );
+
   group('StudentAccessPolicy', () {
+    test('DevelopmentAllStudentsPolicy works in development for admin and marks unscoped', () async {
+      const policy = DevelopmentAllStudentsPolicy(
+        AppEnvironmentConfig(environment: AppEnvironment.development),
+      );
+
+      final result = await policy.apply<String>(
+        advisor: admin,
+        records: const ['s1', 's2'],
+        respondentIdSelector: (s) => s,
+      );
+
+      expect(result.isAdvisorScoped, isFalse);
+      expect(result.accessMode, StudentAccessMode.developmentUnscoped);
+      expect(result.records, equals(['s1', 's2']));
+    });
+
     test(
-      'DevelopmentAllStudentsPolicy works in development and marks unscoped',
-      () async {
+      'DevelopmentAllStudentsPolicy rejects interviewer in Admin-only mode',
+      () {
         const policy = DevelopmentAllStudentsPolicy(
           AppEnvironmentConfig(environment: AppEnvironment.development),
         );
 
-        final result = await policy.apply<String>(
-          advisor: advisor,
-          records: const ['s1', 's2'],
-          respondentIdSelector: (s) => s,
+        expect(
+          () => policy.ensureAuthorized(interviewer),
+          throwsA(
+            isA<AuthorizationException>().having(
+              (e) => e.code,
+              'code',
+              AppConstants.interviewerRoleForbiddenCode,
+            ),
+          ),
         );
-
-        expect(result.isAdvisorScoped, isFalse);
-        expect(result.accessMode, StudentAccessMode.developmentUnscoped);
-        expect(result.records, equals(['s1', 's2']));
       },
     );
 
@@ -45,7 +71,7 @@ void main() {
         );
 
         expect(
-          () => policy.ensureAuthorized(advisor),
+          () => policy.ensureAuthorized(admin),
           throwsA(isA<AuthorizationException>()),
         );
       },
@@ -56,12 +82,12 @@ void main() {
 
       expect(policy.isAdvisorScoped, isFalse);
       expect(
-        () => policy.ensureAuthorized(advisor),
+        () => policy.ensureAuthorized(admin),
         throwsA(isA<AuthorizationException>()),
       );
       expect(
         () => policy.apply<String>(
-          advisor: advisor,
+          advisor: admin,
           records: const ['s1'],
           respondentIdSelector: (s) => s,
         ),

@@ -79,9 +79,14 @@ class DashboardScreen extends ConsumerWidget {
         message: 'Memuat profil Dosen Pembimbing Akademik...',
       ),
       error: (err, _) => ErrorStateView(
-        title: 'Gagal Memuat Profil Dosen PA',
+        title: err is AuthorizationFailure
+            ? 'Akses Advisight Ditolak'
+            : 'Gagal Memuat Profil Dosen PA',
         message: _safeErrorMessage(err),
-        onRetry: () => ref.invalidate(currentAdvisorProvider),
+        retryLabel: err is AuthorizationFailure ? 'Keluar' : 'Coba Lagi',
+        onRetry: err is AuthorizationFailure
+            ? () => ref.read(signOutAdvisorUseCaseProvider).call()
+            : () => ref.invalidate(currentAdvisorProvider),
       ),
       data: (advisor) {
         if (advisor == null) {

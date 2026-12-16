@@ -36,7 +36,7 @@ class EnvironmentModeBanner extends StatelessWidget {
         : 'Mode Pengembangan (Opsi B — Pengujian)';
     final description = isBlockedProd
         ? 'Pembatasan akses mahasiswa per Dosen PA belum dikonfigurasi pada database. Akses daftar mahasiswa dinonaktifkan demi keamanan data.'
-        : 'Menampilkan mode pengembangan tanpa pembatasan relasi Dosen PA–mahasiswa. Data ini bukan akses produksi yang telah dibatasi per Dosen PA.';
+        : 'Mode Admin-only (read-only) tanpa RLS PA di database. Pembatasan di aplikasi bukan proteksi RLS server.';
 
     return Semantics(
       label: '$title: $description',

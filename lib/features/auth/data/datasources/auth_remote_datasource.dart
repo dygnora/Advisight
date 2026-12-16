@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../models/advisor_profile_model.dart';
 
@@ -61,6 +62,22 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
     return profile;
   }
 
+  Future<void> _ensureAllowedAdminOnlyProfile(
+    AdvisorProfileModel profile,
+  ) async {
+    if (!profile.backendRole.isAllowedInAdminOnlyMode) {
+      try {
+        await _client.auth.signOut();
+      } catch (_) {
+        // Ignore signOut transport errors; fail-closed exception still fires.
+      }
+      throw const AuthorizationException(
+        AppConstants.interviewerRoleRejectedMessage,
+        AppConstants.interviewerRoleForbiddenCode,
+      );
+    }
+  }
+
   @override
   Future<void> signOut() async {
     await _client.auth.signOut();
@@ -78,6 +95,8 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
         .maybeSingle();
 
     if (data == null) return null;
-    return AdvisorProfileModel.fromJson(data, email: user.email);
+    final profile = AdvisorProfileModel.fromJson(data, email: user.email);
+    await _ensureAllowedAdminOnlyProfile(profile);
+    return profile;
   }
 }

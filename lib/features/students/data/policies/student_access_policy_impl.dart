@@ -1,14 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/app_environment_config.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../auth/domain/entities/advisor_profile.dart';
 import '../../domain/policies/student_access_policy.dart';
 
-/// Temporary development/testing policy (Option B).
+/// Temporary development/Admin-only testing policy (Option B).
 ///
-/// Allows inspecting all available AkademikQ respondents ONLY when running in
-/// [AppEnvironment.development]. Refuses execution in production (fail-closed).
+/// Allows inspecting all available AkademikQ respondents ONLY for authorized
+/// Admin accounts when running in [AppEnvironment.development]. Rejects
+/// non-admin roles (e.g. `interviewer`) and refuses execution in production
+/// (fail-closed). Note: client-side only; backend RLS remains unchanged.
 class DevelopmentAllStudentsPolicy implements StudentAccessPolicy {
   const DevelopmentAllStudentsPolicy(this._environmentConfig);
 
@@ -29,6 +32,12 @@ class DevelopmentAllStudentsPolicy implements StudentAccessPolicy {
         'PRODUCTION_UNSCOPED_FORBIDDEN',
       );
     }
+    if (!advisor.isAdmin) {
+      throw const AuthorizationException(
+        AppConstants.interviewerRoleRejectedMessage,
+        AppConstants.interviewerRoleForbiddenCode,
+      );
+    }
   }
 
   @override
@@ -42,7 +51,10 @@ class DevelopmentAllStudentsPolicy implements StudentAccessPolicy {
       records: List<T>.unmodifiable(records),
       accessMode: accessMode,
       isAdvisorScoped: false,
-      noticeMessage: 'Mode Pengembangan: Menampilkan seluruh data mahasiswa untuk pengujian integrasi. Pembatasan akses per Dosen PA belum diterapkan.',
+      noticeMessage:
+          'Mode Pengembangan (Admin-Only Read-Only): Menampilkan seluruh data '
+          'mahasiswa untuk pengujian integrasi. Pembatasan akses per Dosen PA '
+          'dan proteksi RLS Admin-only di backend belum diterapkan.',
     );
   }
 }

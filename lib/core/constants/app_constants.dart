@@ -30,6 +30,11 @@ class AppConstants {
   static const double badgeRadius = 999.0;
   static const double maxContentWidth = 1040.0;
   static const double maxFormWidth = 440.0;
+
+  static const String interviewerRoleForbiddenCode =
+      'ROLE_INTERVIEWER_FORBIDDEN';
+  static const String interviewerRoleRejectedMessage =
+      'Akses ditolak. Akun interviewer tidak diizinkan mengakses Advisight pada mode Admin-only.';
 }
 
 /// Maps backend `public.profiles.role` values without exposing administrative
@@ -42,6 +47,10 @@ enum AdvisorBackendRole {
   final String dbValue;
 
   String get advisorDisplayLabel => AppConstants.advisorRoleDisplay;
+
+  /// Only accounts with backend role `admin` may sign in and inspect data in
+  /// Admin-only mode. Client-side restriction; backend RLS remains unchanged.
+  bool get isAllowedInAdminOnlyMode => this == AdvisorBackendRole.admin;
 
   static AdvisorBackendRole fromDb(String value) {
     return AdvisorBackendRole.values.firstWhere(

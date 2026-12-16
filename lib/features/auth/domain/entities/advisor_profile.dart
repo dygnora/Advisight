@@ -23,4 +23,8 @@ class AdvisorProfile {
 
   /// Always returns a Dosen PA-oriented role label for the UI.
   String get displayRoleLabel => backendRole.advisorDisplayLabel;
+
+  /// Whether this profile belongs to an authorized Admin account in the
+  /// current Admin-only release.
+  bool get isAdmin => backendRole.isAllowedInAdminOnlyMode;
 }
