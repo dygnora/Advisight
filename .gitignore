@@ -67,3 +67,6 @@ venv/
 env/
 __pycache__/
 *.py[cod]
+
+# Local Documentation, Audits & Presentation Artifacts
+/docs/
