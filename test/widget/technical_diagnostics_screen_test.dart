@@ -4,6 +4,7 @@ import 'package:advisight/core/theme/app_theme.dart';
 import 'package:advisight/features/academic_analysis/domain/usecases/run_academic_analysis_usecase.dart';
 import 'package:advisight/features/academic_analysis/presentation/pages/technical_diagnostics_screen.dart';
 import 'package:advisight/features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
+import 'package:advisight/features/academic_analysis/presentation/widgets/fuzzy_membership_curve_chart.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
@@ -152,6 +153,7 @@ void main() {
 
         expect(find.byType(TechnicalDiagnosticsScreen), findsOneWidget);
         expect(find.text('Diagnostik Teknis (Internal)'), findsOneWidget);
+        expect(find.byType(FuzzyVariableCurveChart), findsAtLeastNWidgets(1));
         expect(find.textContaining('Daftar 27 Aturan Fuzzy'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.textContaining('Aturan aktif: 16 aturan (R01–R16)'),
@@ -165,10 +167,12 @@ void main() {
           find.textContaining('Aturan aktif: 16 aturan (R01–R16)'),
           findsOneWidget,
         );
-        // Colored IF / AND / THEN keywords & zero raw underscore FC codes
-        expect(find.text('IF'), findsAtLeastNWidgets(1));
-        expect(find.text('AND'), findsAtLeastNWidgets(1));
-        expect(find.text('THEN'), findsAtLeastNWidgets(1));
+        // Clean colored plain-text IF / AND / THEN rules, no R17-R21 inactive note, zero underscores
+        expect(find.textContaining('IF '), findsAtLeastNWidgets(1));
+        expect(find.textContaining(' AND '), findsAtLeastNWidgets(1));
+        expect(find.textContaining(' THEN '), findsAtLeastNWidgets(1));
+        expect(find.textContaining('R17–R21'), findsNothing);
+        expect(find.textContaining('nonaktif'), findsNothing);
         expect(find.textContaining('_'), findsNothing);
         expect(find.textContaining('SUPABASE_ANON_KEY'), findsNothing);
       },
@@ -259,6 +263,8 @@ void main() {
           find.text('3. HASIL WORKING MEMORY & REKOMENDASI'),
           findsOneWidget,
         );
+        expect(find.byType(FuzzyVariableCurveChart), findsNWidgets(3));
+        expect(find.byType(FuzzyConsequentCurveChart), findsOneWidget);
         expect(find.textContaining('_'), findsNothing);
       },
     );

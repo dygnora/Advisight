@@ -5,14 +5,16 @@ import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../forward_chaining/domain/config/default_knowledge_base.dart';
 import '../../../forward_chaining/domain/entities/fc_models.dart';
+import '../../../fuzzy_tsukamoto/domain/config/tsukamoto_config.dart';
 import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../domain/entities/academic_analysis_report.dart';
 import 'diagnostic_rule_formatters.dart';
+import 'fuzzy_membership_curve_chart.dart';
 
 /// Collapsible technical trace panel showing structured 3-stage Fuzzy Tsukamoto
-/// calculations (`1. FUZZIFIKASI`, `2. INFERENSI`, `3. DEFUZZIFIKASI`) and
-/// color-coded `IF ... AND ... THEN ...` Forward Chaining reasoning without
-/// raw underscore fact codes.
+/// calculations (`1. FUZZIFIKASI`, `2. INFERENSI`, `3. DEFUZZIFIKASI`) with
+/// colored membership/consequent curves and plain-text `IF ... AND ... THEN ...`
+/// Forward Chaining reasoning without raw underscore fact codes.
 class InferenceProcessDetailsCard extends StatelessWidget {
   const InferenceProcessDetailsCard({
     super.key,
@@ -107,6 +109,7 @@ class InferenceProcessDetailsCard extends StatelessWidget {
     AdvisightColors colors,
     TsukamotoResult fuzzyResult,
   ) {
+    final fuzzyConfig = TsukamotoConfig.simulationDraft;
     final activeRules = fuzzyResult.activeRules;
     final inactiveRules = fuzzyResult.ruleEvaluations
         .where((r) => !r.isActive)
@@ -139,20 +142,42 @@ class InferenceProcessDetailsCard extends StatelessWidget {
         inputValueText: fuzzyResult.input.gpa.toStringAsFixed(2),
         domainText: 'Domain 0.00 – 4.00',
         membership: fuzzyResult.gpaMembership,
+        curveChart: FuzzyVariableCurveChart(
+          sets: fuzzyConfig.gpaSets,
+          minDomain: 0.0,
+          maxDomain: 4.0,
+          inputValue: fuzzyResult.input.gpa,
+          membership: fuzzyResult.gpaMembership,
+        ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
       _FuzzificationVariableBox(
         variableTitle: 'Variabel 2: Rata-rata Kehadiran',
         inputValueText: '${fuzzyResult.input.attendance.toStringAsFixed(1)}%',
         domainText: 'Domain 0 – 100%',
         membership: fuzzyResult.attendanceMembership,
+        curveChart: FuzzyVariableCurveChart(
+          sets: fuzzyConfig.attendanceSets,
+          minDomain: 0.0,
+          maxDomain: 100.0,
+          inputValue: fuzzyResult.input.attendance,
+          membership: fuzzyResult.attendanceMembership,
+          valueSuffix: '%',
+        ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
       _FuzzificationVariableBox(
         variableTitle: 'Variabel 3: Self-Efficacy Akademik',
         inputValueText: fuzzyResult.input.selfEfficacy.toStringAsFixed(2),
         domainText: 'Domain 1.00 – 4.00',
         membership: fuzzyResult.selfEfficacyMembership,
+        curveChart: FuzzyVariableCurveChart(
+          sets: fuzzyConfig.selfEfficacySets,
+          minDomain: 1.0,
+          maxDomain: 4.0,
+          inputValue: fuzzyResult.input.selfEfficacy,
+          membership: fuzzyResult.selfEfficacyMembership,
+        ),
       ),
       const SizedBox(height: 16),
 
@@ -160,12 +185,19 @@ class InferenceProcessDetailsCard extends StatelessWidget {
       const DiagnosticStageHeader(
         stepNumber: 2,
         title: 'INFERENSI',
-        subtitle: 'Mengevaluasi aturan IF–AND–THEN: menghitung α-predikat = min(μ₁, μ₂, μ₃) dan mencari nilai z setiap aturan aktif.',
+        subtitle: 'Mengevaluasi aturan IF–AND–THEN: menghitung α-predikat = min(μ₁, μ₂, μ₃) dan memetakannya ke nilai z pada kurva konsekuen.',
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
+      FuzzyConsequentCurveChart(
+        lowConsequent: fuzzyConfig.lowPriorityConsequent,
+        highConsequent: fuzzyConfig.highPriorityConsequent,
+        activeRules: activeRules,
+        finalScore: fuzzyResult.finalScore,
+      ),
+      const SizedBox(height: 10),
       Text(
         'Aturan aktif (${activeRules.length} dari ${fuzzyResult.ruleEvaluations.length} kombinasi bernilai α-predikat > 0):',
-        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 8),
       if (activeRules.isEmpty)
@@ -360,18 +392,12 @@ class InferenceProcessDetailsCard extends StatelessWidget {
           ),
         )
       else
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final code in fcResult.initialFacts)
-              DiagnosticFactPill(
-                label: formatFcFactLabel(code, kb),
-                tone: toneForFcFact(code, kb),
-              ),
-          ],
-        ),
-      const SizedBox(height: 16),
+        for (final code in fcResult.initialFacts)
+          DiagnosticBulletItem(
+            label: formatFcFactLabel(code, kb),
+            tone: toneForFcFact(code, kb),
+          ),
+      const SizedBox(height: 14),
       const DiagnosticStageHeader(
         stepNumber: 2,
         title: 'ITERASI PENALARAN (IF – AND – THEN)',
@@ -441,7 +467,7 @@ class InferenceProcessDetailsCard extends StatelessWidget {
             },
           ),
         ],
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       const DiagnosticStageHeader(
         stepNumber: 3,
         title: 'HASIL WORKING MEMORY & REKOMENDASI',
@@ -452,7 +478,7 @@ class InferenceProcessDetailsCard extends StatelessWidget {
         'Fakta Turunan (${fcResult.derivedFacts.length}):',
         style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 4),
       if (fcResult.derivedFacts.isEmpty)
         Text(
           '-',
@@ -461,36 +487,24 @@ class InferenceProcessDetailsCard extends StatelessWidget {
           ),
         )
       else
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final code in fcResult.derivedFacts)
-              DiagnosticFactPill(
-                label: formatFcFactLabel(code, kb),
-                tone: toneForFcFact(code, kb),
-              ),
-          ],
-        ),
-      const SizedBox(height: 12),
+        for (final code in fcResult.derivedFacts)
+          DiagnosticBulletItem(
+            label: formatFcFactLabel(code, kb),
+            tone: toneForFcFact(code, kb),
+          ),
+      const SizedBox(height: 10),
       Text(
         'Working Memory Akhir (${fcResult.finalWorkingMemory.length} fakta):',
         style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
       ),
-      const SizedBox(height: 6),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final code in fcResult.finalWorkingMemory)
-            DiagnosticFactPill(
-              label: formatFcFactLabel(code, kb),
-              tone: toneForFcFact(code, kb),
-            ),
-        ],
-      ),
+      const SizedBox(height: 4),
+      for (final code in fcResult.finalWorkingMemory)
+        DiagnosticBulletItem(
+          label: formatFcFactLabel(code, kb),
+          tone: toneForFcFact(code, kb),
+        ),
       if (fcResult.recommendations.isNotEmpty) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Text(
           'Provenance Rekomendasi (${fcResult.recommendations.length}):',
           style: theme.textTheme.bodySmall?.copyWith(
@@ -541,12 +555,14 @@ class _FuzzificationVariableBox extends StatelessWidget {
     required this.inputValueText,
     required this.domainText,
     required this.membership,
+    required this.curveChart,
   });
 
   final String variableTitle;
   final String inputValueText;
   final String domainText;
   final VariableMembership membership;
+  final Widget curveChart;
 
   @override
   Widget build(BuildContext context) {
@@ -564,37 +580,34 @@ class _FuzzificationVariableBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                variableTitle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              DiagnosticFactPill(
-                label: 'Input x = $inputValueText',
-                tone: DiagnosticClauseTone.initialFact,
-              ),
-              Text(
-                domainText,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+          Text(
+            '$variableTitle  •  Input x = $inputValueText  ($domainText)',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
+          curveChart,
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 6,
+            spacing: 14,
+            runSpacing: 4,
             children: [
-              _DegreeChip(label: 'μ Rendah', degree: membership.low),
-              _DegreeChip(label: 'μ Sedang', degree: membership.medium),
-              _DegreeChip(label: 'μ Tinggi', degree: membership.high),
+              _DegreePlainLabel(
+                label: 'μ Rendah',
+                degree: membership.low,
+                tone: DiagnosticClauseTone.fuzzyHigh,
+              ),
+              _DegreePlainLabel(
+                label: 'μ Sedang',
+                degree: membership.medium,
+                tone: DiagnosticClauseTone.derivedIndication,
+              ),
+              _DegreePlainLabel(
+                label: 'μ Tinggi',
+                degree: membership.high,
+                tone: DiagnosticClauseTone.fuzzyLow,
+              ),
             ],
           ),
         ],
@@ -603,41 +616,30 @@ class _FuzzificationVariableBox extends StatelessWidget {
   }
 }
 
-class _DegreeChip extends StatelessWidget {
-  const _DegreeChip({required this.label, required this.degree});
+class _DegreePlainLabel extends StatelessWidget {
+  const _DegreePlainLabel({
+    required this.label,
+    required this.degree,
+    required this.tone,
+  });
 
   final String label;
   final double degree;
+  final DiagnosticClauseTone tone;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.advisightColors;
     final isActive = degree > 0.0;
-    final activeVisual = isActive
-        ? StudentStatusColorMapper.fromPriority(
-            category: PriorityCategory.medium,
-            brightness: theme.brightness,
-          )
-        : null;
+    final color = isActive
+        ? clauseTextColor(context, tone)
+        : theme.colorScheme.onSurfaceVariant;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: activeVisual?.softBackground ?? theme.cardTheme.color,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: activeVisual?.borderColor ?? colors.cardBorder,
-        ),
-      ),
-      child: Text(
-        '$label = ${degree.toStringAsFixed(4)}',
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-          color:
-              activeVisual?.foregroundColor ??
-              theme.colorScheme.onSurfaceVariant,
-        ),
+    return Text(
+      '$label = ${degree.toStringAsFixed(4)}',
+      style: theme.textTheme.bodySmall?.copyWith(
+        fontWeight: isActive ? FontWeight.w800 : FontWeight.w400,
+        color: color,
       ),
     );
   }

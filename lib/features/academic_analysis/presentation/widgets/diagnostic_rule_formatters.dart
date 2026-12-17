@@ -5,8 +5,7 @@ import '../../../../core/theme/student_status_colors.dart';
 import '../../../forward_chaining/domain/entities/fc_models.dart';
 import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 
-/// Visual classification for a single condition or conclusion token inside
-/// an `IF ... AND ... THEN ...` rule card.
+/// Semantic classification for a condition/conclusion phrase inside plain-text rules.
 enum DiagnosticClauseTone {
   neutral,
   initialFact,
@@ -16,7 +15,7 @@ enum DiagnosticClauseTone {
   fuzzyHigh,
 }
 
-/// Structured representation of one condition/conclusion token without raw `_`.
+/// Structured representation of one condition/conclusion phrase without raw `_`.
 @immutable
 class DiagnosticRuleClause {
   const DiagnosticRuleClause({
@@ -81,6 +80,33 @@ DiagnosticClauseTone toneForFcFact(String code, KnowledgeBase kb) {
     FactType.initial => DiagnosticClauseTone.initialFact,
     FactType.derived => DiagnosticClauseTone.derivedIndication,
     FactType.goal => DiagnosticClauseTone.goalAction,
+  };
+}
+
+/// Resolves readable foreground color for a [DiagnosticClauseTone] on neutral surfaces.
+Color clauseTextColor(BuildContext context, DiagnosticClauseTone tone) {
+  final theme = Theme.of(context);
+  final brightness = theme.brightness;
+  final isDark = brightness == Brightness.dark;
+
+  return switch (tone) {
+    DiagnosticClauseTone.initialFact =>
+      isDark ? const Color(0xFFD6DEE8) : const Color(0xFF334155),
+    DiagnosticClauseTone.derivedIndication =>
+      StudentStatusColorMapper.fromPriority(
+        category: PriorityCategory.medium,
+        brightness: brightness,
+      ).foregroundColor,
+    DiagnosticClauseTone.goalAction ||
+    DiagnosticClauseTone.fuzzyLow => StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.low,
+      brightness: brightness,
+    ).foregroundColor,
+    DiagnosticClauseTone.fuzzyHigh => StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.high,
+      brightness: brightness,
+    ).foregroundColor,
+    DiagnosticClauseTone.neutral => theme.colorScheme.onSurface,
   };
 }
 
@@ -159,8 +185,8 @@ class DiagnosticStageHeader extends StatelessWidget {
   }
 }
 
-/// Renders a rule as a color-coded `IF [c1] AND [c2] ... THEN [out]` block
-/// with clean contrast in both Light and Dark Mode.
+/// Renders an `IF ... AND ... THEN ...` rule as clean, colored plain text
+/// without pill-button boxes so long rule statements remain easy to read.
 class ColoredIfThenRuleCard extends StatelessWidget {
   const ColoredIfThenRuleCard({
     super.key,
@@ -185,79 +211,84 @@ class ColoredIfThenRuleCard extends StatelessWidget {
     final colors = context.advisightColors;
     final isDark = theme.brightness == Brightness.dark;
 
-    final ifBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFE8F0FE);
-    final ifFg = isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
-    final andBg = isDark ? const Color(0xFF2B2418) : const Color(0xFFFEF3C7);
-    final andFg = isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E);
-    final thenBg = isDark ? const Color(0xFF1A2B21) : const Color(0xFFEAF4EC);
-    final thenFg = isDark ? const Color(0xFFBBE2C8) : const Color(0xFF28563A);
+    final ifColor = isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
+    final andColor = isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309);
+    final thenColor = isDark
+        ? const Color(0xFF6DB888)
+        : const Color(0xFF28563A);
+
+    final baseStyle = theme.textTheme.bodySmall?.copyWith(height: 1.45);
+    final headerParts = <String>[
+      if (ruleCode != null && ruleCode!.isNotEmpty) ruleCode!,
+      if (ruleTitle != null && ruleTitle!.isNotEmpty) ruleTitle!,
+    ];
+
+    final spans = <InlineSpan>[
+      TextSpan(
+        text: 'IF ',
+        style: baseStyle?.copyWith(fontWeight: FontWeight.w800, color: ifColor),
+      ),
+      for (var i = 0; i < conditions.length; i++) ...[
+        TextSpan(
+          text: conditions[i].label,
+          style: baseStyle?.copyWith(
+            fontWeight: FontWeight.w500,
+            color: clauseTextColor(context, conditions[i].tone),
+          ),
+        ),
+        if (i < conditions.length - 1)
+          TextSpan(
+            text: ' AND ',
+            style: baseStyle?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: andColor,
+            ),
+          ),
+      ],
+      TextSpan(
+        text: ' THEN ',
+        style: baseStyle?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: thenColor,
+        ),
+      ),
+      for (var i = 0; i < conclusions.length; i++) ...[
+        TextSpan(
+          text: conclusions[i].label,
+          style: baseStyle?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: clauseTextColor(context, conclusions[i].tone),
+          ),
+        ),
+        if (i < conclusions.length - 1) TextSpan(text: ', ', style: baseStyle),
+      ],
+    ];
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isHighlighted ? colors.surfaceSubtle : theme.cardTheme.color,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isHighlighted
-              ? theme.colorScheme.primary.withValues(alpha: 0.35)
+              ? theme.colorScheme.primary.withValues(alpha: 0.30)
               : colors.cardBorder,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (ruleCode != null || ruleTitle != null) ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (ruleCode != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      ruleCode!,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                if (ruleTitle != null)
-                  Text(
-                    ruleTitle!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-              ],
+          if (headerParts.isNotEmpty) ...[
+            Text(
+              headerParts.join(' — '),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
           ],
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _KeywordChip(label: 'IF', bg: ifBg, fg: ifFg),
-              for (var i = 0; i < conditions.length; i++) ...[
-                _ClausePill(clause: conditions[i]),
-                if (i < conditions.length - 1)
-                  _KeywordChip(label: 'AND', bg: andBg, fg: andFg),
-              ],
-              _KeywordChip(label: 'THEN', bg: thenBg, fg: thenFg),
-              for (final conclusion in conclusions)
-                _ClausePill(clause: conclusion),
-            ],
-          ),
+          Text.rich(TextSpan(children: spans)),
           if (footer != null) ...[const SizedBox(height: 8), footer!],
         ],
       ),
@@ -265,101 +296,9 @@ class ColoredIfThenRuleCard extends StatelessWidget {
   }
 }
 
-class _KeywordChip extends StatelessWidget {
-  const _KeywordChip({required this.label, required this.bg, required this.fg});
-
-  final String label;
-  final Color bg;
-  final Color fg;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.4,
-          color: fg,
-        ),
-      ),
-    );
-  }
-}
-
-class _ClausePill extends StatelessWidget {
-  const _ClausePill({required this.clause});
-
-  final DiagnosticRuleClause clause;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.advisightColors;
-    final brightness = theme.brightness;
-    final isDark = brightness == Brightness.dark;
-
-    final (Color bg, Color fg, Color border) = switch (clause.tone) {
-      DiagnosticClauseTone.initialFact => (
-        isDark ? const Color(0xFF232933) : const Color(0xFFF1F5F9),
-        isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155),
-        isDark ? const Color(0xFF3B4554) : const Color(0xFFCBD5E1),
-      ),
-      DiagnosticClauseTone.derivedIndication => () {
-        final v = StudentStatusColorMapper.fromPriority(
-          category: PriorityCategory.medium,
-          brightness: brightness,
-        );
-        return (v.softBackground, v.foregroundColor, v.borderColor);
-      }(),
-      DiagnosticClauseTone.goalAction || DiagnosticClauseTone.fuzzyLow => () {
-        final v = StudentStatusColorMapper.fromPriority(
-          category: PriorityCategory.low,
-          brightness: brightness,
-        );
-        return (v.softBackground, v.foregroundColor, v.borderColor);
-      }(),
-      DiagnosticClauseTone.fuzzyHigh => () {
-        final v = StudentStatusColorMapper.fromPriority(
-          category: PriorityCategory.high,
-          brightness: brightness,
-        );
-        return (v.softBackground, v.foregroundColor, v.borderColor);
-      }(),
-      DiagnosticClauseTone.neutral => (
-        colors.surfaceSubtle,
-        theme.colorScheme.onSurface,
-        colors.cardBorder,
-      ),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: border),
-      ),
-      child: Text(
-        clause.label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-/// Compact pill for displaying a single humanized fact outside a rule expression.
-class DiagnosticFactPill extends StatelessWidget {
-  const DiagnosticFactPill({
+/// Clean bulleted plain-text item with a semantic color indicator (no pill box).
+class DiagnosticBulletItem extends StatelessWidget {
+  const DiagnosticBulletItem({
     super.key,
     required this.label,
     required this.tone,
@@ -370,8 +309,31 @@ class DiagnosticFactPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _ClausePill(
-      clause: DiagnosticRuleClause(label: label, tone: tone),
+    final theme = Theme.of(context);
+    final fg = clauseTextColor(context, tone);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '• ',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: fg,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

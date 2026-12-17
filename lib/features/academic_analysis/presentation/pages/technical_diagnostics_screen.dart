@@ -13,10 +13,12 @@ import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../../students/domain/entities/student_academic_profile.dart';
 import '../providers/academic_analysis_providers.dart';
 import '../widgets/diagnostic_rule_formatters.dart';
+import '../widgets/fuzzy_membership_curve_chart.dart';
 import '../widgets/inference_process_details_card.dart';
 
 /// Internal engineering diagnostics view exposing non-secret Fuzzy Tsukamoto
-/// & Forward Chaining configurations, rule bases, and structured traces.
+/// & Forward Chaining configurations, colored membership curves, plain-text
+/// rule bases, and structured traces.
 ///
 /// Restricted exclusively to Admin accounts in development mode and omitted from
 /// primary PA navigation.
@@ -82,7 +84,7 @@ class TechnicalDiagnosticsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Area internal non-sensitif untuk memeriksa alur perhitungan Fuzzy Tsukamoto (1. Fuzzifikasi → 2. Inferensi → 3. Defuzzifikasi) dan aturan IF–AND–THEN Forward Chaining tanpa mengekspos kredensial rahasia.',
+                      'Area internal non-sensitif untuk memeriksa alur perhitungan Fuzzy Tsukamoto (1. Fuzzifikasi → 2. Inferensi → 3. Defuzzifikasi), grafik kurva keanggotaan, dan aturan IF–AND–THEN Forward Chaining tanpa mengekspos kredensial rahasia.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -179,27 +181,13 @@ class TechnicalDiagnosticsScreen extends ConsumerWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: const [
-                          DiagnosticFactPill(
-                            label: '1. Fuzzifikasi Input',
-                            tone: DiagnosticClauseTone.initialFact,
-                          ),
-                          Icon(Icons.arrow_forward_rounded, size: 14),
-                          DiagnosticFactPill(
-                            label: '2. Inferensi (Min & z)',
-                            tone: DiagnosticClauseTone.derivedIndication,
-                          ),
-                          Icon(Icons.arrow_forward_rounded, size: 14),
-                          DiagnosticFactPill(
-                            label: '3. Defuzzifikasi (Weighted Avg)',
-                            tone: DiagnosticClauseTone.goalAction,
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tahapan: 1. Fuzzifikasi Input  →  2. Inferensi (Min & z)  →  3. Defuzzifikasi (Weighted Average)',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Container(
@@ -219,6 +207,36 @@ class TechnicalDiagnosticsScreen extends ConsumerWidget {
                           'Prioritas Tinggi > ${fuzzyConfig.outputThresholds?.mediumMaxInclusive.toStringAsFixed(1) ?? '-'}',
                           style: theme.textTheme.bodySmall,
                         ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Kurva Fungsi Keanggotaan & Konsekuen',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      FuzzyVariableCurveChart(
+                        sets: fuzzyConfig.gpaSets,
+                        minDomain: 0.0,
+                        maxDomain: 4.0,
+                      ),
+                      const SizedBox(height: 10),
+                      FuzzyVariableCurveChart(
+                        sets: fuzzyConfig.attendanceSets,
+                        minDomain: 0.0,
+                        maxDomain: 100.0,
+                      ),
+                      const SizedBox(height: 10),
+                      FuzzyVariableCurveChart(
+                        sets: fuzzyConfig.selfEfficacySets,
+                        minDomain: 1.0,
+                        maxDomain: 4.0,
+                      ),
+                      const SizedBox(height: 10),
+                      FuzzyConsequentCurveChart(
+                        lowConsequent: fuzzyConfig.lowPriorityConsequent,
+                        highConsequent: fuzzyConfig.highPriorityConsequent,
                       ),
                       const Divider(height: 24),
                       Text(
@@ -278,39 +296,56 @@ class TechnicalDiagnosticsScreen extends ConsumerWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
-                        '• Aturan aktif: ${activeFcRules.length} aturan (R01–R16).\n'
-                        '• R17–R21 (membutuhkan input wawancara/konsultasi terpandu): nonaktif.',
+                        'Aturan aktif: ${activeFcRules.length} aturan (R01–R16).',
                         style: theme.textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Legenda Warna:',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                      const SizedBox(height: 8),
+                      Text.rich(
+                        TextSpan(
+                          style: theme.textTheme.labelSmall,
+                          children: [
+                            const TextSpan(
+                              text: 'Keterangan warna: ',
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
-                          ),
-                          const DiagnosticFactPill(
-                            label: 'Fakta Kondisi Awal',
-                            tone: DiagnosticClauseTone.initialFact,
-                          ),
-                          const DiagnosticFactPill(
-                            label: 'Fakta Turunan (Indikasi)',
-                            tone: DiagnosticClauseTone.derivedIndication,
-                          ),
-                          const DiagnosticFactPill(
-                            label: 'Tujuan / Rekomendasi PA',
-                            tone: DiagnosticClauseTone.goalAction,
-                          ),
-                        ],
+                            TextSpan(
+                              text: 'Fakta Awal',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: clauseTextColor(
+                                  context,
+                                  DiagnosticClauseTone.initialFact,
+                                ),
+                              ),
+                            ),
+                            const TextSpan(text: '  •  '),
+                            TextSpan(
+                              text: 'Fakta Turunan (Indikasi)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: clauseTextColor(
+                                  context,
+                                  DiagnosticClauseTone.derivedIndication,
+                                ),
+                              ),
+                            ),
+                            const TextSpan(text: '  •  '),
+                            TextSpan(
+                              text: 'Tujuan / Rekomendasi PA',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: clauseTextColor(
+                                  context,
+                                  DiagnosticClauseTone.goalAction,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const Divider(height: 24),
+                      const Divider(height: 22),
                       for (final rule in activeFcRules)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
