@@ -136,8 +136,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         color: scheme.errorContainer,
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: colors.priorityHigh.withValues(
-                                            alpha: 0.40,
+                                          color: scheme.error.withValues(
+                                            alpha: 0.45,
                                           ),
                                         ),
                                       ),

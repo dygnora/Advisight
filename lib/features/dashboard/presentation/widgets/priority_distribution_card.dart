@@ -112,8 +112,9 @@ class PriorityDistributionCard extends StatelessWidget {
               const SizedBox(height: 12),
               StatusBadge(
                 label: batchErrorMessage!,
-                color: colors.priorityHigh,
-                backgroundColor: colors.statusHighBg,
+                color: theme.colorScheme.onErrorContainer,
+                backgroundColor: theme.colorScheme.errorContainer,
+                borderColor: theme.colorScheme.error.withValues(alpha: 0.40),
                 icon: Icons.error_outline_rounded,
               ),
             ],

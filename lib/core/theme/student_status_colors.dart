@@ -42,13 +42,13 @@ class StudentStatusVisual {
 }
 
 /// Maps Fuzzy Tsukamoto [PriorityCategory] (3 domain tiers) and missing/failed
-/// states into muted, desaturated status colors for UI consistency.
+/// states into a refined modern muted color palette for UI consistency.
 ///
-/// Design palette reference tokens:
-/// - Aman (`low`): Sage Green `#718B78` / `#EDF2ED`
-/// - Perlu Diperhatikan (`medium`): Muted Yellow `#B39A60` / `#F5F1E7`
-/// - Prioritas Tinggi (`high`): Muted Rose `#A96F70` / `#F4EAEA`
-/// - Neutral (`null` / incomplete / failed): Monochrome Gray `#555555` / `#EEEEEC`
+/// Design palette reference tokens (Light Mode):
+/// - Aman (`low`): Fresh Sage Green `#4F8A63` / `#EAF4EC` / `#28563A`
+/// - Perlu Diperhatikan (`medium`): Warm Amber `#C18A24` / `#FFF4DB` / `#795515`
+/// - Prioritas Tinggi (`high`): Refined Rose `#C45B63` / `#FCEBED` / `#87343B`
+/// - Neutral (`null` / incomplete / unanalyzed): Neutral Gray `#777D85` / `#EFF0F2` / `#454A50`
 class StudentStatusColorMapper {
   const StudentStatusColorMapper._();
 
@@ -71,15 +71,19 @@ class StudentStatusColorMapper {
         shortLabel: hasIncompleteData
             ? 'Data Belum Lengkap'
             : 'Belum Dianalisis',
-        accentColor: isDark ? const Color(0xFF8C8C88) : const Color(0xFFA1A19D),
+        accentColor: isDark ? const Color(0xFF9AA0A8) : const Color(0xFF777D85),
         softBackground: isDark
-            ? const Color(0xFF242424)
-            : const Color(0xFFEEEEEC),
+            ? const Color(0xFF272A2E)
+            : const Color(0xFFEFF0F2),
         foregroundColor: isDark
-            ? const Color(0xFFD2D2CE)
-            : const Color(0xFF555555),
-        borderColor: isDark ? const Color(0xFF3A3A38) : const Color(0xFFE2E2DF),
-        icon: Icons.hourglass_bottom_rounded,
+            ? const Color(0xFFCFD4DA)
+            : const Color(0xFF454A50),
+        borderColor: isDark ? const Color(0xFF3F444B) : const Color(0xFFD6D9DD),
+        icon: hasIncompleteData
+            ? Icons.hourglass_bottom_rounded
+            : (evaluationFailed
+                  ? Icons.error_outline_rounded
+                  : Icons.pending_outlined),
       );
     }
 
@@ -88,42 +92,42 @@ class StudentStatusColorMapper {
         status: StudentVisualStatus.aman,
         label: 'Aman',
         shortLabel: 'Aman',
-        accentColor: isDark ? const Color(0xFF8AA490) : const Color(0xFF718B78),
+        accentColor: isDark ? const Color(0xFF69A67E) : const Color(0xFF4F8A63),
         softBackground: isDark
-            ? const Color(0xFF1D2720)
-            : const Color(0xFFEDF2ED),
+            ? const Color(0xFF1A2B21)
+            : const Color(0xFFEAF4EC),
         foregroundColor: isDark
-            ? const Color(0xFFBFD4C4)
-            : const Color(0xFF364F3E),
-        borderColor: isDark ? const Color(0xFF35473A) : const Color(0xFFC5D6C9),
+            ? const Color(0xFFBBE2C8)
+            : const Color(0xFF28563A),
+        borderColor: isDark ? const Color(0xFF31543E) : const Color(0xFFBBDAC3),
         icon: Icons.check_circle_outline_rounded,
       ),
       PriorityCategory.medium => StudentStatusVisual(
         status: StudentVisualStatus.perluDiperhatikan,
         label: 'Perlu Diperhatikan',
         shortLabel: 'Perlu Diperhatikan',
-        accentColor: isDark ? const Color(0xFFC7AF76) : const Color(0xFFB39A60),
+        accentColor: isDark ? const Color(0xFFDAA646) : const Color(0xFFC18A24),
         softBackground: isDark
-            ? const Color(0xFF272217)
-            : const Color(0xFFF5F1E7),
+            ? const Color(0xFF2D2414)
+            : const Color(0xFFFFF4DB),
         foregroundColor: isDark
-            ? const Color(0xFFE2CFA0)
-            : const Color(0xFF6B5726),
-        borderColor: isDark ? const Color(0xFF473F2B) : const Color(0xFFDDD3B8),
+            ? const Color(0xFFF5D896)
+            : const Color(0xFF795515),
+        borderColor: isDark ? const Color(0xFF5E4820) : const Color(0xFFEBD39D),
         icon: Icons.visibility_outlined,
       ),
       PriorityCategory.high => StudentStatusVisual(
         status: StudentVisualStatus.prioritasTinggi,
         label: 'Prioritas Tinggi',
         shortLabel: 'Prioritas Tinggi',
-        accentColor: isDark ? const Color(0xFFC48A8B) : const Color(0xFFA96F70),
+        accentColor: isDark ? const Color(0xFFDA777F) : const Color(0xFFC45B63),
         softBackground: isDark
-            ? const Color(0xFF2B1E1F)
-            : const Color(0xFFF4EAEA),
+            ? const Color(0xFF301C1F)
+            : const Color(0xFFFCEBED),
         foregroundColor: isDark
-            ? const Color(0xFFE6BCBD)
-            : const Color(0xFF733F40),
-        borderColor: isDark ? const Color(0xFF4F3435) : const Color(0xFFDDC1C2),
+            ? const Color(0xFFF4BFC4)
+            : const Color(0xFF87343B),
+        borderColor: isDark ? const Color(0xFF643439) : const Color(0xFFEDC0C4),
         icon: Icons.priority_high_rounded,
       ),
     };

@@ -28,8 +28,8 @@ class AppTheme {
   static const Color darkInk = Color(0xFFF0F0ED);
   static const Color darkSecondaryInk = Color(0xFFB8B8B3);
 
-  static const Color errorLight = Color(0xFF8C4C4D);
-  static const Color errorDark = Color(0xFFC48A8B);
+  static const Color errorLight = Color(0xFFB3261E);
+  static const Color errorDark = Color(0xFFF2B8B5);
 
   static ThemeData get lightTheme {
     const colorScheme = ColorScheme(
@@ -46,8 +46,8 @@ class AppTheme {
       onTertiary: Colors.white,
       error: errorLight,
       onError: Colors.white,
-      errorContainer: Color(0xFFF4EAEA),
-      onErrorContainer: Color(0xFF6B3536),
+      errorContainer: Color(0xFFF9DEDC),
+      onErrorContainer: Color(0xFF410E0B),
       surface: lightSurface,
       onSurface: primaryColor,
       surfaceContainerHighest: lightSurfaceSecondary,
@@ -83,9 +83,9 @@ class AppTheme {
       tertiary: Color(0xFFD6D6D1),
       onTertiary: darkBackground,
       error: errorDark,
-      onError: darkBackground,
-      errorContainer: Color(0xFF2B1E1F),
-      onErrorContainer: Color(0xFFE6BCBD),
+      onError: Color(0xFF601410),
+      errorContainer: Color(0xFF5C1D1A),
+      onErrorContainer: Color(0xFFF9DEDC),
       surface: darkCardColor,
       onSurface: darkInk,
       surfaceContainerHighest: darkSurfaceSecondary,
@@ -179,14 +179,22 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: cardColor,
         selectedColor: colorScheme.primary,
-        side: BorderSide(color: borderColor),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return BorderSide(
+            color: selected ? colorScheme.primary : borderColor,
+          );
+        }),
         checkmarkColor: colorScheme.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        labelStyle: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          color: colorScheme.onSurface,
-        ),
+        labelStyle: WidgetStateTextStyle.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? colorScheme.onPrimary : colorScheme.onSurface,
+          );
+        }),
         secondaryLabelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,

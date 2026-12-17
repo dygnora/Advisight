@@ -4,6 +4,7 @@ import '../../../../core/theme/advisight_colors.dart';
 import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../forward_chaining/domain/entities/fc_models.dart';
+import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../domain/entities/academic_analysis_report.dart';
 
 /// Displays PA-centric Academic Issue Indications and Follow-up Recommendations
@@ -104,9 +105,9 @@ class ForwardChainingSectionCard extends StatelessWidget {
         theme,
         colors,
         badgeLabel: 'Gagal Diproses',
-        badgeColor: colors.priorityHigh,
-        badgeBg: colors.statusHighBg,
-        badgeBorder: colors.priorityHigh.withValues(alpha: 0.35),
+        badgeColor: theme.colorScheme.onErrorContainer,
+        badgeBg: theme.colorScheme.errorContainer,
+        badgeBorder: theme.colorScheme.error.withValues(alpha: 0.40),
         badgeIcon: Icons.error_outline_rounded,
         title: 'Analisis Permasalahan Akademik Gagal',
         message: execution.errorMessage ?? 'Terjadi kendala saat menyusun indikasi permasalahan dan rekomendasi.',
@@ -357,6 +358,12 @@ class _IndicationDetailCard extends StatelessWidget {
     final isPositive =
         entry.factCode == 'INDIKASI_KONDISI_BAIK' ||
         entry.factCode == 'INDIKASI_KONSULTASI_BERKALA';
+    final positiveVisual = isPositive
+        ? StudentStatusColorMapper.fromPriority(
+            category: PriorityCategory.low,
+            brightness: theme.brightness,
+          )
+        : null;
 
     return Card(
       child: Padding(
@@ -366,11 +373,10 @@ class _IndicationDetailCard extends StatelessWidget {
           children: [
             StatusBadge(
               label: isPositive ? 'Kondisi Positif' : 'Indikasi Perhatian',
-              color: isPositive ? colors.priorityLow : colors.brandPrimary,
-              backgroundColor: isPositive
-                  ? colors.statusLowBg
-                  : colors.surfaceSubtle,
-              borderColor: colors.cardBorder,
+              color: positiveVisual?.foregroundColor ?? colors.brandPrimary,
+              backgroundColor:
+                  positiveVisual?.softBackground ?? colors.surfaceSubtle,
+              borderColor: positiveVisual?.borderColor ?? colors.cardBorder,
               icon: isPositive
                   ? Icons.check_circle_outline_rounded
                   : Icons.lightbulb_outline_rounded,

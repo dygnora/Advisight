@@ -42,6 +42,8 @@ class _StudentSearchFilterBarState
   @override
   Widget build(BuildContext context) {
     final query = ref.watch(studentSearchQueryProvider);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     ref.listen<String>(studentSearchQueryProvider, (_, next) {
       if (_controller.text != next) {
@@ -83,14 +85,33 @@ class _StudentSearchFilterBarState
           child: Row(
             children: [
               for (final filter in StudentDirectoryFilter.values) ...[
-                FilterChip(
-                  label: Text(
-                    '${filter.label} (${widget.countsByFilter[filter] ?? 0})',
-                  ),
-                  selected: widget.activeFilter == filter,
-                  onSelected: (_) => ref
-                      .read(studentDirectoryFilterProvider.notifier)
-                      .setFilter(filter),
+                Builder(
+                  builder: (context) {
+                    final isSelected = widget.activeFilter == filter;
+                    return FilterChip(
+                      label: Text(
+                        '${filter.label} (${widget.countsByFilter[filter] ?? 0})',
+                      ),
+                      selected: isSelected,
+                      showCheckmark: true,
+                      checkmarkColor: scheme.onPrimary,
+                      selectedColor: scheme.primary,
+                      backgroundColor: theme.cardTheme.color ?? scheme.surface,
+                      side: BorderSide(
+                        color: isSelected ? scheme.primary : scheme.outline,
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: isSelected ? scheme.onPrimary : scheme.onSurface,
+                      ),
+                      onSelected: (_) => ref
+                          .read(studentDirectoryFilterProvider.notifier)
+                          .setFilter(filter),
+                    );
+                  },
                 ),
                 if (filter != StudentDirectoryFilter.values.last)
                   const SizedBox(width: 8),

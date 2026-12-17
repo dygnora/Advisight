@@ -69,9 +69,9 @@ class FuzzyResultSectionCard extends StatelessWidget {
         theme,
         colors,
         badgeLabel: 'Gagal Diproses',
-        badgeColor: colors.priorityHigh,
-        badgeBg: colors.statusHighBg,
-        badgeBorder: colors.priorityHigh.withValues(alpha: 0.35),
+        badgeColor: theme.colorScheme.onErrorContainer,
+        badgeBg: theme.colorScheme.errorContainer,
+        badgeBorder: theme.colorScheme.error.withValues(alpha: 0.40),
         badgeIcon: Icons.error_outline_rounded,
         title: 'Analisis Prioritas Gagal Diproses',
         message:

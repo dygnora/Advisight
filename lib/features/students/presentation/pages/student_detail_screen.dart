@@ -405,7 +405,11 @@ class _AnalysisBridgeCard extends StatelessWidget {
                   Icons.assignment_outlined,
                   color: readiness.isAnyReady
                       ? colors.brandPrimary
-                      : colors.incompleteWarning,
+                      : StudentStatusColorMapper.fromPriority(
+                          category: null,
+                          brightness: theme.brightness,
+                          hasIncompleteData: true,
+                        ).accentColor,
                 ),
                 const SizedBox(width: 8),
                 Expanded(

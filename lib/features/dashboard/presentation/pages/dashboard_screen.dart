@@ -450,6 +450,12 @@ class _IncompleteBreakdownStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final neutral = StudentStatusColorMapper.fromPriority(
+      category: null,
+      brightness: Theme.of(context).brightness,
+      hasIncompleteData: true,
+    );
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -457,20 +463,26 @@ class _IncompleteBreakdownStrip extends StatelessWidget {
         if (summary.waitingAttendanceCount > 0)
           StatusBadge(
             label: 'Menunggu Absensi: ${summary.waitingAttendanceCount}',
-            color: colors.incompleteWarning,
+            color: neutral.foregroundColor,
+            backgroundColor: neutral.softBackground,
+            borderColor: neutral.borderColor,
             icon: Icons.event_busy_outlined,
           ),
         if (summary.incompleteAssessmentCount > 0)
           StatusBadge(
             label:
                 'Asesmen Belum Lengkap: ${summary.incompleteAssessmentCount}',
-            color: colors.incompleteWarning,
+            color: neutral.foregroundColor,
+            backgroundColor: neutral.softBackground,
+            borderColor: neutral.borderColor,
             icon: Icons.assignment_late_outlined,
           ),
         if (summary.missingGpaCount > 0)
           StatusBadge(
             label: 'IPK Tidak Tersedia: ${summary.missingGpaCount}',
-            color: colors.incompleteWarning,
+            color: neutral.foregroundColor,
+            backgroundColor: neutral.softBackground,
+            borderColor: neutral.borderColor,
             icon: Icons.school_outlined,
           ),
       ],

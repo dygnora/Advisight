@@ -247,11 +247,12 @@ class _MethodUnavailableBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isSystemFailed = status == MethodAnalysisStatus.failed;
     final neutral = StudentStatusColorMapper.fromPriority(
       category: null,
       brightness: theme.brightness,
       hasIncompleteData: status == MethodAnalysisStatus.notReady,
-      evaluationFailed: status == MethodAnalysisStatus.failed,
+      evaluationFailed: isSystemFailed,
     );
 
     final (label, icon) = switch (status) {
@@ -275,9 +276,15 @@ class _MethodUnavailableBadge extends StatelessWidget {
 
     return StatusBadge(
       label: label,
-      color: neutral.foregroundColor,
-      backgroundColor: neutral.softBackground,
-      borderColor: neutral.borderColor,
+      color: isSystemFailed
+          ? theme.colorScheme.onErrorContainer
+          : neutral.foregroundColor,
+      backgroundColor: isSystemFailed
+          ? theme.colorScheme.errorContainer
+          : neutral.softBackground,
+      borderColor: isSystemFailed
+          ? theme.colorScheme.error.withValues(alpha: 0.40)
+          : neutral.borderColor,
       icon: icon,
     );
   }

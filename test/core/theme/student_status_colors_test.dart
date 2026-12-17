@@ -31,7 +31,33 @@ void main() {
       );
     });
 
-    test('maps PriorityCategory.low to muted Sage Green Aman tokens', () {
+    test('configures semantic error tokens distinct from Prioritas Tinggi', () {
+      final lightError = AppTheme.lightTheme.colorScheme.error;
+      final lightErrorBg = AppTheme.lightTheme.colorScheme.errorContainer;
+      final darkError = AppTheme.darkTheme.colorScheme.error;
+      final darkErrorBg = AppTheme.darkTheme.colorScheme.errorContainer;
+
+      final highLight = StudentStatusColorMapper.fromPriority(
+        category: PriorityCategory.high,
+        brightness: Brightness.light,
+      );
+      final highDark = StudentStatusColorMapper.fromPriority(
+        category: PriorityCategory.high,
+        brightness: Brightness.dark,
+      );
+
+      expect(lightError, const Color(0xFFB3261E));
+      expect(lightErrorBg, const Color(0xFFF9DEDC));
+      expect(lightError, isNot(highLight.accentColor));
+      expect(lightErrorBg, isNot(highLight.softBackground));
+
+      expect(darkError, const Color(0xFFF2B8B5));
+      expect(darkErrorBg, const Color(0xFF5C1D1A));
+      expect(darkError, isNot(highDark.accentColor));
+      expect(darkErrorBg, isNot(highDark.softBackground));
+    });
+
+    test('maps PriorityCategory.low to Fresh Sage Green Aman tokens', () {
       final light = StudentStatusColorMapper.fromPriority(
         category: PriorityCategory.low,
         brightness: Brightness.light,
@@ -44,39 +70,64 @@ void main() {
       expect(light.status, StudentVisualStatus.aman);
       expect(light.label, 'Aman');
       expect(light.isEvaluated, isTrue);
-      expect(light.accentColor, const Color(0xFF718B78));
-      expect(light.softBackground, const Color(0xFFEDF2ED));
+      expect(light.accentColor, const Color(0xFF4F8A63));
+      expect(light.softBackground, const Color(0xFFEAF4EC));
+      expect(light.foregroundColor, const Color(0xFF28563A));
 
       expect(dark.status, StudentVisualStatus.aman);
       expect(dark.label, 'Aman');
-      expect(dark.softBackground, const Color(0xFF1D2720));
+      expect(dark.accentColor, const Color(0xFF69A67E));
+      expect(dark.softBackground, const Color(0xFF1A2B21));
+      expect(dark.foregroundColor, const Color(0xFFBBE2C8));
     });
 
     test(
-      'maps PriorityCategory.medium to muted Yellow Perlu Diperhatikan tokens',
+      'maps PriorityCategory.medium to Warm Amber Perlu Diperhatikan tokens',
       () {
         final light = StudentStatusColorMapper.fromPriority(
           category: PriorityCategory.medium,
           brightness: Brightness.light,
         );
+        final dark = StudentStatusColorMapper.fromPriority(
+          category: PriorityCategory.medium,
+          brightness: Brightness.dark,
+        );
+
         expect(light.status, StudentVisualStatus.perluDiperhatikan);
         expect(light.label, 'Perlu Diperhatikan');
-        expect(light.accentColor, const Color(0xFFB39A60));
-        expect(light.softBackground, const Color(0xFFF5F1E7));
+        expect(light.accentColor, const Color(0xFFC18A24));
+        expect(light.softBackground, const Color(0xFFFFF4DB));
+        expect(light.foregroundColor, const Color(0xFF795515));
+
+        expect(dark.status, StudentVisualStatus.perluDiperhatikan);
+        expect(dark.accentColor, const Color(0xFFDAA646));
+        expect(dark.softBackground, const Color(0xFF2D2414));
+        expect(dark.foregroundColor, const Color(0xFFF5D896));
       },
     );
 
     test(
-      'maps PriorityCategory.high to muted Rose Prioritas Tinggi tokens',
+      'maps PriorityCategory.high to Refined Rose Prioritas Tinggi tokens',
       () {
         final light = StudentStatusColorMapper.fromPriority(
           category: PriorityCategory.high,
           brightness: Brightness.light,
         );
+        final dark = StudentStatusColorMapper.fromPriority(
+          category: PriorityCategory.high,
+          brightness: Brightness.dark,
+        );
+
         expect(light.status, StudentVisualStatus.prioritasTinggi);
         expect(light.label, 'Prioritas Tinggi');
-        expect(light.accentColor, const Color(0xFFA96F70));
-        expect(light.softBackground, const Color(0xFFF4EAEA));
+        expect(light.accentColor, const Color(0xFFC45B63));
+        expect(light.softBackground, const Color(0xFFFCEBED));
+        expect(light.foregroundColor, const Color(0xFF87343B));
+
+        expect(dark.status, StudentVisualStatus.prioritasTinggi);
+        expect(dark.accentColor, const Color(0xFFDA777F));
+        expect(dark.softBackground, const Color(0xFF301C1F));
+        expect(dark.foregroundColor, const Color(0xFFF4BFC4));
       },
     );
 
@@ -84,6 +135,11 @@ void main() {
       final incomplete = StudentStatusColorMapper.fromPriority(
         category: null,
         brightness: Brightness.light,
+        hasIncompleteData: true,
+      );
+      final incompleteDark = StudentStatusColorMapper.fromPriority(
+        category: null,
+        brightness: Brightness.dark,
         hasIncompleteData: true,
       );
       final unanalyzed = StudentStatusColorMapper.fromPriority(
@@ -99,8 +155,13 @@ void main() {
       expect(incomplete.status, StudentVisualStatus.dataBelumLengkap);
       expect(incomplete.label, 'Data Belum Lengkap');
       expect(incomplete.isEvaluated, isFalse);
-      expect(incomplete.softBackground, const Color(0xFFEEEEEC));
-      expect(incomplete.foregroundColor, const Color(0xFF555555));
+      expect(incomplete.accentColor, const Color(0xFF777D85));
+      expect(incomplete.softBackground, const Color(0xFFEFF0F2));
+      expect(incomplete.foregroundColor, const Color(0xFF454A50));
+
+      expect(incompleteDark.accentColor, const Color(0xFF9AA0A8));
+      expect(incompleteDark.softBackground, const Color(0xFF272A2E));
+      expect(incompleteDark.foregroundColor, const Color(0xFFCFD4DA));
 
       expect(unanalyzed.status, StudentVisualStatus.belumDianalisis);
       expect(unanalyzed.label, 'Belum Dapat Dianalisis');
@@ -115,8 +176,33 @@ void main() {
       expect(failedEvenWithCategory.isEvaluated, isFalse);
       expect(
         failedEvenWithCategory.softBackground,
-        isNot(const Color(0xFFEDF2ED)),
+        isNot(const Color(0xFFEAF4EC)),
       );
     });
+
+    test(
+      'resolves high-contrast FilterChip label colors in Light and Dark themes',
+      () {
+        for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+          final chipTheme = theme.chipTheme;
+          final labelStyle = chipTheme.labelStyle;
+          expect(labelStyle, isNotNull);
+
+          final selectedTextStyle = WidgetStateProperty.resolveAs<TextStyle?>(
+            labelStyle,
+            {WidgetState.selected},
+          );
+          final unselectedTextStyle = WidgetStateProperty.resolveAs<TextStyle?>(
+            labelStyle,
+            <WidgetState>{},
+          );
+
+          expect(selectedTextStyle?.color, theme.colorScheme.onPrimary);
+          expect(selectedTextStyle?.color, isNot(chipTheme.selectedColor));
+          expect(unselectedTextStyle?.color, theme.colorScheme.onSurface);
+          expect(unselectedTextStyle?.color, isNot(chipTheme.backgroundColor));
+        }
+      },
+    );
   });
 }

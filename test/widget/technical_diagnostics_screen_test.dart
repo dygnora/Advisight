@@ -1,14 +1,26 @@
 import 'package:advisight/core/config/app_environment_config.dart';
 import 'package:advisight/core/constants/app_constants.dart';
 import 'package:advisight/core/theme/app_theme.dart';
+import 'package:advisight/features/academic_analysis/domain/usecases/run_academic_analysis_usecase.dart';
 import 'package:advisight/features/academic_analysis/presentation/pages/technical_diagnostics_screen.dart';
+import 'package:advisight/features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
 import 'package:advisight/features/profile/presentation/pages/profile_settings_screen.dart';
+import 'package:advisight/features/students/domain/entities/student_academic_profile.dart';
+import 'package:advisight/features/students/domain/usecases/validate_academic_readiness_usecase.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _FixedStudentSelectionNotifier extends SelectedStudentIdNotifier {
+  _FixedStudentSelectionNotifier(this._id);
+  final String _id;
+
+  @override
+  String? build() => _id;
+}
 
 class _FakeAuthRepo implements AuthRepository {
   _FakeAuthRepo(this._advisor);
@@ -153,7 +165,101 @@ void main() {
           find.textContaining('Aturan aktif: 16 aturan (R01–R16)'),
           findsOneWidget,
         );
+        // Colored IF / AND / THEN keywords & zero raw underscore FC codes
+        expect(find.text('IF'), findsAtLeastNWidgets(1));
+        expect(find.text('AND'), findsAtLeastNWidgets(1));
+        expect(find.text('THEN'), findsAtLeastNWidgets(1));
+        expect(find.textContaining('_'), findsNothing);
         expect(find.textContaining('SUPABASE_ANON_KEY'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'renders structured 3-stage Fuzzy trace (Fuzzifikasi, Inferensi, Defuzzifikasi) and underscore-free FC trace when student report is selected',
+      (tester) async {
+        const validator = ValidateAcademicReadinessUseCase();
+        final readiness = validator(
+          const AcademicMetricsInput(
+            gpa: 2.30,
+            assessmentStatus: AssessmentStatus.locked,
+            completedSemesters: 4,
+            attendanceAverage: 68.0,
+            attendanceCompletionStatus: AttendanceStatus.complete,
+            selfEfficacyScore: 2.10,
+            answeredQuestionsCount: 16,
+            totalActiveQuestionsCount: 16,
+          ),
+        );
+        final profile = StudentAcademicProfile(
+          respondentId: 'stu-diag-1',
+          respondentCode: 'RESP-DIAG-1',
+          fullName: 'Raka Pratama',
+          nim: '220099',
+          classType: ClassType.reguler,
+          cohortYear: 2022,
+          studyProgramId: 'sp-1',
+          studyProgramName: 'Teknik Informatika',
+          concentrationId: 'c-1',
+          concentrationName: 'Sistem Cerdas',
+          gpa: 2.30,
+          assessmentStatus: AssessmentStatus.locked,
+          completedSemesters: 4,
+          attendanceAverage: 68.0,
+          attendanceCompletionStatus: AttendanceStatus.complete,
+          selfEfficacyScore: 2.10,
+          answeredQuestionsCount: 16,
+          totalActiveQuestionsCount: 16,
+          readiness: readiness,
+        );
+        final report = (await tester.runAsync(
+          () => RunAcademicAnalysisUseCase().call(
+            profile,
+            analyzedAt: DateTime.utc(2026, 12, 17),
+          ),
+        ))!;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appEnvironmentConfigProvider.overrideWithValue(
+                const AppEnvironmentConfig(
+                  environment: AppEnvironment.development,
+                ),
+              ),
+              authRepositoryProvider.overrideWithValue(
+                _FakeAuthRepo(adminUser),
+              ),
+              selectedStudentIdProvider.overrideWith(
+                () => _FixedStudentSelectionNotifier('stu-diag-1'),
+              ),
+              academicAnalysisByStudentIdProvider('stu-diag-1')
+                  .overrideWith((ref) async => report),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const TechnicalDiagnosticsScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Raka Pratama (NIM 220099)'),
+          findsOneWidget,
+        );
+        expect(find.text('1. FUZZIFIKASI'), findsOneWidget);
+        expect(find.text('2. INFERENSI'), findsOneWidget);
+        expect(find.text('3. DEFUZZIFIKASI'), findsOneWidget);
+        expect(find.text('1. FAKTA AWAL'), findsOneWidget);
+        expect(
+          find.text('2. ITERASI PENALARAN (IF – AND – THEN)'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('3. HASIL WORKING MEMORY & REKOMENDASI'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('_'), findsNothing);
       },
     );
 

@@ -25,12 +25,13 @@ class EnvironmentModeBanner extends StatelessWidget {
     }
 
     final isBlockedProd = environmentConfig.isProduction && !isAdvisorScoped;
-    final tintColor = isBlockedProd
-        ? colors.priorityHigh
-        : colors.brandSecondary;
-    final bgColor = isBlockedProd ? colors.statusHighBg : colors.surfaceSubtle;
+    final scheme = theme.colorScheme;
+    final tintColor = isBlockedProd ? scheme.error : colors.brandSecondary;
+    final bgColor = isBlockedProd
+        ? scheme.errorContainer
+        : colors.surfaceSubtle;
     final borderColor = isBlockedProd
-        ? colors.priorityHigh.withValues(alpha: 0.45)
+        ? scheme.error.withValues(alpha: 0.45)
         : colors.cardBorder;
     final icon = isBlockedProd
         ? Icons.gpp_bad_outlined
@@ -65,14 +66,18 @@ class EnvironmentModeBanner extends StatelessWidget {
                     title,
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: tintColor,
+                      color: isBlockedProd
+                          ? scheme.onErrorContainer
+                          : tintColor,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     description,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
+                      color: isBlockedProd
+                          ? scheme.onErrorContainer
+                          : theme.colorScheme.onSurface,
                     ),
                   ),
                 ],

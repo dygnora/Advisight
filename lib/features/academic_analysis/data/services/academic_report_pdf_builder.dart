@@ -23,24 +23,30 @@ class AcademicReportPdfBuilder {
   // Monochrome Design System PDF tokens
   static const _ink = PdfColor.fromInt(0xFF252525);
   static const _secondaryInk = PdfColor.fromInt(0xFF555555);
-  static const _muted = PdfColor.fromInt(0xFFA1A19D);
   static const _border = PdfColor.fromInt(0xFFE2E2DF);
   static const _borderStrong = PdfColor.fromInt(0xFFC8C8C4);
   static const _bgMain = PdfColor.fromInt(0xFFF7F7F5);
-  static const _bgSecondary = PdfColor.fromInt(0xFFEEEEEC);
 
-  // Contextual Student Status Muted Palette (matching StudentStatusColorMapper)
-  static const _sageAccent = PdfColor.fromInt(0xFF718B78);
-  static const _sageBg = PdfColor.fromInt(0xFFEDF2ED);
-  static const _sageFg = PdfColor.fromInt(0xFF364F3E);
+  // Contextual Student Status Modern Muted Palette (matching StudentStatusColorMapper Light)
+  static const _sageAccent = PdfColor.fromInt(0xFF4F8A63);
+  static const _sageBg = PdfColor.fromInt(0xFFEAF4EC);
+  static const _sageFg = PdfColor.fromInt(0xFF28563A);
 
-  static const _yellowAccent = PdfColor.fromInt(0xFFB39A60);
-  static const _yellowBg = PdfColor.fromInt(0xFFF5F1E7);
-  static const _yellowFg = PdfColor.fromInt(0xFF6B5726);
+  static const _yellowAccent = PdfColor.fromInt(0xFFC18A24);
+  static const _yellowBg = PdfColor.fromInt(0xFFFFF4DB);
+  static const _yellowFg = PdfColor.fromInt(0xFF795515);
 
-  static const _roseAccent = PdfColor.fromInt(0xFFA96F70);
-  static const _roseBg = PdfColor.fromInt(0xFFF4EAEA);
-  static const _roseFg = PdfColor.fromInt(0xFF733F40);
+  static const _roseAccent = PdfColor.fromInt(0xFFC45B63);
+  static const _roseBg = PdfColor.fromInt(0xFFFCEBED);
+  static const _roseFg = PdfColor.fromInt(0xFF87343B);
+
+  static const _neutralAccent = PdfColor.fromInt(0xFF777D85);
+  static const _neutralBg = PdfColor.fromInt(0xFFEFF0F2);
+  static const _neutralFg = PdfColor.fromInt(0xFF454A50);
+
+  // Semantic System Error Palette (aligned with AppTheme.lightTheme error)
+  static const _sysErrorAccent = PdfColor.fromInt(0xFFB3261E);
+  static const _sysErrorBg = PdfColor.fromInt(0xFFF9DEDC);
 
   static const String mandatoryClosingStatement =
       'Laporan ini merupakan hasil analisis sistem pendukung keputusan dan sistem '
@@ -130,9 +136,9 @@ class AcademicReportPdfBuilder {
 
     return _PdfStatusStyle(
       label: exec.isNotReady ? 'Data Belum Lengkap' : 'Belum Dapat Dianalisis',
-      accent: _muted,
-      background: _bgSecondary,
-      foreground: _secondaryInk,
+      accent: _neutralAccent,
+      background: _neutralBg,
+      foreground: _neutralFg,
     );
   }
 
@@ -697,9 +703,9 @@ class AcademicReportPdfBuilder {
   PdfColor _methodBadgeColor(MethodAnalysisStatus status) {
     return switch (status) {
       MethodAnalysisStatus.success => _ink,
-      MethodAnalysisStatus.notReady => _secondaryInk,
-      MethodAnalysisStatus.noResult => _secondaryInk,
-      MethodAnalysisStatus.failed => _roseFg,
+      MethodAnalysisStatus.notReady => _neutralFg,
+      MethodAnalysisStatus.noResult => _neutralFg,
+      MethodAnalysisStatus.failed => _sysErrorAccent,
     };
   }
 
@@ -835,10 +841,18 @@ class AcademicReportPdfBuilder {
                   safe,
                 ),
                 _statusCard(
-                  badgeText: statusStyle.label,
-                  badgeColor: statusStyle.foreground,
-                  backgroundColor: statusStyle.background,
-                  borderColor: statusStyle.accent,
+                  badgeText: exec.isFailed
+                      ? 'Gagal Diproses'
+                      : statusStyle.label,
+                  badgeColor: exec.isFailed
+                      ? _sysErrorAccent
+                      : statusStyle.foreground,
+                  backgroundColor: exec.isFailed
+                      ? _sysErrorBg
+                      : statusStyle.background,
+                  borderColor: exec.isFailed
+                      ? _sysErrorAccent
+                      : statusStyle.accent,
                   title: statusTitle,
                   message: message,
                   bullets: exec.isNotReady ? exec.readiness.issues : const [],
@@ -1130,9 +1144,9 @@ class AcademicReportPdfBuilder {
                 ),
                 _statusCard(
                   badgeText: 'Data Belum Siap',
-                  badgeColor: _secondaryInk,
-                  backgroundColor: _bgSecondary,
-                  borderColor: _borderStrong,
+                  badgeColor: _neutralFg,
+                  backgroundColor: _neutralBg,
+                  borderColor: _neutralAccent,
                   title:
                       'Analisis Permasalahan Akademik Belum Dapat Dijalankan',
                   message: exec.readiness.summaryMessage,
@@ -1189,9 +1203,9 @@ class AcademicReportPdfBuilder {
                 ),
                 _statusCard(
                   badgeText: 'Gagal Diproses',
-                  badgeColor: _roseFg,
-                  backgroundColor: _roseBg,
-                  borderColor: _roseAccent,
+                  badgeColor: _sysErrorAccent,
+                  backgroundColor: _sysErrorBg,
+                  borderColor: _sysErrorAccent,
                   title: 'Analisis Permasalahan Akademik Gagal Diproses',
                   message: exec.errorMessage ?? 'Terjadi kendala saat menyusun indikasi permasalahan dan rekomendasi pendampingan.',
                   safe: safe,
