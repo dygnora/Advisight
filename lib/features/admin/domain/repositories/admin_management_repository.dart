@@ -40,6 +40,11 @@ abstract class AdminManagementRepository {
     required StudentProvisioningRequest request,
   });
 
+  Future<StudentProvisioningResult> activateStudentAccountsBulk({
+    required AdvisorProfile actor,
+    required List<String> respondentIds,
+  });
+
   Future<List<AdminAssignmentCandidate>> fetchAssignmentCandidates({
     required AdvisorProfile actor,
   });

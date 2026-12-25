@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/advisight_colors.dart';
-import '../../../../core/validators/app_validators.dart';
+import '../../../../core/theme/student_status_colors.dart';
+import '../../../../features/fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
@@ -12,9 +13,8 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/entities/admin_management_models.dart';
 import '../providers/admin_providers.dart';
 
-/// Admin tab for provisioning 1:1 Student accounts from existing AkademikQ
-/// respondents via invite/password-setup link without Admin setting or seeing
-/// student personal passwords.
+/// Admin tab for NIM-based single & bulk activation of Student accounts
+/// strictly from existing AkademikQ respondents, without email invites/SMTP.
 class AdminStudentAccountTab extends ConsumerStatefulWidget {
   const AdminStudentAccountTab({super.key});
 
@@ -26,6 +26,7 @@ class AdminStudentAccountTab extends ConsumerStatefulWidget {
 class _AdminStudentAccountTabState
     extends ConsumerState<AdminStudentAccountTab> {
   final _searchCtrl = TextEditingController();
+  final Set<String> _selectedIds = <String>{};
   bool _showLinked = false;
   bool _isProvisioning = false;
 
@@ -35,65 +36,98 @@ class _AdminStudentAccountTabState
     super.dispose();
   }
 
-  Future<void> _openProvisionDialog(
-    UnlinkedRespondentCandidate candidate,
+  Future<void> _activateRespondents(
+    List<UnlinkedRespondentCandidate> targets,
   ) async {
     final actor = ref.read(currentAdvisorProvider).asData?.value;
-    if (actor == null || !actor.isAdmin || _isProvisioning) return;
+    if (actor == null || !actor.isAdmin || _isProvisioning || targets.isEmpty) {
+      return;
+    }
 
-    final email = await showDialog<String>(
+    final isBulk = targets.length > 1;
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => _ProvisionEmailDialog(candidate: candidate),
-    );
-    if (email == null || email.isEmpty) return;
-
-    setState(() => _isProvisioning = true);
-    try {
-      final result = await ref
-          .read(adminManagementRepositoryProvider)
-          .provisionStudentAccount(
-            actor: actor,
-            request: StudentProvisioningRequest(
-              respondentId: candidate.respondentId,
-              email: email,
-            ),
-          );
-      ref.invalidate(adminUnlinkedRespondentsProvider);
-      ref.invalidate(adminLinkedStudentsProvider);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Akun Mahasiswa Disiapkan'),
-          content: Column(
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isBulk
+              ? 'Aktivasi Massal Akun Mahasiswa (${targets.length})?'
+              : 'Aktivasi Akun Mahasiswa (NIM)?',
+        ),
+        content: SingleChildScrollView(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(result.message),
-              const SizedBox(height: 8),
-              Text('Email: ${result.email}'),
-              if (result.oneTimeSetupLink != null &&
-                  result.oneTimeSetupLink!.isNotEmpty) ...[
-                const SizedBox(height: 12),
+              if (!isBulk) ...[
+                Text('Nama: ${targets.first.fullName}'),
+                Text('NIM: ${targets.first.nim}'),
+                Text('Prodi: ${targets.first.studyProgramName}'),
                 Text(
-                  'Tautan Pengaturan Kata Sandi (sekali pakai):',
-                  style: Theme.of(ctx).textTheme.labelMedium,
+                  'Konsentrasi: ${targets.first.concentrationName} (${targets.first.classType.dbValue} ${targets.first.cohortYear})',
                 ),
-                const SizedBox(height: 4),
-                SelectableText(
-                  result.oneTimeSetupLink!,
-                  style: Theme.of(ctx).textTheme.bodySmall,
+              ] else ...[
+                Text(
+                  'Sebanyak ${targets.length} responden terpilih dari AkademikQ akan diaktifkan akunnya:',
                 ),
+                const SizedBox(height: 8),
+                for (final r in targets.take(5))
+                  Text('• ${r.fullName} (${r.nim})'),
+                if (targets.length > 5)
+                  Text('... dan ${targets.length - 5} mahasiswa lainnya.'),
               ],
+              const SizedBox(height: 12),
+              Text(
+                'Username login dan kata sandi awal menggunakan NIM mahasiswa. Saat pertama kali masuk, mahasiswa direkomendasikan segera mengganti kata sandi.',
+                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Tutup'),
-            ),
-          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.verified_user_outlined, size: 18),
+            label: Text(isBulk ? 'Aktivasi (${targets.length})' : 'Aktivasi Akun'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _isProvisioning = true);
+    try {
+      final repo = ref.read(adminManagementRepositoryProvider);
+      final StudentProvisioningResult result;
+      if (targets.length == 1) {
+        result = await repo.provisionStudentAccount(
+          actor: actor,
+          request: StudentProvisioningRequest(
+            respondentId: targets.first.respondentId,
+          ),
+        );
+      } else {
+        result = await repo.activateStudentAccountsBulk(
+          actor: actor,
+          respondentIds:
+              targets.map((e) => e.respondentId).toList(growable: false),
+        );
+      }
+
+      _selectedIds.removeAll(targets.map((e) => e.respondentId));
+      ref.invalidate(adminUnlinkedRespondentsProvider);
+      ref.invalidate(adminLinkedStudentsProvider);
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => _ActivationSummaryDialog(result: result),
       );
     } catch (e) {
       if (mounted) {
@@ -126,12 +160,12 @@ class _AdminStudentAccountTabState
                   ButtonSegment<bool>(
                     value: false,
                     icon: Icon(Icons.person_add_alt_outlined),
-                    label: Text('Belum Punya Akun'),
+                    label: Text('Belum Aktif'),
                   ),
                   ButtonSegment<bool>(
                     value: true,
-                    icon: Icon(Icons.link_rounded),
-                    label: Text('Sudah Terhubung'),
+                    icon: Icon(Icons.verified_user_outlined),
+                    label: Text('Sudah Aktif'),
                   ),
                 ],
                 selected: {_showLinked},
@@ -175,7 +209,7 @@ class _AdminStudentAccountTabState
     final unlinkedAsync = ref.watch(adminUnlinkedRespondentsProvider);
     return unlinkedAsync.when(
       loading: () => const LoadingStateView(
-        message: 'Memuat responden AkademikQ yang belum memiliki akun...',
+        message: 'Memuat responden AkademikQ yang belum aktif...',
       ),
       error: (err, _) => ErrorStateView(
         title: 'Daftar Responden Belum Tersedia',
@@ -194,45 +228,118 @@ class _AdminStudentAccountTabState
             icon: Icons.person_search_outlined,
             title: 'Tidak Ada Responden Tersedia',
             subtitle:
-                'Semua responden AkademikQ sudah memiliki akun atau tidak sesuai kata kunci pencarian.',
+                'Semua responden AkademikQ sudah diaktifkan atau tidak sesuai pencarian.',
           );
         }
 
-        return RefreshIndicator(
-          onRefresh: () async =>
-              ref.invalidate(adminUnlinkedRespondentsProvider),
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: filtered.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final r = filtered[index];
-              return Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  title: Text(
-                    r.fullName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+        final selectedCandidates = filtered
+            .where((r) => _selectedIds.contains(r.respondentId))
+            .toList(growable: false);
+        final allSelected =
+            filtered.isNotEmpty && selectedCandidates.length == filtered.length;
+
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: _isProvisioning
+                        ? null
+                        : () {
+                            setState(() {
+                              if (allSelected) {
+                                _selectedIds.removeAll(
+                                  filtered.map((e) => e.respondentId),
+                                );
+                              } else {
+                                _selectedIds.addAll(
+                                  filtered.map((e) => e.respondentId),
+                                );
+                              }
+                            });
+                          },
+                    icon: Icon(
+                      allSelected
+                          ? Icons.deselect_outlined
+                          : Icons.select_all_rounded,
+                    ),
+                    label: Text(
+                      allSelected
+                          ? 'Batal Pilih Semua'
+                          : 'Pilih Semua (${filtered.length})',
                     ),
                   ),
-                  subtitle: Text(
-                    'NIM ${r.nim} • ${r.concentrationName}\n'
-                    '${r.studyProgramName} (${r.classType.dbValue} ${r.cohortYear})',
-                  ),
-                  isThreeLine: true,
-                  trailing: FilledButton.tonal(
+                  FilledButton.icon(
                     onPressed:
-                        _isProvisioning ? null : () => _openProvisionDialog(r),
-                    child: const Text('Buat Akun'),
+                        _isProvisioning || selectedCandidates.isEmpty
+                        ? null
+                        : () => _activateRespondents(selectedCandidates),
+                    icon: const Icon(Icons.bolt_rounded, size: 18),
+                    label: Text(
+                      selectedCandidates.isEmpty
+                          ? 'Aktivasi Terpilih'
+                          : 'Aktivasi Terpilih (${selectedCandidates.length})',
+                    ),
                   ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async =>
+                    ref.invalidate(adminUnlinkedRespondentsProvider),
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final r = filtered[index];
+                    final checked = _selectedIds.contains(r.respondentId);
+                    return Card(
+                      child: CheckboxListTile(
+                        value: checked,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        onChanged: _isProvisioning
+                            ? null
+                            : (val) {
+                                setState(() {
+                                  if (val == true) {
+                                    _selectedIds.add(r.respondentId);
+                                  } else {
+                                    _selectedIds.remove(r.respondentId);
+                                  }
+                                });
+                              },
+                        title: Text(
+                          r.fullName,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'NIM ${r.nim} • ${r.concentrationName}\n'
+                          '${r.studyProgramName} (${r.classType.dbValue} ${r.cohortYear})',
+                        ),
+                        isThreeLine: true,
+                        secondary: OutlinedButton(
+                          onPressed: _isProvisioning
+                              ? null
+                              : () => _activateRespondents([r]),
+                          child: const Text('Aktivasi'),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -245,9 +352,19 @@ class _AdminStudentAccountTabState
     AdvisightColors colors,
   ) {
     final linkedAsync = ref.watch(adminLinkedStudentsProvider);
+    final brightness = theme.brightness;
+    final warnColors = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.medium,
+      brightness: brightness,
+    );
+    final okColors = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.low,
+      brightness: brightness,
+    );
+
     return linkedAsync.when(
       loading: () => const LoadingStateView(
-        message: 'Memuat daftar akun mahasiswa terhubung...',
+        message: 'Memuat daftar akun mahasiswa aktif...',
       ),
       error: (err, _) => ErrorStateView(
         title: 'Daftar Akun Mahasiswa Belum Tersedia',
@@ -259,14 +376,14 @@ class _AdminStudentAccountTabState
           if (query.isEmpty) return true;
           return s.fullName.toLowerCase().contains(query) ||
               s.nim.toLowerCase().contains(query) ||
-              s.email.toLowerCase().contains(query);
+              s.loginNim.toLowerCase().contains(query);
         }).toList(growable: false);
 
         if (filtered.isEmpty) {
           return const EmptyStateView(
             icon: Icons.link_outlined,
-            title: 'Belum Ada Akun Mahasiswa Terhubung',
-            subtitle: 'Buat akun mahasiswa dari daftar responden AkademikQ.',
+            title: 'Belum Ada Akun Mahasiswa Aktif',
+            subtitle: 'Aktivasi akun mahasiswa dari daftar responden AkademikQ.',
           );
         }
 
@@ -278,30 +395,59 @@ class _AdminStudentAccountTabState
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final s = filtered[index];
+              final needsPwdChange = s.initialPasswordChangeRecommended;
               return Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  title: Text(
-                    s.fullName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'NIM ${s.nim} • ${s.email}\n'
-                    '${s.concentrationName} (${s.classType.dbValue} ${s.cohortYear})',
-                  ),
-                  isThreeLine: true,
-                  trailing: StatusBadge(
-                    label: s.isActive ? 'Aktif (1:1)' : 'Nonaktif',
-                    color: s.isActive
-                        ? colors.brandPrimary
-                        : theme.colorScheme.error,
-                    backgroundColor: colors.surfaceSubtle,
-                    borderColor: colors.cardBorder,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s.fullName,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          StatusBadge(
+                            label: s.isActive ? 'Aktif (NIM)' : 'Nonaktif',
+                            color: s.isActive
+                                ? colors.brandPrimary
+                                : theme.colorScheme.error,
+                            backgroundColor: colors.surfaceSubtle,
+                            borderColor: colors.cardBorder,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Login NIM: ${s.loginNim} • ${s.concentrationName} (${s.classType.dbValue} ${s.cohortYear})',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      StatusBadge(
+                        label: needsPwdChange
+                            ? 'Password Awal Belum Diubah'
+                            : 'Password Pribadi Aktif',
+                        color: needsPwdChange
+                            ? warnColors.foregroundColor
+                            : okColors.foregroundColor,
+                        backgroundColor: needsPwdChange
+                            ? warnColors.softBackground
+                            : okColors.softBackground,
+                        borderColor: needsPwdChange
+                            ? warnColors.borderColor
+                            : okColors.borderColor,
+                        icon: needsPwdChange
+                            ? Icons.warning_amber_rounded
+                            : Icons.lock_outline_rounded,
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -313,85 +459,52 @@ class _AdminStudentAccountTabState
   }
 }
 
-class _ProvisionEmailDialog extends StatefulWidget {
-  const _ProvisionEmailDialog({required this.candidate});
+class _ActivationSummaryDialog extends StatelessWidget {
+  const _ActivationSummaryDialog({required this.result});
 
-  final UnlinkedRespondentCandidate candidate;
-
-  @override
-  State<_ProvisionEmailDialog> createState() => _ProvisionEmailDialogState();
-}
-
-class _ProvisionEmailDialogState extends State<_ProvisionEmailDialog> {
-  final _emailCtrl = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
-  @override
-  void dispose() {
-    _emailCtrl.dispose();
-    super.dispose();
-  }
+  final StudentProvisioningResult result;
 
   @override
   Widget build(BuildContext context) {
-    final candidate = widget.candidate;
     final theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('Buat Akun Mahasiswa (1:1)'),
+      title: const Text('Hasil Aktivasi Akun Mahasiswa'),
       content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Konfirmasi identitas responden AkademikQ:',
-                style: theme.textTheme.labelMedium,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(result.message),
+            const SizedBox(height: 10),
+            Text(
+              'Diaktifkan: ${result.activatedCount} • Sudah Aktif: ${result.alreadyLinkedCount} • Gagal: ${result.failedCount}',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(height: 8),
-              Text('Nama: ${candidate.fullName}'),
-              Text('NIM: ${candidate.nim}'),
-              Text('Prodi: ${candidate.studyProgramName}'),
-              Text('Konsentrasi: ${candidate.concentrationName}'),
-              Text(
-                'Kelas / Angkatan: ${candidate.classType.dbValue} / ${candidate.cohortYear}',
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                validator: AppValidators.email,
-                decoration: const InputDecoration(
-                  labelText: 'Email Mahasiswa',
-                  hintText: 'nim@global.ac.id',
-                  prefixIcon: Icon(Icons.email_outlined),
-                ),
-              ),
+            ),
+            if (result.items.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Text(
-                'Sistem mengirimkan undangan / tautan pengaturan kata sandi ke email mahasiswa. Admin tidak menentukan atau melihat kata sandi pribadi mahasiswa.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              for (final item in result.items.take(15))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '• ${item.fullName ?? item.respondentId} (${item.nim ?? "-"}): ${item.status} — ${item.message}',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
-              ),
+              if (result.items.length > 15)
+                Text(
+                  '... dan ${result.items.length - 15} hasil lainnya.',
+                  style: theme.textTheme.bodySmall,
+                ),
             ],
-          ),
+          ],
         ),
       ),
       actions: [
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Batal'),
-        ),
-        FilledButton.icon(
-          onPressed: () {
-            if (_formKey.currentState?.validate() ?? false) {
-              Navigator.pop(context, _emailCtrl.text.trim());
-            }
-          },
-          icon: const Icon(Icons.send_rounded, size: 18),
-          label: const Text('Kirim Undangan Akun'),
+          child: const Text('Tutup'),
         ),
       ],
     );

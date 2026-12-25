@@ -133,15 +133,22 @@ GRANT EXECUTE ON FUNCTION public.admin_transfer_student_advisor(uuid, uuid, text
 REVOKE ALL ON FUNCTION public.admin_unassign_student_advisor(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_unassign_student_advisor(uuid, text) TO authenticated, service_role;
 
--- 8. Tighten default privileges untuk objek masa depan buatan postgres di schema public
+-- 8. Tighten default privileges untuk objek masa depan buatan postgres di schema public.
+--    Catatan supabase_admin: pg_default_acl milik supabase_admin tidak diubah di
+--    migration biasa karena role postgres pada Supabase Cloud bukan member
+--    supabase_admin (perubahan FOR ROLE supabase_admin akan gagal 42501); seluruh
+--    migration aplikasi berjalan di bawah role postgres dan mencabut ACL PUBLIC/anon.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON TABLES FROM PUBLIC, anon;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLES FROM authenticated;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON SEQUENCES FROM PUBLIC, anon;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon;
+  REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 
 -- CATATAN PELESTARIAN LEGACY RPC:
 --   lookup_student_tsukamoto_by_nim(text) dan lookup_student_fc_by_nim(text)

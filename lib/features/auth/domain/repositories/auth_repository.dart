@@ -10,6 +10,14 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+  Future<AdvisorProfile> signInStudentWithNim({
+    required String nim,
+    required String password,
+  });
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  });
   Future<void> signOut();
   Future<AdvisorProfile?> getCurrentAdvisorProfile();
 

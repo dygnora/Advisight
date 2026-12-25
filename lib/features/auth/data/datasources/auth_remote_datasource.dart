@@ -15,6 +15,14 @@ abstract class AuthRemoteDataSource {
     required String email,
     required String password,
   });
+  Future<AdvisorProfileModel> signInStudentWithNim({
+    required String nim,
+    required String password,
+  });
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  });
   Future<void> signOut();
   Future<AdvisorProfileModel?> fetchCurrentProfile();
   Future<PaRegistrationResult> registerAdvisor({
@@ -75,6 +83,106 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
     return profile;
   }
 
+  @override
+  Future<AdvisorProfileModel> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async {
+    try {
+      final response = await _client.functions.invoke(
+        'student-nim-login',
+        body: <String, dynamic>{
+          'nim': nim.trim(),
+          'password': password,
+        },
+      );
+
+      final data = response.data;
+      if (response.status >= 400) {
+        final msg = data is Map && data['error'] != null
+            ? data['error'].toString()
+            : 'NIM atau kata sandi tidak valid.';
+        if (response.status == 403) {
+          throw AuthorizationException(msg, 'STUDENT_ACCOUNT_DISABLED');
+        }
+        throw AuthenticationException(msg, 'INVALID_NIM_CREDENTIALS');
+      }
+
+      if (data is! Map) {
+        throw const AuthenticationException(
+          'Respons autentikasi NIM tidak valid.',
+        );
+      }
+
+      final refreshToken = data['refresh_token'] as String?;
+      final accessToken = data['access_token'] as String?;
+      if (refreshToken == null || refreshToken.isEmpty) {
+        throw const AuthenticationException(
+          'Sesi Supabase tidak tersedia setelah verifikasi NIM.',
+        );
+      }
+
+      await _client.auth.setSession(refreshToken, accessToken: accessToken);
+      final profile = await fetchCurrentProfile();
+      if (profile == null) {
+        await _client.auth.signOut();
+        throw const AuthorizationException(
+          'Profil mahasiswa tidak ditemukan atau belum aktif.',
+          'PROFILE_NOT_FOUND',
+        );
+      }
+      return profile;
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final msg = details is Map && details['error'] != null
+          ? details['error'].toString()
+          : (e.reasonPhrase ?? 'NIM atau kata sandi tidak valid.');
+      if (e.status == 403) {
+        throw AuthorizationException(msg, 'STUDENT_ACCOUNT_DISABLED');
+      }
+      throw AuthenticationException(msg, 'INVALID_NIM_CREDENTIALS');
+    }
+  }
+
+  @override
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _client.functions.invoke(
+        'student-change-password',
+        body: <String, dynamic>{
+          'current_password': currentPassword,
+          'new_password': newPassword,
+        },
+      );
+
+      final data = response.data;
+      if (response.status >= 400) {
+        final msg = data is Map && data['error'] != null
+            ? data['error'].toString()
+            : 'Gagal memperbarui kata sandi.';
+        throw ServerException(msg, 'CHANGE_PASSWORD_FAILED');
+      }
+
+      if (data is Map && data['password_changed_at'] is String) {
+        return DateTime.tryParse(data['password_changed_at'] as String) ??
+            DateTime.now();
+      }
+      return DateTime.now();
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final msg = details is Map && details['error'] != null
+          ? details['error'].toString()
+          : (e.reasonPhrase ?? 'Gagal memperbarui kata sandi.');
+      if (e.status == 401) {
+        throw AuthenticationException(msg, 'CURRENT_PASSWORD_INVALID');
+      }
+      throw ServerException(msg, 'CHANGE_PASSWORD_FAILED');
+    }
+  }
+
   Future<void> _ensureSupportedRole(AdvisorProfileModel profile) async {
     if (profile.role == AppUserRole.unsupported) {
       try {
@@ -115,6 +223,9 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
     Set<String>? assignedRespondentIds;
     String? linkedRespondentId;
     var isStudentAccountActive = false;
+    String? loginNim;
+    var initialPasswordChangeRecommended = false;
+    DateTime? passwordChangedAt;
 
     if (role == AppUserRole.advisor) {
       final advisorState = await _fetchAdvisorStateSafely(user.id);
@@ -129,11 +240,16 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
       final studentState = await _fetchStudentAccountSafely(user.id);
       linkedRespondentId = studentState.respondentId;
       isStudentAccountActive = studentState.isActive;
+      loginNim = studentState.loginNim;
+      initialPasswordChangeRecommended =
+          studentState.initialPasswordChangeRecommended;
+      passwordChangedAt = studentState.passwordChangedAt;
     }
 
     final profile = AdvisorProfileModel.fromJson(
       data,
-      email: user.email,
+      // Jangan tampilkan internal auth email mahasiswa ke UI.
+      email: role == AppUserRole.student ? null : user.email,
       isEmailVerified: isEmailVerified,
       approvalStatus: approvalStatus,
       rejectionReason: rejectionReason,
@@ -141,6 +257,9 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
       assignedRespondentIds: assignedRespondentIds,
       linkedRespondentId: linkedRespondentId,
       isStudentAccountActive: isStudentAccountActive,
+      loginNim: loginNim,
+      initialPasswordChangeRecommended: initialPasswordChangeRecommended,
+      passwordChangedAt: passwordChangedAt,
     );
     await _ensureSupportedRole(profile);
     return profile;
@@ -298,25 +417,53 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
     }
   }
 
-  Future<({String? respondentId, bool isActive})> _fetchStudentAccountSafely(
-    String userId,
-  ) async {
+  Future<
+    ({
+      String? respondentId,
+      bool isActive,
+      String? loginNim,
+      bool initialPasswordChangeRecommended,
+      DateTime? passwordChangedAt,
+    })
+  >
+  _fetchStudentAccountSafely(String userId) async {
     try {
       final row = await _client
           .from('student_accounts')
-          .select('respondent_id, is_active')
+          .select(
+            'respondent_id, is_active, login_nim, initial_password_change_recommended, password_changed_at',
+          )
           .eq('user_id', userId)
           .maybeSingle();
       if (row == null) {
-        return (respondentId: null, isActive: false);
+        return (
+          respondentId: null,
+          isActive: false,
+          loginNim: null,
+          initialPasswordChangeRecommended: false,
+          passwordChangedAt: null,
+        );
       }
+      final changedAtRaw = row['password_changed_at'] as String?;
       return (
         respondentId: row['respondent_id'] as String?,
         isActive: (row['is_active'] as bool?) ?? false,
+        loginNim: row['login_nim'] as String?,
+        initialPasswordChangeRecommended:
+            (row['initial_password_change_recommended'] as bool?) ?? true,
+        passwordChangedAt: changedAtRaw != null
+            ? DateTime.tryParse(changedAtRaw)
+            : null,
       );
     } on PostgrestException {
-      // Fail-closed until FASE 4 backend linking table is deployed.
-      return (respondentId: null, isActive: false);
+      // Fail-closed until backend student_accounts columns are deployed.
+      return (
+        respondentId: null,
+        isActive: false,
+        loginNim: null,
+        initialPasswordChangeRecommended: false,
+        passwordChangedAt: null,
+      );
     }
   }
 }

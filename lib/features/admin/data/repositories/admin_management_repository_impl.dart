@@ -87,10 +87,25 @@ class AdminManagementRepositoryImpl implements AdminManagementRepository {
     if (request.respondentId.trim().isEmpty) {
       throw const ValidationException('Responden wajib dipilih.');
     }
-    if (request.email.trim().isEmpty || !request.email.contains('@')) {
-      throw const ValidationException('Format email mahasiswa tidak valid.');
-    }
     return _remoteDataSource.provisionStudentAccount(request);
+  });
+
+  @override
+  Future<StudentProvisioningResult> activateStudentAccountsBulk({
+    required AdvisorProfile actor,
+    required List<String> respondentIds,
+  }) => _guarded(actor, () {
+    final cleaned = respondentIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (cleaned.isEmpty) {
+      throw const ValidationException(
+        'Pilih minimal satu mahasiswa untuk diaktifkan.',
+      );
+    }
+    return _remoteDataSource.activateStudentAccountsBulk(cleaned);
   });
 
   @override

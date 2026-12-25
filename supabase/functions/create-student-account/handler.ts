@@ -1,45 +1,51 @@
-export interface StudentProvisionPayload {
+export type StudentActivationItemStatus =
+  | 'ACTIVATED'
+  | 'ALREADY_LINKED'
+  | 'NOT_FOUND'
+  | 'INVALID_NIM'
+  | 'DUPLICATE_NIM'
+  | 'FAILED';
+
+export interface StudentActivationPayload {
   respondent_id?: unknown;
-  email?: unknown;
+  respondent_ids?: unknown;
 }
 
-export interface ProvisioningRespondent {
+export interface ActivationRespondent {
   id: string;
   full_name: string;
   nim: string;
 }
 
-export interface ProvisioningEnv {
-  smtpEnabled: boolean;
-  allowReturnSetupLink: boolean;
-  redirectTo?: string;
+export interface BulkActivationItemResult {
+  respondent_id: string;
+  nim?: string;
+  full_name?: string;
+  status: StudentActivationItemStatus;
+  message: string;
+  user_id?: string;
 }
 
-export interface ProvisioningDeps {
+export interface ActivationDeps {
   getCallerUserId(authHeader: string): Promise<{ userId: string | null; error?: string }>;
   isAdminUser(userId: string): Promise<boolean>;
-  findRespondentById(respondentId: string): Promise<ProvisioningRespondent | null>;
+  findRespondentById(respondentId: string): Promise<ActivationRespondent | null>;
+  countRespondentsWithNim(nim: string): Promise<number>;
   isRespondentLinked(respondentId: string): Promise<boolean>;
+  isLoginNimLinked(nim: string): Promise<boolean>;
   createStudentAuthUser(input: {
-    email: string;
+    internalEmail: string;
+    passwordNim: string;
     fullName: string;
-  }): Promise<{ userId?: string; errorMessage?: string; isDuplicateEmail?: boolean }>;
+  }): Promise<{ userId?: string; errorMessage?: string; isDuplicate?: boolean }>;
   ensureStudentProfileAndLink(input: {
     userId: string;
     fullName: string;
     respondentId: string;
+    loginNim: string;
     linkedBy: string;
   }): Promise<{ ok: boolean; errorMessage?: string; isConflict?: boolean }>;
   deleteAuthUser(userId: string): Promise<void>;
-  sendInviteEmail(input: {
-    email: string;
-    fullName: string;
-    redirectTo?: string;
-  }): Promise<{ sent: boolean; errorMessage?: string }>;
-  generateInviteLink(input: {
-    email: string;
-    redirectTo?: string;
-  }): Promise<{ actionLink?: string; errorMessage?: string }>;
 }
 
 export interface HandlerHttpResponse {
@@ -49,13 +55,17 @@ export interface HandlerHttpResponse {
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const NIM_REGEX = /^[A-Za-z0-9._-]{4,32}$/;
+const MAX_BATCH_SIZE = 200;
 
-export async function handleCreateStudentAccount(
+export function buildInternalStudentAuthEmail(respondentId: string): string {
+  return `stu.${respondentId.toLowerCase()}@students.advisight.internal`;
+}
+
+export async function handleActivateStudentAccounts(
   authHeader: string | null,
   rawBody: unknown,
-  deps: ProvisioningDeps,
-  env: ProvisioningEnv,
+  deps: ActivationDeps,
 ): Promise<HandlerHttpResponse> {
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return {
@@ -76,7 +86,9 @@ export async function handleCreateStudentAccount(
   if (!isAdmin) {
     return {
       status: 403,
-      body: { error: 'Akses ditolak. Hanya Admin yang dapat membuat akun mahasiswa.' },
+      body: {
+        error: 'Akses ditolak. Hanya Admin yang dapat mengaktifkan akun mahasiswa.',
+      },
     };
   }
 
@@ -87,134 +99,213 @@ export async function handleCreateStudentAccount(
     };
   }
 
-  const payload = rawBody as StudentProvisionPayload;
-  const respondentId =
-    typeof payload.respondent_id === 'string' ? payload.respondent_id.trim() : '';
-  const email =
-    typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+  const payload = rawBody as StudentActivationPayload;
+  const rawList: string[] = [];
 
-  if (!UUID_REGEX.test(respondentId)) {
+  if (Array.isArray(payload.respondent_ids)) {
+    for (const item of payload.respondent_ids) {
+      if (typeof item === 'string' && item.trim().length > 0) {
+        rawList.push(item.trim());
+      }
+    }
+  } else if (typeof payload.respondent_id === 'string' && payload.respondent_id.trim().length > 0) {
+    rawList.push(payload.respondent_id.trim());
+  }
+
+  const uniqueIds = Array.from(new Set(rawList));
+  if (uniqueIds.length === 0) {
     return {
       status: 400,
-      body: { error: 'respondent_id harus berupa UUID responden AkademikQ yang valid.' },
+      body: { error: 'Pilih minimal satu respondent_id mahasiswa untuk diaktivasi.' },
     };
   }
 
-  if (!EMAIL_REGEX.test(email)) {
+  if (uniqueIds.length > MAX_BATCH_SIZE) {
     return {
       status: 400,
-      body: { error: 'Format email mahasiswa tidak valid.' },
+      body: { error: `Maksimal ${MAX_BATCH_SIZE} mahasiswa per batch aktivasi.` },
     };
   }
 
-  const respondent = await deps.findRespondentById(respondentId);
-  if (!respondent) {
-    return {
-      status: 404,
-      body: {
-        error:
-          'Data responden AkademikQ tidak ditemukan. Akun mahasiswa hanya boleh dibuat untuk responden yang sudah terdaftar.',
-      },
-    };
-  }
+  const results: BulkActivationItemResult[] = [];
 
-  const alreadyLinked = await deps.isRespondentLinked(respondent.id);
-  if (alreadyLinked) {
-    return {
-      status: 409,
-      body: {
-        error: 'Responden ini sudah terhubung 1:1 ke akun mahasiswa Advisight lain.',
-      },
-    };
-  }
-
-  // Buat Auth user dengan app_metadata.provisioned_role = 'student' (tanpa
-  // password tetap dari Admin) agar handle_new_user() membuat profil student.
-  const createdAuth = await deps.createStudentAuthUser({
-    email,
-    fullName: respondent.full_name,
-  });
-
-  if (!createdAuth.userId) {
-    return {
-      status: createdAuth.isDuplicateEmail ? 409 : 400,
-      body: {
-        error: createdAuth.isDuplicateEmail
-          ? 'Email ini sudah terdaftar pada akun lain.'
-          : (createdAuth.errorMessage ?? 'Gagal membuat akun autentikasi mahasiswa.'),
-      },
-    };
-  }
-
-  const newUserId = createdAuth.userId;
-
-  // Kaitkan 1:1 pada public.student_accounts; jika gagal, jalankan kompensasi
-  // menghapus Auth user agar tidak meninggalkan akun yatim.
-  const linkResult = await deps.ensureStudentProfileAndLink({
-    userId: newUserId,
-    fullName: respondent.full_name,
-    respondentId: respondent.id,
-    linkedBy: caller.userId,
-  });
-
-  if (!linkResult.ok) {
-    try {
-      await deps.deleteAuthUser(newUserId);
-    } catch {
-      // Penanganan error terisolasi agar tetap mengembalikan status kegagalan transaksi.
-    }
-
-    return {
-      status: linkResult.isConflict ? 409 : 500,
-      body: {
-        error:
-          linkResult.errorMessage ??
-          'Gagal mengaitkan akun mahasiswa dengan data responden. Pembuatan akun dibatalkan.',
-      },
-    };
-  }
-
-  let setupLink: string | null = null;
-  let message: string;
-
-  if (env.smtpEnabled) {
-    const inviteRes = await deps.sendInviteEmail({
-      email,
-      fullName: respondent.full_name,
-      redirectTo: env.redirectTo,
-    });
-    if (inviteRes.sent) {
-      message =
-        `Akun mahasiswa untuk ${respondent.full_name} (NIM ${respondent.nim}) berhasil dibuat, ` +
-        `terhubung 1:1, dan email undangan pengaturan kata sandi telah dikirim ke ${email}.`;
-    } else {
-      message =
-        `Akun mahasiswa untuk ${respondent.full_name} (NIM ${respondent.nim}) berhasil dibuat dan terhubung 1:1, ` +
-        `namun pengiriman email undangan melalui SMTP belum berhasil (${inviteRes.errorMessage ?? 'periksa konfigurasi SMTP Supabase'}).`;
-    }
-  } else {
-    if (env.allowReturnSetupLink) {
-      const linkGen = await deps.generateInviteLink({
-        email,
-        redirectTo: env.redirectTo,
+  for (const respondentId of uniqueIds) {
+    if (!UUID_REGEX.test(respondentId)) {
+      results.push({
+        respondent_id: respondentId,
+        status: 'FAILED',
+        message: 'Format UUID responden tidak valid.',
       });
-      setupLink = linkGen.actionLink ?? null;
+      continue;
     }
-    message = setupLink
-      ? `Akun mahasiswa untuk ${respondent.full_name} (NIM ${respondent.nim}) berhasil dibuat dan terhubung 1:1. ` +
-        'Konfigurasi SMTP belum aktif; tautan aktivasi sekali pakai disiapkan untuk penyerahan aman ke mahasiswa.'
-      : `Akun mahasiswa untuk ${respondent.full_name} (NIM ${respondent.nim}) berhasil dibuat dan terhubung 1:1. ` +
-        'Email undangan belum dikirim karena SMTP Supabase Auth belum dikonfigurasi.';
+
+    const respondent = await deps.findRespondentById(respondentId);
+    if (!respondent) {
+      results.push({
+        respondent_id: respondentId,
+        status: 'NOT_FOUND',
+        message: 'Data responden AkademikQ tidak ditemukan.',
+      });
+      continue;
+    }
+
+    // Pertahankan NIM sebagai string persis (tidak dikonversi ke angka).
+    const cleanNim = typeof respondent.nim === 'string' ? respondent.nim.trim() : '';
+    if (!NIM_REGEX.test(cleanNim)) {
+      results.push({
+        respondent_id: respondent.id,
+        nim: cleanNim,
+        full_name: respondent.full_name,
+        status: 'INVALID_NIM',
+        message: 'Format NIM responden tidak memenuhi syarat aktivasi akun.',
+      });
+      continue;
+    }
+
+    const alreadyLinked = await deps.isRespondentLinked(respondent.id);
+    if (alreadyLinked) {
+      results.push({
+        respondent_id: respondent.id,
+        nim: cleanNim,
+        full_name: respondent.full_name,
+        status: 'ALREADY_LINKED',
+        message: 'Akun mahasiswa sudah aktif dan terhubung dengan responden ini.',
+      });
+      continue;
+    }
+
+    const nimCount = await deps.countRespondentsWithNim(cleanNim);
+    if (nimCount > 1) {
+      results.push({
+        respondent_id: respondent.id,
+        nim: cleanNim,
+        full_name: respondent.full_name,
+        status: 'DUPLICATE_NIM',
+        message: 'Terdapat duplikasi NIM pada data responden; perbaiki data terlebih dahulu.',
+      });
+      continue;
+    }
+
+    const nimAlreadyUsed = await deps.isLoginNimLinked(cleanNim);
+    if (nimAlreadyUsed) {
+      results.push({
+        respondent_id: respondent.id,
+        nim: cleanNim,
+        full_name: respondent.full_name,
+        status: 'DUPLICATE_NIM',
+        message: 'NIM ini sudah terhubung dengan akun mahasiswa lain.',
+      });
+      continue;
+    }
+
+    const internalEmail = buildInternalStudentAuthEmail(respondent.id);
+
+    // Password awal = string NIM (hanya dikirim ke Auth API saat provisioning,
+    // tidak pernah disimpan plaintext ke DB atau log, dan tidak dikembalikan ke client).
+    const authRes = await deps.createStudentAuthUser({
+      internalEmail,
+      passwordNim: cleanNim,
+      fullName: respondent.full_name,
+    });
+
+    if (!authRes.userId) {
+      results.push({
+        respondent_id: respondent.id,
+        nim: cleanNim,
+        full_name: respondent.full_name,
+        status: authRes.isDuplicate ? 'ALREADY_LINKED' : 'FAILED',
+        message: authRes.isDuplicate
+          ? 'Akun autentikasi untuk responden ini sudah terdaftar.'
+          : (authRes.errorMessage ?? 'Gagal membuat akun autentikasi mahasiswa.'),
+      });
+      continue;
+    }
+
+    const newlyCreatedUserId = authRes.userId;
+    const linkRes = await deps.ensureStudentProfileAndLink({
+      userId: newlyCreatedUserId,
+      fullName: respondent.full_name,
+      respondentId: respondent.id,
+      loginNim: cleanNim,
+      linkedBy: caller.userId,
+    });
+
+    if (!linkRes.ok) {
+      try {
+        await deps.deleteAuthUser(newlyCreatedUserId);
+      } catch {
+        // Isolasi agar batch tetap berjalan bersih bagi responden lainnya.
+      }
+
+      results.push({
+        respondent_id: respondent.id,
+        nim: cleanNim,
+        full_name: respondent.full_name,
+        status: linkRes.isConflict ? 'ALREADY_LINKED' : 'FAILED',
+        message: linkRes.isConflict
+          ? 'Responden atau NIM sudah diaktivasi secara bersamaan; aktivasi duplikat dibatalkan.'
+          : (linkRes.errorMessage ?? 'Gagal menautkan akun mahasiswa ke responden.'),
+      });
+      continue;
+    }
+
+    results.push({
+      respondent_id: respondent.id,
+      nim: cleanNim,
+      full_name: respondent.full_name,
+      status: 'ACTIVATED',
+      user_id: newlyCreatedUserId,
+      message: 'Akun diaktifkan. Mahasiswa dapat masuk menggunakan NIM sebagai username dan password awal.',
+    });
+  }
+
+  const activatedCount = results.filter((r) => r.status === 'ACTIVATED').length;
+  const alreadyLinkedCount = results.filter((r) => r.status === 'ALREADY_LINKED').length;
+  const failedCount = results.length - activatedCount - alreadyLinkedCount;
+
+  // Pertahankan kompatibilitas respons single maupun bulk untuk Flutter:
+  // Jika single request gagal mutlak (NOT_FOUND/INVALID_NIM/DUPLICATE_NIM/FAILED) -> kembalikan 4xx/5xx agar single dialog jelas,
+  // namun untuk batch >1 selalu kembalikan 200 dengan ringkasan per mahasiswa.
+  const isSingleRequest =
+    !Array.isArray(payload.respondent_ids) && typeof payload.respondent_id === 'string';
+  if (isSingleRequest && results.length === 1) {
+    const first = results[0];
+    if (first.status === 'NOT_FOUND') {
+      return { status: 404, body: { error: first.message, results } };
+    }
+    if (first.status === 'ALREADY_LINKED' || first.status === 'DUPLICATE_NIM') {
+      return { status: 409, body: { error: first.message, results } };
+    }
+    if (first.status === 'INVALID_NIM' || first.status === 'FAILED') {
+      return { status: 400, body: { error: first.message, results } };
+    }
+    return {
+      status: 201,
+      body: {
+        user_id: first.user_id,
+        respondent_id: first.respondent_id,
+        login_nim: first.nim,
+        message: first.message,
+        total_requested: 1,
+        activated_count: 1,
+        already_linked_count: 0,
+        failed_count: 0,
+        results,
+      },
+    };
   }
 
   return {
-    status: 201,
+    status: 200,
     body: {
-      user_id: newUserId,
-      respondent_id: respondent.id,
-      email,
-      message,
-      ...(setupLink ? { setup_link: setupLink } : {}),
+      total_requested: results.length,
+      activated_count: activatedCount,
+      already_linked_count: alreadyLinkedCount,
+      failed_count: failedCount,
+      message:
+        `Aktivasi selesai: ${activatedCount} diaktifkan, ` +
+        `${alreadyLinkedCount} sudah terhubung, ${failedCount} gagal.`,
+      results,
     },
   };
 }

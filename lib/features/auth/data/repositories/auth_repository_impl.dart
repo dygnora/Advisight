@@ -37,6 +37,37 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<AdvisorProfile> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async {
+    try {
+      final model = await _remoteDataSource.signInStudentWithNim(
+        nim: nim,
+        password: password,
+      );
+      return model.toEntity();
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      return await _remoteDataSource.changeStudentPassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     try {
       await _remoteDataSource.signOut();

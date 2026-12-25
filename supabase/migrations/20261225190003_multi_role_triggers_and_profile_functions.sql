@@ -197,15 +197,17 @@ CREATE TRIGGER on_auth_user_created
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 -- 5. Cegah mutasi id atau role oleh pengguna non-Admin pada public.profiles
+--    PENTING: Wajib SECURITY INVOKER agar current_user mencerminkan role eksekutor
+--    aktual ('authenticated', 'anon', 'service_role', 'postgres'), bukan owner 'postgres'.
 CREATE OR REPLACE FUNCTION public.guard_profile_updates()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
   v_is_privileged_session boolean := (
-    current_user IN ('postgres', 'supabase_admin', 'supabase_auth_admin')
+    current_user IN ('postgres', 'supabase_admin', 'supabase_auth_admin', 'service_role')
     OR coalesce(current_setting('role', true), '') = 'service_role'
   );
 BEGIN

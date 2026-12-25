@@ -20,6 +20,8 @@ class _FakeAuthRepository implements AuthRepository {
   final bool shouldFailSignIn;
   final _controller = StreamController<bool>.broadcast();
   bool _signedIn = false;
+  String? lastNimSubmitted;
+  String? lastPasswordSubmitted;
 
   @override
   bool get isAuthenticated => _signedIn;
@@ -52,6 +54,37 @@ class _FakeAuthRepository implements AuthRepository {
       email: email,
     );
   }
+
+  @override
+  Future<AdvisorProfile> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async {
+    lastNimSubmitted = nim.trim();
+    lastPasswordSubmitted = password;
+    if (shouldFailSignIn) {
+      throw const AuthenticationFailure('NIM atau kata sandi tidak valid.');
+    }
+    _signedIn = true;
+    _controller.add(true);
+    return AdvisorProfile(
+      id: 'stu-user-1',
+      fullName: 'Mahasiswa Uji NIM',
+      role: AppUserRole.student,
+      linkedRespondentId: 'resp-1',
+      isStudentAccountActive: true,
+      loginNim: nim.trim(),
+      initialPasswordChangeRecommended: true,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+  }
+
+  @override
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => DateTime.utc(2026, 12, 25);
 
   @override
   Future<void> signOut() async {
@@ -104,7 +137,7 @@ void main() {
 
       expect(find.text('Masuk ke Advisight'), findsOneWidget);
       expect(find.text(AppConstants.appTagline), findsOneWidget);
-      expect(find.textContaining('NIM'), findsNothing);
+      expect(find.text('Email Akun'), findsOneWidget);
       expect(find.text('Daftar sebagai Dosen PA'), findsOneWidget);
 
       final submitButton = find.text('Masuk');
@@ -144,6 +177,52 @@ void main() {
       await tester.tap(regButton);
       await tester.pumpAndSettle();
       expect(find.byType(PaRegistrationScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'LoginScreen switches to Mahasiswa (NIM) mode and preserves leading zeros in NIM credentials',
+    (tester) async {
+      final fakeRepo = _FakeAuthRepository(shouldFailSignIn: false);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(fakeRepo),
+            appEnvironmentConfigProvider.overrideWithValue(
+              const AppEnvironmentConfig(
+                environment: AppEnvironment.development,
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mahasiswa (NIM)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('NIM Mahasiswa'), findsOneWidget);
+      expect(find.text('Daftar sebagai Dosen PA'), findsNothing);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'NIM Mahasiswa'),
+        '012416001',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kata Sandi'),
+        '012416001',
+      );
+      await tester.ensureVisible(find.text('Masuk'));
+      await tester.tap(find.text('Masuk'));
+      await tester.pumpAndSettle();
+
+      expect(fakeRepo.lastNimSubmitted, '012416001');
+      expect(fakeRepo.lastPasswordSubmitted, '012416001');
     },
   );
 }

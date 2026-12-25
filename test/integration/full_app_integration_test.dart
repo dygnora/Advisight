@@ -75,6 +75,18 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AdvisorProfile> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async => throw UnimplementedError();
+
+  @override
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => DateTime.utc(2026, 12, 25);
+
+  @override
   Future<void> signOut() async {
     _activeAdvisor = null;
     _controller.add(false);
@@ -594,7 +606,9 @@ void main() {
         final formFields = find.byType(TextFormField);
         await tester.enterText(formFields.at(0), 'legacy@univ.ac.id');
         await tester.enterText(formFields.at(1), 'secret123');
-        await tester.tap(find.byType(FilledButton).first);
+        final loginBtn = find.byType(FilledButton).first;
+        await tester.ensureVisible(loginBtn);
+        await tester.tap(loginBtn);
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pump(const Duration(milliseconds: 100));
 

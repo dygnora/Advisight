@@ -51,6 +51,18 @@ class _OnboardingFakeAuthRepository implements AuthRepository {
   }) async => activeProfile!;
 
   @override
+  Future<AdvisorProfile> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async => activeProfile!;
+
+  @override
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => DateTime.utc(2026, 12, 25);
+
+  @override
   Future<void> signOut() async {
     signOutCalled = true;
     activeProfile = null;

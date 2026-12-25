@@ -109,20 +109,53 @@ BEGIN
   DELETE FROM public.advisors WHERE user_id = v_legacy_id;
   UPDATE public.profiles SET role = 'interviewer'::public.user_role WHERE id = v_legacy_id;
 
-  -- Tautkan student_accounts 1:1
-  INSERT INTO public.student_accounts (user_id, respondent_id, is_active, linked_by)
+  -- Tautkan student_accounts 1:1 (termasuk uji NIM dengan angka nol di awal sebagai text)
+  INSERT INTO public.student_accounts (user_id, respondent_id, login_nim, is_active, initial_password_change_recommended, linked_by)
   VALUES
-    (v_stu_a_id, v_resp_a, true, v_admin_id),
-    (v_stu_b_id, v_resp_b, true, v_admin_id);
+    (v_stu_a_id, v_resp_a, '012416001', true, true, v_admin_id),
+    (v_stu_b_id, v_resp_b, '112416002', true, true, v_admin_id);
 
   -- Uji constraint 1:1 -> duplikat respondent_id harus gagal 23505
   BEGIN
-    INSERT INTO public.student_accounts (user_id, respondent_id, is_active, linked_by)
-    VALUES (v_stu_b_id, v_resp_a, true, v_admin_id);
+    INSERT INTO public.student_accounts (user_id, respondent_id, login_nim, is_active, linked_by)
+    VALUES (v_stu_b_id, v_resp_a, '999999999', true, v_admin_id);
     RAISE EXCEPTION 'FAIL: student_accounts mengizinkan 2 akun ke 1 responden!';
   EXCEPTION WHEN unique_violation OR OTHERS THEN
     NULL;
   END;
+
+  -- Uji constraint UNIQUE login_nim -> duplikat login_nim ditolak
+  BEGIN
+    INSERT INTO public.student_accounts (user_id, respondent_id, login_nim, is_active, linked_by)
+    VALUES (gen_random_uuid(), v_resp_b, '012416001', true, v_admin_id);
+    RAISE EXCEPTION 'FAIL: student_accounts mengizinkan 2 akun memakai login_nim sama!';
+  EXCEPTION WHEN unique_violation OR OTHERS THEN
+    NULL;
+  END;
+
+  -- Pastikan leading zero pada login_nim tetap tersimpan persis sebagai text
+  IF (SELECT login_nim FROM public.student_accounts WHERE user_id = v_stu_a_id) <> '012416001' THEN
+    RAISE EXCEPTION 'FAIL: Leading zero pada login_nim hilang!';
+  END IF;
+
+  -- Uji mahasiswa tidak bisa memanipulasi status initial_password_change_recommended via REST/RLS
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_stu_a_id::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    UPDATE public.student_accounts
+    SET initial_password_change_recommended = false, password_changed_at = now()
+    WHERE user_id = v_stu_a_id;
+    RAISE EXCEPTION 'FAIL: Mahasiswa bisa memanipulasi status initial_password_change_recommended langsung!';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM count(*) FROM public.auth_login_attempts;
+    RAISE EXCEPTION 'FAIL: Mahasiswa bisa membaca tabel auth_login_attempts!';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  RESET ROLE;
 
   -- Simulasi sesi Admin -> setujui PA A dan PA B, lalu tugaskan v_resp_a ke PA A & v_resp_b ke PA B
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin_id::text, 'role', 'authenticated')::text, true);
@@ -181,6 +214,9 @@ BEGIN
   SELECT count(*) INTO v_cnt FROM public.respondents;
   IF v_cnt <> 1 THEN RAISE EXCEPTION 'FAIL: Mahasiswa A melihat selain datanya sendiri (count=%).', v_cnt; END IF;
 
+  SELECT count(*) INTO v_cnt FROM public.v_respondent_research_data;
+  IF v_cnt <> 1 THEN RAISE EXCEPTION 'FAIL: View v_respondent_research_data bagi Mahasiswa A tidak ter-scope 1:1 (count=%).', v_cnt; END IF;
+
   SELECT count(*) INTO v_cnt FROM public.respondents WHERE id = v_resp_b;
   IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: Mahasiswa A melihat data Mahasiswa B!'; END IF;
 
@@ -197,20 +233,93 @@ BEGIN
   SELECT count(*) INTO v_cnt FROM public.respondents;
   IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: Akun legacy interviewer masih lolos membaca respondents!'; END IF;
 
-  -- Simulasi Transfer PA & Histori tetap terjaga (admin session)
+  -- Uji fc_consultation_records (PA A SELECT own consultation OK, INSERT blocked)
+  RESET ROLE;
+  INSERT INTO public.fc_consultation_records (respondent_id, advisor_id, notes)
+  VALUES (v_resp_a, v_pa_a_id, 'Catatan bimbingan uji PA A');
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_pa_a_id::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_cnt FROM public.fc_consultation_records WHERE respondent_id = v_resp_a;
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'FAIL: PA A gagal membaca fc_consultation_records bimbingannya sendiri.';
+  END IF;
+  BEGIN
+    INSERT INTO public.fc_consultation_records (respondent_id, advisor_id, notes)
+    VALUES (v_resp_a, v_pa_a_id, 'Percobaan insert PA A');
+    RAISE EXCEPTION 'FAIL: PA A diizinkan INSERT ke fc_consultation_records!';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  -- Simulasi Admin list RPCs, Transfer PA, Unassign keeping history, & Reject/Resubmit/Suspend PA
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin_id::text, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
-  PERFORM public.admin_transfer_student_advisor(v_resp_a, v_pa_b_id, 'Pindah ke PA B uji');
 
+  SELECT count(*) INTO v_cnt FROM public.admin_list_advisors();
+  IF v_cnt < 3 THEN RAISE EXCEPTION 'FAIL: admin_list_advisors count invalid (%).', v_cnt; END IF;
+
+  SELECT count(*) INTO v_cnt FROM public.admin_list_unlinked_respondents();
+  IF v_cnt < 1 THEN RAISE EXCEPTION 'FAIL: admin_list_unlinked_respondents harus >= 1.'; END IF;
+
+  SELECT count(*) INTO v_cnt FROM public.admin_list_student_accounts();
+  IF v_cnt < 2 THEN RAISE EXCEPTION 'FAIL: admin_list_student_accounts harus >= 2.'; END IF;
+
+  SELECT count(*) INTO v_cnt FROM public.admin_list_assignment_candidates();
+  IF v_cnt < 3 THEN RAISE EXCEPTION 'FAIL: admin_list_assignment_candidates count invalid.'; END IF;
+
+  PERFORM public.admin_transfer_student_advisor(v_resp_a, v_pa_b_id, 'Pindah ke PA B uji');
+  PERFORM public.admin_reject_advisor(v_pa_pending_id, 'Dokumen identitas belum sesuai');
+  PERFORM public.admin_set_advisor_status(v_pa_a_id, 'SUSPENDED', 'Uji nonaktif sementara');
+
+  -- Uji PA A yang baru di-SUSPEND langsung kehilangan akses responden
   RESET ROLE;
-  SELECT count(*) INTO v_cnt
-  FROM public.advisor_student_assignments
-  WHERE respondent_id = v_resp_a;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_pa_a_id::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_cnt FROM public.respondents;
+  IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL: PA SUSPENDED masih bisa melihat data responden!'; END IF;
+
+  -- Uji PA Pending yang REJECTED mengajukan ulang (resubmit)
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_pa_pending_id::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.advisor_resubmit_registration('Dosen PA Pending Revisi', 'NIDN 04123456');
+
+  -- Uji Admin mengakhiri penugasan & cek histori tetap tersimpan
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin_id::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.admin_unassign_student_advisor(v_resp_a, 'Akhir semester uji');
+  SELECT count(*) INTO v_cnt FROM public.admin_list_assignment_history(NULL, v_resp_a);
   IF v_cnt <> 2 THEN
-    RAISE EXCEPTION 'FAIL: Histori penugasan tidak tersimpan setelah pemindahan PA (count=%).', v_cnt;
+    RAISE EXCEPTION 'FAIL: Histori penugasan tidak tersimpan setelah transfer & unassign (count=%).', v_cnt;
   END IF;
 
+  -- Uji role ANON: dilarang membaca tabel/view, TETAP bisa memanggil 2 legacy RPC
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '{}', true);
+  SET LOCAL ROLE anon;
+  BEGIN
+    PERFORM count(*) FROM public.respondents;
+    RAISE EXCEPTION 'FAIL: role anon masih bisa mengakses public.respondents!';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM count(*) FROM public.v_respondent_research_data;
+    RAISE EXCEPTION 'FAIL: role anon masih bisa mengakses v_respondent_research_data!';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  IF (SELECT public.lookup_student_tsukamoto_by_nim('1124160148')) IS NULL THEN
+    RAISE EXCEPTION 'FAIL: anon gagal memanggil legacy RPC lookup_student_tsukamoto_by_nim!';
+  END IF;
+  IF (SELECT public.lookup_student_fc_by_nim('1124160148')) IS NULL THEN
+    RAISE EXCEPTION 'FAIL: anon gagal memanggil legacy RPC lookup_student_fc_by_nim!';
+  END IF;
+
+  RESET ROLE;
   RAISE NOTICE 'ALL STAGING SQL VERIFICATION CHECKS PASSED.';
 END
 $$;

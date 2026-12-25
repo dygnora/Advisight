@@ -53,6 +53,30 @@ class _MultiRoleSwitchAuthRepo implements AuthRepository {
   }
 
   @override
+  Future<AdvisorProfile> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async {
+    _active = accounts[nim.trim()];
+    _controller.add(true);
+    return _active!;
+  }
+
+  @override
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (_active != null) {
+      _active = _active!.copyWith(
+        initialPasswordChangeRecommended: false,
+        passwordChangedAt: DateTime.utc(2026, 12, 25),
+      );
+    }
+    return DateTime.utc(2026, 12, 25);
+  }
+
+  @override
   Future<void> signOut() async {
     _active = null;
     _controller.add(false);
@@ -178,6 +202,11 @@ class _StubAdminRemoteDataSource implements AdminRemoteDataSource {
   ) => throw UnimplementedError();
 
   @override
+  Future<StudentProvisioningResult> activateStudentAccountsBulk(
+    List<String> respondentIds,
+  ) => throw UnimplementedError();
+
+  @override
   Future<void> rejectAdvisor(
     String advisorUserId, {
     required String reason,
@@ -232,9 +261,10 @@ void main() {
     role: AppUserRole.student,
     linkedRespondentId: 'stu-a',
     isStudentAccountActive: true,
+    loginNim: '1124160001',
+    initialPasswordChangeRecommended: true,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
-    email: 'aulia@kampus.ac.id',
   );
 
   final unlinkedStudent = studentA.copyWith(isStudentAccountActive: false);
@@ -413,6 +443,65 @@ void main() {
       expect(find.byType(StudentPortalShellScreen), findsOneWidget);
       expect(find.text('Aulia Putri'), findsOneWidget);
       expect(find.text('Bima Rahmat'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'StudentPortalShellScreen displays first-login password reminder without lockout and updates state after password change',
+    (tester) async {
+      final authRepo = _MultiRoleSwitchAuthRepo({'1124160001': studentA});
+      authRepo.setActive(studentA);
+      addTearDown(authRepo.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(authRepo),
+            studentAcademicRemoteDataSourceProvider.overrideWithValue(
+              _TwoStudentRemoteDataSource(),
+            ),
+            appEnvironmentConfigProvider.overrideWithValue(
+              const AppEnvironmentConfig(environment: AppEnvironment.development),
+            ),
+          ],
+          child: const AdvisightApp(skipSplash: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Reminder shown but dashboard content remains accessible
+      expect(find.text('Segera Ganti Kata Sandi Awal Anda'), findsOneWidget);
+      expect(find.text('Aulia Putri'), findsOneWidget);
+
+      // Click Nanti Saja -> banner closes locally, DB status in Profil remains unverified
+      await tester.tap(find.text('Nanti Saja'));
+      await tester.pumpAndSettle();
+      expect(find.text('Segera Ganti Kata Sandi Awal Anda'), findsNothing);
+
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kata Sandi Awal (NIM) Belum Diubah'), findsOneWidget);
+
+      // Open change password dialog & reject same-as-NIM password
+      await tester.tap(find.text('Ganti Password Sekarang'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kata Sandi Saat Ini'),
+        '1124160001',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kata Sandi Baru'),
+        'BaruAman2026',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Konfirmasi Kata Sandi Baru'),
+        'BaruAman2026',
+      );
+      await tester.tap(find.text('Simpan Kata Sandi'));
+      await tester.pumpAndSettle();
+
+      // Profile status updated directly from backend source
+      expect(find.text('Kata Sandi Pribadi Sudah Aktif'), findsOneWidget);
     },
   );
 }

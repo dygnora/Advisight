@@ -18,6 +18,7 @@ class _FakeAdminRemoteDataSource implements AdminRemoteDataSource {
   String? lastRejectedId;
   String? lastRejectReason;
   StudentProvisioningRequest? lastProvisionRequest;
+  List<String>? lastBulkActivationIds;
   List<String>? lastAssignedIds;
   bool lastTransferFlag = false;
   String? lastUnassignedRespondentId;
@@ -56,9 +57,36 @@ class _FakeAdminRemoteDataSource implements AdminRemoteDataSource {
       concentrationId: 'conc-1',
       concentrationName: 'Software Engineering',
     ),
+    const UnlinkedRespondentCandidate(
+      respondentId: 'resp-12',
+      respondentCode: 'RSP-012',
+      fullName: 'Mahasiswa Kedua NIM Nol',
+      nim: '0124160002',
+      classType: ClassType.shift,
+      cohortYear: 2024,
+      studyProgramId: 'sp-1',
+      studyProgramName: 'Teknik Informatika',
+      concentrationId: 'conc-1',
+      concentrationName: 'Software Engineering',
+    ),
   ];
 
-  final List<LinkedStudentAccount> linked = [];
+  final List<LinkedStudentAccount> linked = [
+    LinkedStudentAccount(
+      userId: 'stu-existing-1',
+      loginNim: '1124160888',
+      isActive: true,
+      linkedAt: DateTime.utc(2026, 12, 10),
+      respondentId: 'resp-11',
+      fullName: 'Mahasiswa Sudah PA',
+      nim: '1124160888',
+      classType: ClassType.shift,
+      cohortYear: 2024,
+      studyProgramName: 'Teknik Informatika',
+      concentrationName: 'Software Engineering',
+      initialPasswordChangeRecommended: true,
+    ),
+  ];
 
   final List<AdminAssignmentCandidate> candidates = [
     const AdminAssignmentCandidate(
@@ -141,8 +169,43 @@ class _FakeAdminRemoteDataSource implements AdminRemoteDataSource {
     return StudentProvisioningResult(
       userId: 'stu-new-1',
       respondentId: request.respondentId,
-      email: request.email,
-      message: 'Undangan aktivasi akun telah dikirim ke ${request.email}.',
+      loginNim: '1124160999',
+      message: 'Akun diaktifkan menggunakan NIM.',
+      items: [
+        BulkStudentActivationItem(
+          respondentId: request.respondentId,
+          nim: '1124160999',
+          fullName: 'Mahasiswa Siap Akun',
+          status: 'ACTIVATED',
+          userId: 'stu-new-1',
+          message: 'Akun diaktifkan.',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<StudentProvisioningResult> activateStudentAccountsBulk(
+    List<String> respondentIds,
+  ) async {
+    callCount++;
+    lastBulkActivationIds = respondentIds;
+    return StudentProvisioningResult(
+      userId: 'stu-new-1',
+      respondentId: respondentIds.first,
+      loginNim: '1124160999',
+      message: 'Aktivasi massal selesai: ${respondentIds.length} diaktifkan.',
+      totalRequested: respondentIds.length,
+      activatedCount: respondentIds.length,
+      items: respondentIds
+          .map(
+            (id) => BulkStudentActivationItem(
+              respondentId: id,
+              status: 'ACTIVATED',
+              message: 'Akun diaktifkan.',
+            ),
+          )
+          .toList(growable: false),
     );
   }
 
@@ -257,7 +320,6 @@ void main() {
             actor: actor,
             request: const StudentProvisioningRequest(
               respondentId: 'resp-1',
-              email: 'mhs@kampus.ac.id',
             ),
           ),
           throwsA(isA<AuthorizationFailure>()),
@@ -283,11 +345,17 @@ void main() {
         actor: adminUser,
         request: const StudentProvisioningRequest(
           respondentId: 'resp-10',
-          email: '1124160999@global.ac.id',
         ),
       );
       expect(result.userId, 'stu-new-1');
       expect(remote.lastProvisionRequest?.respondentId, 'resp-10');
+
+      final bulkRes = await repo.activateStudentAccountsBulk(
+        actor: adminUser,
+        respondentIds: ['resp-10', 'resp-12', 'resp-10'],
+      );
+      expect(bulkRes.activatedCount, 2);
+      expect(remote.lastBulkActivationIds, ['resp-10', 'resp-12']);
     });
   });
 
@@ -340,23 +408,28 @@ void main() {
         await tester.pumpAndSettle();
         expect(remote.lastApprovedId, 'pa-pending-1');
 
-        // Tab 2: Student provisioning (no password field)
+        // Tab 2: Student NIM bulk & single activation (no email/password dialog)
         await tester.tap(find.text('Akun Mahasiswa'));
         await tester.pumpAndSettle();
         expect(find.text('Mahasiswa Siap Akun'), findsOneWidget);
-        await tester.tap(find.text('Buat Akun'));
+        expect(find.text('Mahasiswa Kedua NIM Nol'), findsOneWidget);
+
+        // Select all & bulk activate without email prompt
+        await tester.tap(find.textContaining('Pilih Semua'));
         await tester.pumpAndSettle();
-        expect(find.text('Email Mahasiswa'), findsOneWidget);
-        expect(find.textContaining('Kata Sandi Mahasiswa'), findsNothing);
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'Email Mahasiswa'),
-          '1124160999@global.ac.id',
-        );
-        await tester.tap(find.text('Kirim Undangan Akun'));
+        await tester.tap(find.text('Aktivasi Terpilih (2)'));
         await tester.pumpAndSettle();
-        expect(remote.lastProvisionRequest?.respondentId, 'resp-10');
+        expect(find.text('Email Mahasiswa'), findsNothing);
+        await tester.tap(find.text('Aktivasi (2)'));
+        await tester.pumpAndSettle();
+        expect(remote.lastBulkActivationIds, ['resp-10', 'resp-12']);
         await tester.tap(find.text('Tutup'));
         await tester.pumpAndSettle();
+
+        // Check Sudah Aktif shows password status badge
+        await tester.tap(find.text('Sudah Aktif'));
+        await tester.pumpAndSettle();
+        expect(find.text('Password Awal Belum Diubah'), findsOneWidget);
 
         // Tab 3: Explicit student assignment & history toggle
         await tester.tap(find.text('Penugasan PA'));

@@ -21,6 +21,9 @@ class AdvisorProfile {
     this.assignedRespondentIds,
     this.linkedRespondentId,
     this.isStudentAccountActive = false,
+    this.loginNim,
+    this.initialPasswordChangeRecommended = false,
+    this.passwordChangedAt,
   });
 
   final String id;
@@ -37,6 +40,9 @@ class AdvisorProfile {
   final Set<String>? assignedRespondentIds;
   final String? linkedRespondentId;
   final bool isStudentAccountActive;
+  final String? loginNim;
+  final bool initialPasswordChangeRecommended;
+  final DateTime? passwordChangedAt;
 
   String get displayRoleLabel => role.displayLabel;
 
@@ -83,6 +89,9 @@ class AdvisorProfile {
     Set<String>? assignedRespondentIds,
     String? linkedRespondentId,
     bool? isStudentAccountActive,
+    String? loginNim,
+    bool? initialPasswordChangeRecommended,
+    DateTime? passwordChangedAt,
   }) {
     return AdvisorProfile(
       id: id ?? this.id,
@@ -101,6 +110,11 @@ class AdvisorProfile {
       linkedRespondentId: linkedRespondentId ?? this.linkedRespondentId,
       isStudentAccountActive:
           isStudentAccountActive ?? this.isStudentAccountActive,
+      loginNim: loginNim ?? this.loginNim,
+      initialPasswordChangeRecommended:
+          initialPasswordChangeRecommended ??
+          this.initialPasswordChangeRecommended,
+      passwordChangedAt: passwordChangedAt ?? this.passwordChangedAt,
     );
   }
 }

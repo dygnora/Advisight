@@ -11,9 +11,9 @@ import '../../../../core/widgets/status_badge.dart';
 import '../providers/auth_providers.dart';
 import 'pa_registration_screen.dart';
 
-/// Exclusive authentication screen for Academic Advisors (Dosen PA).
-///
-/// Does not provide student login, registration, or NIM-based lookup.
+/// Authentication screen for Advisight supporting:
+/// - Admin & Dosen PA login via Email + Password (plus PA self-registration)
+/// - Mahasiswa login via NIM + Password (awal menggunakan NIM)
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -24,12 +24,15 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _nimController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isStudentMode = false;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _nimController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -37,12 +40,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    await ref
-        .read(loginControllerProvider.notifier)
-        .signIn(
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
+    final notifier = ref.read(loginControllerProvider.notifier);
+    if (_isStudentMode) {
+      await notifier.signInStudentWithNim(
+        nim: _nimController.text,
+        password: _passwordController.text,
+      );
+    } else {
+      await notifier.signIn(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+    }
   }
 
   @override
@@ -122,12 +131,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Masuk menggunakan akun Admin, Dosen Pembimbing Akademik (PA), atau akun Mahasiswa yang telah dibuatkan Admin.',
+                                  _isStudentMode
+                                      ? 'Masuk menggunakan NIM yang telah diaktivasi Admin. Saat login pertama kali, kata sandi awal adalah NIM Anda.'
+                                      : 'Masuk menggunakan akun Admin atau Dosen Pembimbing Akademik (PA).',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),
                                 ),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: 16),
+                                SegmentedButton<bool>(
+                                  segments: const [
+                                    ButtonSegment<bool>(
+                                      value: false,
+                                      icon: Icon(Icons.badge_outlined),
+                                      label: Text('Admin / PA'),
+                                    ),
+                                    ButtonSegment<bool>(
+                                      value: true,
+                                      icon: Icon(Icons.school_outlined),
+                                      label: Text('Mahasiswa (NIM)'),
+                                    ),
+                                  ],
+                                  selected: {_isStudentMode},
+                                  onSelectionChanged: loginState.isLoading
+                                      ? null
+                                      : (selection) {
+                                          ref
+                                              .read(
+                                                loginControllerProvider
+                                                    .notifier,
+                                              )
+                                              .clearError();
+                                          setState(() {
+                                            _isStudentMode = selection.first;
+                                          });
+                                        },
+                                ),
+                                const SizedBox(height: 18),
                                 if (loginState.errorMessage != null) ...[
                                   Semantics(
                                     liveRegion: true,
@@ -169,21 +209,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                   const SizedBox(height: 16),
                                 ],
-                                TextFormField(
-                                  controller: _emailController,
-                                  keyboardType: TextInputType.emailAddress,
-                                  textInputAction: TextInputAction.next,
-                                  autofillHints: const [AutofillHints.email],
-                                  onChanged: (_) => ref
-                                      .read(loginControllerProvider.notifier)
-                                      .clearError(),
-                                  validator: AppValidators.email,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Email Akun',
-                                    hintText: 'nama@kampus.ac.id',
-                                    prefixIcon: Icon(Icons.email_outlined),
+                                if (_isStudentMode)
+                                  TextFormField(
+                                    controller: _nimController,
+                                    keyboardType: TextInputType.text,
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const [
+                                      AutofillHints.username,
+                                    ],
+                                    onChanged: (_) => ref
+                                        .read(loginControllerProvider.notifier)
+                                        .clearError(),
+                                    validator: AppValidators.studentNim,
+                                    decoration: const InputDecoration(
+                                      labelText: 'NIM Mahasiswa',
+                                      hintText: 'Contoh: 1124160148',
+                                      prefixIcon: Icon(Icons.numbers_rounded),
+                                    ),
+                                  )
+                                else
+                                  TextFormField(
+                                    controller: _emailController,
+                                    keyboardType: TextInputType.emailAddress,
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const [AutofillHints.email],
+                                    onChanged: (_) => ref
+                                        .read(loginControllerProvider.notifier)
+                                        .clearError(),
+                                    validator: AppValidators.email,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Email Akun',
+                                      hintText: 'nama@kampus.ac.id',
+                                      prefixIcon: Icon(Icons.email_outlined),
+                                    ),
                                   ),
-                                ),
                                 const SizedBox(height: 14),
                                 TextFormField(
                                   controller: _passwordController,
@@ -194,9 +253,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       .read(loginControllerProvider.notifier)
                                       .clearError(),
                                   onFieldSubmitted: (_) => _submit(),
-                                  validator: AppValidators.password,
+                                  validator: _isStudentMode
+                                      ? AppValidators.studentLoginPassword
+                                      : AppValidators.password,
                                   decoration: InputDecoration(
                                     labelText: 'Kata Sandi',
+                                    hintText: _isStudentMode
+                                        ? 'Password awal sama dengan NIM Anda'
+                                        : null,
                                     prefixIcon: const Icon(Icons.lock_outline),
                                     suffixIcon: Semantics(
                                       label: _obscurePassword
@@ -244,25 +308,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                OutlinedButton.icon(
-                                  onPressed: loginState.isLoading
-                                      ? null
-                                      : () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute<void>(
-                                              builder: (_) =>
-                                                  const PaRegistrationScreen(),
-                                            ),
-                                          );
-                                        },
-                                  icon: const Icon(
-                                    Icons.person_add_alt_1_outlined,
+                                if (!_isStudentMode) ...[
+                                  OutlinedButton.icon(
+                                    onPressed: loginState.isLoading
+                                        ? null
+                                        : () {
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    const PaRegistrationScreen(),
+                                              ),
+                                            );
+                                          },
+                                    icon: const Icon(
+                                      Icons.person_add_alt_1_outlined,
+                                    ),
+                                    label: const Text('Daftar sebagai Dosen PA'),
                                   ),
-                                  label: const Text('Daftar sebagai Dosen PA'),
-                                ),
-                                const SizedBox(height: 8),
+                                  const SizedBox(height: 8),
+                                ],
                                 Text(
-                                  'Akun Mahasiswa dibuatkan oleh Admin menggunakan data responden AkademikQ yang terdaftar.',
+                                  _isStudentMode
+                                      ? 'Belum bisa masuk? Hubungi Admin Advisight untuk mengaktivasi akun NIM Anda.'
+                                      : 'Akun Mahasiswa diaktivasi Admin berdasarkan data responden AkademikQ.',
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,

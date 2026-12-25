@@ -23,6 +23,9 @@ abstract class AdminRemoteDataSource {
   Future<StudentProvisioningResult> provisionStudentAccount(
     StudentProvisioningRequest request,
   );
+  Future<StudentProvisioningResult> activateStudentAccountsBulk(
+    List<String> respondentIds,
+  );
   Future<List<AdminAssignmentCandidate>> fetchAssignmentCandidates();
   Future<List<AdvisorAssignmentHistoryItem>> fetchAssignmentHistory({
     String? advisorId,
@@ -162,21 +165,31 @@ class SupabaseAdminRemoteDataSource implements AdminRemoteDataSource {
   @override
   Future<StudentProvisioningResult> provisionStudentAccount(
     StudentProvisioningRequest request,
+  ) => _invokeStudentActivation(<String, dynamic>{
+    'respondent_id': request.respondentId,
+  });
+
+  @override
+  Future<StudentProvisioningResult> activateStudentAccountsBulk(
+    List<String> respondentIds,
+  ) => _invokeStudentActivation(<String, dynamic>{
+    'respondent_ids': respondentIds,
+  });
+
+  Future<StudentProvisioningResult> _invokeStudentActivation(
+    Map<String, dynamic> body,
   ) async {
     try {
       final response = await _client.functions.invoke(
         'create-student-account',
-        body: <String, dynamic>{
-          'respondent_id': request.respondentId,
-          'email': request.email.trim(),
-        },
+        body: body,
       );
 
       final data = response.data;
       if (response.status >= 400) {
         final msg = data is Map && data['error'] != null
             ? data['error'].toString()
-            : 'Gagal membuat akun mahasiswa (${response.status}).';
+            : 'Gagal mengaktifkan akun mahasiswa (${response.status}).';
         throw ServerException(msg, 'STUDENT_PROVISIONING_FAILED');
       }
 
@@ -186,24 +199,26 @@ class SupabaseAdminRemoteDataSource implements AdminRemoteDataSource {
         );
       }
 
-      return StudentProvisioningResult(
-        userId: '',
-        respondentId: request.respondentId,
-        email: request.email.trim(),
-        message: 'Permintaan pembuatan akun mahasiswa diproses.',
+      throw const ServerException(
+        'Respons server aktivasi akun mahasiswa tidak valid.',
+        'INVALID_RESPONSE',
       );
     } on FunctionException catch (e) {
       if (e.status == 404) {
         throw const ServerException(
-          'Edge Function create-student-account belum dideploy (menunggu FASE 4).',
+          'Edge Function create-student-account belum dideploy.',
           'BACKEND_PHASE4_REQUIRED',
         );
       }
-      throw ServerException(
-        e.details?.toString() ??
-            'Edge Function pembuatan akun mahasiswa gagal (${e.status}).',
-        'EDGE_FUNCTION_ERROR',
-      );
+      final details = e.details;
+      final msg = details is Map && details['error'] != null
+          ? details['error'].toString()
+          : (details?.toString() ??
+                'Edge Function aktivasi akun mahasiswa gagal (${e.status}).');
+      if (e.status == 403) {
+        throw AuthorizationException(msg, 'ADMIN_REQUIRED');
+      }
+      throw ServerException(msg, 'EDGE_FUNCTION_ERROR');
     }
   }
 

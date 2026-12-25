@@ -1,33 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleCreateStudentAccount } from '../functions/create-student-account/handler.ts';
+import {
+  buildInternalStudentAuthEmail,
+  handleActivateStudentAccounts,
+} from '../functions/create-student-account/handler.ts';
 
-const VALID_RESPONDENT_ID = '52826568-fbf9-454c-9735-cb780e81dccb';
-const VALID_ADMIN_ID = 'ec058553-cac5-4c0d-947a-dd08dba1cf2e';
-const CREATED_STUDENT_ID = '11111111-2222-4333-8444-555555555555';
+const RESP_1 = '52826568-fbf9-454c-9735-cb780e81dccb';
+const RESP_2 = '62826568-fbf9-454c-9735-cb780e81dccc';
+const RESP_3 = '72826568-fbf9-454c-9735-cb780e81dccd';
+const ADMIN_ID = 'ec058553-cac5-4c0d-947a-dd08dba1cf2e';
 
 function makeDeps(overrides = {}) {
   const deletedUsers = [];
+  const createdCreds = [];
+  let seq = 1;
+
+  const respondents = {
+    [RESP_1]: { id: RESP_1, full_name: 'Aditiya Surya Putra', nim: '0124160148' },
+    [RESP_2]: { id: RESP_2, full_name: 'Shinta Ika', nim: '1124160149' },
+    [RESP_3]: { id: RESP_3, full_name: 'Budi Santoso', nim: '1124160150' },
+  };
+
   const deps = {
     async getCallerUserId() {
-      return { userId: VALID_ADMIN_ID };
+      return { userId: ADMIN_ID };
     },
     async isAdminUser() {
       return true;
     },
-    async findRespondentById(respondentId) {
-      if (respondentId !== VALID_RESPONDENT_ID) return null;
-      return {
-        id: VALID_RESPONDENT_ID,
-        full_name: 'Aditiya Surya Putra',
-        nim: '1124160148',
-      };
+    async findRespondentById(id) {
+      return respondents[id] ?? null;
+    },
+    async countRespondentsWithNim() {
+      return 1;
     },
     async isRespondentLinked() {
       return false;
     },
-    async createStudentAuthUser() {
-      return { userId: CREATED_STUDENT_ID };
+    async isLoginNimLinked() {
+      return false;
+    },
+    async createStudentAuthUser({ internalEmail, passwordNim, fullName }) {
+      createdCreds.push({ internalEmail, passwordNim, fullName });
+      return { userId: `stu-uid-${seq++}` };
     },
     async ensureStudentProfileAndLink() {
       return { ok: true };
@@ -35,185 +50,118 @@ function makeDeps(overrides = {}) {
     async deleteAuthUser(userId) {
       deletedUsers.push(userId);
     },
-    async sendInviteEmail() {
-      return { sent: true };
-    },
-    async generateInviteLink() {
-      return { actionLink: 'https://example.supabase.co/auth/v1/verify?token=one-time' };
-    },
     ...overrides,
   };
-  return { deps, deletedUsers };
+
+  return { deps, deletedUsers, createdCreds };
 }
 
-test('1. Rejects missing Bearer Authorization header with 401', async () => {
-  const { deps } = makeDeps();
-  const res = await handleCreateStudentAccount(
-    null,
-    { respondent_id: VALID_RESPONDENT_ID, email: 'adit@global.ac.id' },
-    deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
-  );
-  assert.equal(res.status, 401);
-});
-
-test('2. Rejects non-Admin caller (PA / Student / Interviewer) with 403', async () => {
-  const { deps } = makeDeps({ isAdminUser: async () => false });
-  const res = await handleCreateStudentAccount(
-    'Bearer non-admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'adit@global.ac.id' },
-    deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
-  );
-  assert.equal(res.status, 403);
-});
-
-test('3. Rejects invalid UUID or invalid email with 400', async () => {
-  const { deps } = makeDeps();
-  const badUuid = await handleCreateStudentAccount(
+test('1. Single respondent activation uses exact NIM (with leading zero) as password and returns 201', async () => {
+  const { deps, createdCreds } = makeDeps();
+  const res = await handleActivateStudentAccounts(
     'Bearer admin-jwt',
-    { respondent_id: 'not-a-uuid', email: 'adit@global.ac.id' },
+    { respondent_id: RESP_1 },
     deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
   );
-  assert.equal(badUuid.status, 400);
-
-  const badEmail = await handleCreateStudentAccount(
-    'Bearer admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'invalid-email' },
-    deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
-  );
-  assert.equal(badEmail.status, 400);
+  assert.equal(res.status, 201);
+  assert.equal(res.body.login_nim, '0124160148');
+  assert.equal(res.body.activated_count, 1);
+  assert.equal(createdCreds[0].passwordNim, '0124160148');
+  assert.equal(createdCreds[0].internalEmail, buildInternalStudentAuthEmail(RESP_1));
+  assert.equal('password' in res.body, false);
 });
 
-test('4. Rejects missing AkademikQ respondent (404) without creating auth user', async () => {
-  let authCreated = false;
-  const { deps } = makeDeps({
-    createStudentAuthUser: async () => {
-      authCreated = true;
-      return { userId: CREATED_STUDENT_ID };
-    },
+test('2. Bulk activation activates valid students while isolating missing/linked/duplicate NIM items', async () => {
+  const missingId = '99999999-9999-4999-8999-999999999999';
+  const { deps, createdCreds } = makeDeps({
+    isRespondentLinked: async (id) => id === RESP_2,
+    countRespondentsWithNim: async (nim) => (nim === '1124160150' ? 2 : 1),
   });
-  const res = await handleCreateStudentAccount(
+
+  const res = await handleActivateStudentAccounts(
     'Bearer admin-jwt',
-    {
-      respondent_id: '99999999-9999-4999-8999-999999999999',
-      email: 'unknown@global.ac.id',
-    },
+    { respondent_ids: [RESP_1, RESP_2, RESP_3, missingId, RESP_1] },
     deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
   );
-  assert.equal(res.status, 404);
-  assert.equal(authCreated, false);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.total_requested, 4);
+  assert.equal(res.body.activated_count, 1);
+  assert.equal(res.body.already_linked_count, 1);
+  assert.equal(res.body.failed_count, 2);
+  assert.equal(createdCreds.length, 1);
+
+  const statuses = Object.fromEntries(
+    res.body.results.map((r) => [r.respondent_id, r.status]),
+  );
+  assert.equal(statuses[RESP_1], 'ACTIVATED');
+  assert.equal(statuses[RESP_2], 'ALREADY_LINKED');
+  assert.equal(statuses[RESP_3], 'DUPLICATE_NIM');
+  assert.equal(statuses[missingId], 'NOT_FOUND');
 });
 
-test('5. Rejects already-linked respondent (409) to enforce 1:1 relation', async () => {
-  let authCreated = false;
-  const { deps } = makeDeps({
-    isRespondentLinked: async () => true,
-    createStudentAuthUser: async () => {
-      authCreated = true;
-      return { userId: CREATED_STUDENT_ID };
-    },
-  });
-  const res = await handleCreateStudentAccount(
-    'Bearer admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'adit@global.ac.id' },
-    deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
-  );
-  assert.equal(res.status, 409);
-  assert.equal(authCreated, false);
-});
-
-test('6. Rejects duplicate Auth email (409) cleanly without DB linking', async () => {
-  let linkCalled = false;
-  const { deps } = makeDeps({
-    createStudentAuthUser: async () => ({ isDuplicateEmail: true }),
-    ensureStudentProfileAndLink: async () => {
-      linkCalled = true;
+test('3. Concurrent linking failure runs compensating deleteUser without stopping remaining batch items', async () => {
+  const { deps, deletedUsers } = makeDeps({
+    ensureStudentProfileAndLink: async ({ respondentId }) => {
+      if (respondentId === RESP_1) {
+        return { ok: false, isConflict: true, errorMessage: '23505 unique_violation' };
+      }
       return { ok: true };
     },
   });
-  const res = await handleCreateStudentAccount(
+
+  const res = await handleActivateStudentAccounts(
     'Bearer admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'existing@global.ac.id' },
+    { respondent_ids: [RESP_1, RESP_2] },
     deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
   );
-  assert.equal(res.status, 409);
-  assert.equal(linkCalled, false);
+  assert.equal(res.status, 200);
+  assert.deepEqual(deletedUsers, ['stu-uid-1']);
+  assert.equal(res.body.activated_count, 1);
+  assert.equal(res.body.already_linked_count, 1);
 });
 
-test('7. Runs compensating deleteUser rollback when student_accounts linking fails', async () => {
-  const { deps, deletedUsers } = makeDeps({
-    ensureStudentProfileAndLink: async () => ({
-      ok: false,
-      isConflict: true,
-      errorMessage: 'duplicate key value violates unique constraint uq_student_accounts_respondent_id',
-    }),
+test('4. Rejects invalid JWT (401) and non-Admin caller (403)', async () => {
+  const { deps: unauthDeps } = makeDeps({
+    getCallerUserId: async () => ({ userId: null }),
   });
-  const res = await handleCreateStudentAccount(
-    'Bearer admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'adit@global.ac.id' },
-    deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
+  const r401 = await handleActivateStudentAccounts(
+    'Bearer bad',
+    { respondent_ids: [RESP_1] },
+    unauthDeps,
   );
-  assert.equal(res.status, 409);
-  assert.deepEqual(deletedUsers, [CREATED_STUDENT_ID]);
+  assert.equal(r401.status, 401);
+
+  const { deps: nonAdminDeps } = makeDeps({ isAdminUser: async () => false });
+  const r403 = await handleActivateStudentAccounts(
+    'Bearer pa-jwt',
+    { respondent_ids: [RESP_1] },
+    nonAdminDeps,
+  );
+  assert.equal(r403.status, 403);
 });
 
-test('8. Provisions valid student with SMTP enabled (201) without exposing password or setup_link', async () => {
-  let inviteSent = false;
+test('5. Invalid NIM format or Auth API failure fails safely for that student only', async () => {
   const { deps, deletedUsers } = makeDeps({
-    sendInviteEmail: async () => {
-      inviteSent = true;
-      return { sent: true };
+    findRespondentById: async (id) => {
+      if (id === RESP_1) {
+        return { id: RESP_1, full_name: 'Bad NIM', nim: '12' };
+      }
+      if (id === RESP_2) {
+        return { id: RESP_2, full_name: 'Shinta Ika', nim: '1124160149' };
+      }
+      return null;
     },
+    createStudentAuthUser: async () => ({ errorMessage: 'Auth rate limited' }),
   });
-  const res = await handleCreateStudentAccount(
+
+  const res = await handleActivateStudentAccounts(
     'Bearer admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'Adit@Global.AC.ID' },
+    { respondent_ids: [RESP_1, RESP_2] },
     deps,
-    { smtpEnabled: true, allowReturnSetupLink: false },
   );
-  assert.equal(res.status, 201);
-  assert.equal(inviteSent, true);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.failed_count, 2);
+  assert.equal(res.body.results[0].status, 'INVALID_NIM');
+  assert.equal(res.body.results[1].status, 'FAILED');
   assert.equal(deletedUsers.length, 0);
-  assert.equal(res.body.user_id, CREATED_STUDENT_ID);
-  assert.equal(res.body.respondent_id, VALID_RESPONDENT_ID);
-  assert.equal(res.body.email, 'adit@global.ac.id');
-  assert.equal('password' in res.body, false);
-  assert.equal('setup_link' in res.body, false);
-});
-
-test('9. Honest message when SMTP disabled (never claims invite email was sent)', async () => {
-  let inviteSent = false;
-  const { deps } = makeDeps({
-    sendInviteEmail: async () => {
-      inviteSent = true;
-      return { sent: true };
-    },
-  });
-
-  const withoutLink = await handleCreateStudentAccount(
-    'Bearer admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'adit@global.ac.id' },
-    deps,
-    { smtpEnabled: false, allowReturnSetupLink: false },
-  );
-  assert.equal(withoutLink.status, 201);
-  assert.equal(inviteSent, false);
-  assert.match(String(withoutLink.body.message), /SMTP.*belum dikonfigurasi/i);
-  assert.equal('setup_link' in withoutLink.body, false);
-
-  const withOptInLink = await handleCreateStudentAccount(
-    'Bearer admin-jwt',
-    { respondent_id: VALID_RESPONDENT_ID, email: 'adit@global.ac.id' },
-    deps,
-    { smtpEnabled: false, allowReturnSetupLink: true },
-  );
-  assert.equal(withOptInLink.status, 201);
-  assert.ok(typeof withOptInLink.body.setup_link === 'string');
 });

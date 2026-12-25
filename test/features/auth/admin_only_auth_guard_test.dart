@@ -33,6 +33,18 @@ class _StubAuthRepository implements AuthRepository {
   }) async => profileToReturn!;
 
   @override
+  Future<AdvisorProfile> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async => profileToReturn!;
+
+  @override
+  Future<DateTime> changeStudentPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => DateTime.utc(2026, 12, 25);
+
+  @override
   Future<void> signOut() async {
     signOutCallCount++;
   }

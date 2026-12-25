@@ -89,6 +89,29 @@ class LoginController extends Notifier<LoginState> {
     }
   }
 
+  Future<bool> signInStudentWithNim({
+    required String nim,
+    required String password,
+  }) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .signInStudentWithNim(nim: nim, password: password);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } on Failure catch (failure) {
+      state = state.copyWith(isLoading: false, errorMessage: failure.message);
+      return false;
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: ErrorMapper.map(e).message,
+      );
+      return false;
+    }
+  }
+
   void clearError() {
     if (state.errorMessage != null) {
       state = state.copyWith(errorMessage: null);
@@ -275,4 +298,67 @@ class AdvisorStatusController extends Notifier<AdvisorStatusState> {
 final advisorStatusControllerProvider =
     NotifierProvider<AdvisorStatusController, AdvisorStatusState>(
       AdvisorStatusController.new,
+    );
+
+class StudentPasswordState {
+  const StudentPasswordState({
+    this.isSubmitting = false,
+    this.errorMessage,
+    this.successMessage,
+  });
+
+  final bool isSubmitting;
+  final String? errorMessage;
+  final String? successMessage;
+}
+
+class StudentPasswordController extends Notifier<StudentPasswordState> {
+  @override
+  StudentPasswordState build() => const StudentPasswordState();
+
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (state.isSubmitting) return false;
+    state = const StudentPasswordState(isSubmitting: true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .changeStudentPassword(
+            currentPassword: currentPassword,
+            newPassword: newPassword,
+          );
+      // Segarkan profil dari backend agar status initialPasswordChangeRecommended
+      // benar-benar berasal dari database, bukan state client semata.
+      ref.invalidate(currentAdvisorProvider);
+      await ref.read(currentAdvisorProvider.future);
+      state = const StudentPasswordState(
+        isSubmitting: false,
+        successMessage:
+            'Kata sandi berhasil diperbarui. Pengingat password awal telah dinonaktifkan.',
+      );
+      return true;
+    } on Failure catch (f) {
+      state = StudentPasswordState(isSubmitting: false, errorMessage: f.message);
+      return false;
+    } catch (e) {
+      state = StudentPasswordState(
+        isSubmitting: false,
+        errorMessage: ErrorMapper.map(e).message,
+      );
+      return false;
+    }
+  }
+
+  void clearMessages() {
+    if (state.errorMessage != null || state.successMessage != null) {
+      state = const StudentPasswordState();
+    }
+  }
+}
+
+final studentPasswordControllerProvider =
+    NotifierProvider<StudentPasswordController, StudentPasswordState>(
+      StudentPasswordController.new,
     );

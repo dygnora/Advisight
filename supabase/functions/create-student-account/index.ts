@@ -1,8 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import {
-  handleCreateStudentAccount,
-  type ProvisioningDeps,
-  type ProvisioningEnv,
+  handleActivateStudentAccounts,
+  type ActivationDeps,
 } from './handler.ts';
 
 const CORS_HEADERS = {
@@ -50,8 +49,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const authHeader = req.headers.get('Authorization');
 
-  // Client anon hanya dipakai untuk memverifikasi JWT pemanggil (session Admin
-  // di client Flutter tidak pernah berubah).
   const callerAuthClient = createClient(supabaseUrl, anonKey, {
     global: {
       headers: authHeader ? { Authorization: authHeader } : {},
@@ -63,7 +60,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     },
   });
 
-  // Client service_role hanya hidup di sisi server Edge Function.
   const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
@@ -72,7 +68,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     },
   });
 
-  const deps: ProvisioningDeps = {
+  const deps: ActivationDeps = {
     async getCallerUserId(header: string) {
       const token = header.replace(/^Bearer\s+/i, '').trim();
       const { data, error } = await callerAuthClient.auth.getUser(token);
@@ -102,8 +98,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return {
         id: data.id as string,
         full_name: data.full_name as string,
-        nim: data.nim as string,
+        nim: String(data.nim ?? ''),
       };
+    },
+
+    async countRespondentsWithNim(nim: string) {
+      const { count, error } = await serviceClient
+        .from('respondents')
+        .select('id', { count: 'exact', head: true })
+        .eq('nim', nim);
+      if (error) throw new Error(error.message);
+      return count ?? 0;
     },
 
     async isRespondentLinked(respondentId: string) {
@@ -112,36 +117,51 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .select('user_id')
         .eq('respondent_id', respondentId)
         .maybeSingle();
-      if (error) {
-        throw new Error(error.message);
-      }
+      if (error) throw new Error(error.message);
       return data !== null;
     },
 
-    async createStudentAuthUser({ email, fullName }) {
+    async isLoginNimLinked(nim: string) {
+      const { data, error } = await serviceClient
+        .from('student_accounts')
+        .select('user_id')
+        .eq('login_nim', nim)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data !== null;
+    },
+
+    async createStudentAuthUser({ internalEmail, passwordNim, fullName }) {
       const { data, error } = await serviceClient.auth.admin.createUser({
-        email,
-        email_confirm: false,
+        email: internalEmail,
+        password: passwordNim,
+        email_confirm: true,
         app_metadata: { provisioned_role: 'student' },
         user_metadata: { full_name: fullName },
       });
 
       if (error || !data.user) {
         const lower = (error?.message ?? '').toLowerCase();
-        const isDuplicateEmail =
+        const isDuplicate =
           lower.includes('already') ||
           lower.includes('exists') ||
           lower.includes('registered');
         return {
           errorMessage: error?.message ?? 'Gagal membuat user Auth.',
-          isDuplicateEmail,
+          isDuplicate,
         };
       }
 
       return { userId: data.user.id };
     },
 
-    async ensureStudentProfileAndLink({ userId, fullName, respondentId, linkedBy }) {
+    async ensureStudentProfileAndLink({
+      userId,
+      fullName,
+      respondentId,
+      loginNim,
+      linkedBy,
+    }) {
       const { error: profileErr } = await serviceClient
         .from('profiles')
         .upsert(
@@ -162,7 +182,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .insert({
           user_id: userId,
           respondent_id: respondentId,
+          login_nim: loginNim,
           is_active: true,
+          initial_password_change_recommended: true,
           linked_by: linkedBy,
         });
 
@@ -180,44 +202,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     async deleteAuthUser(userId: string) {
       await serviceClient.auth.admin.deleteUser(userId);
     },
-
-    async sendInviteEmail({ email, fullName, redirectTo }) {
-      const { error } = await serviceClient.auth.admin.inviteUserByEmail(email, {
-        data: { full_name: fullName },
-        ...(redirectTo ? { redirectTo } : {}),
-      });
-      if (error) {
-        return { sent: false, errorMessage: error.message };
-      }
-      return { sent: true };
-    },
-
-    async generateInviteLink({ email, redirectTo }) {
-      const { data, error } = await serviceClient.auth.admin.generateLink({
-        type: 'invite',
-        email,
-        ...(redirectTo ? { options: { redirectTo } } : {}),
-      });
-      if (error) {
-        return { errorMessage: error.message };
-      }
-      return { actionLink: data.properties?.action_link };
-    },
-  };
-
-  const env: ProvisioningEnv = {
-    smtpEnabled: Deno.env.get('ADVISIGHT_AUTH_SMTP_ENABLED') === 'true',
-    allowReturnSetupLink:
-      Deno.env.get('ADVISIGHT_ALLOW_RETURN_SETUP_LINK') === 'true',
-    redirectTo: Deno.env.get('ADVISIGHT_AUTH_REDIRECT_URL') ?? undefined,
   };
 
   try {
-    const result = await handleCreateStudentAccount(authHeader, rawBody, deps, env);
+    const result = await handleActivateStudentAccounts(authHeader, rawBody, deps);
     return jsonResponse(result.status, result.body);
   } catch {
     return jsonResponse(500, {
-      error: 'Terjadi kesalahan internal saat provisioning akun mahasiswa.',
+      error: 'Terjadi kesalahan internal saat aktivasi akun mahasiswa.',
     });
   }
 });

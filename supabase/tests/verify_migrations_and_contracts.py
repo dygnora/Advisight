@@ -14,6 +14,7 @@ EXPECTED_FILES = [
     "20261225190004_multi_role_rls_policies.sql",
     "20261225190005_multi_role_admin_and_advisor_rpcs.sql",
     "20261225190006_multi_role_permissions_and_privileges.sql",
+    "20261225200007_student_nim_auth_and_password_status.sql",
 ]
 
 REQUIRED_HEADER_SECTIONS = [
@@ -77,8 +78,10 @@ MODEL_RETURN_COLUMNS = {
     ],
     "admin_list_student_accounts": [
         "user_id",
-        "email",
+        "login_nim",
         "is_active",
+        "initial_password_change_recommended",
+        "password_changed_at",
         "linked_at",
         "respondent_id",
         "full_name",
@@ -176,37 +179,41 @@ def main() -> int:
         ):
             errors.append(f"M0004: missing separate {op} policy on fc_consultation_records")
 
-    # Verify M0005 implements every RPC + params + model return columns + security_definer
+    # Verify M0005 + M0007 implement every RPC + params + model return columns + security_definer
     m5 = all_non_comment_sql[EXPECTED_FILES[4]]
+    m7 = all_non_comment_sql[EXPECTED_FILES[6]]
+    combined_rpcs_sql = m5 + "\n" + m7
     for rpc_name, params in REQUIRED_RPCS.items():
         match = re.search(
-            rf"CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.{rpc_name}\s*\((.*?)\).*?\$\$(.*?)\$\$",
-            m5,
+            rf"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.{rpc_name}\s*\((.*?)\).*?\$\$(.*?)\$\$",
+            combined_rpcs_sql,
             re.IGNORECASE | re.DOTALL,
         )
         if not match:
-            errors.append(f"M0005: missing RPC public.{rpc_name}")
+            errors.append(f"M0005/M0007: missing RPC public.{rpc_name}")
             continue
         sig, body = match.group(1), match.group(2)
         for p in params:
             if p not in sig:
-                errors.append(f"M0005: RPC {rpc_name} missing param {p}")
+                errors.append(f"M0005/M0007: RPC {rpc_name} missing param {p}")
         if rpc_name.startswith("admin_") and "public.is_admin()" not in body:
-            errors.append(f"M0005: RPC {rpc_name} missing public.is_admin() guard")
+            errors.append(f"M0005/M0007: RPC {rpc_name} missing public.is_admin() guard")
 
     for rpc_name, cols in MODEL_RETURN_COLUMNS.items():
-        match = re.search(
-            rf"CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.{rpc_name}\s*\(.*?RETURNS\s+TABLE\s*\((.*?)\)",
-            m5,
-            re.IGNORECASE | re.DOTALL,
+        matches = list(
+            re.finditer(
+                rf"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.{rpc_name}\s*\(.*?RETURNS\s+TABLE\s*\((.*?)\)",
+                combined_rpcs_sql,
+                re.IGNORECASE | re.DOTALL,
+            )
         )
-        if not match:
-            errors.append(f"M0005: RPC {rpc_name} missing RETURNS TABLE")
+        if not matches:
+            errors.append(f"M0005/M0007: RPC {rpc_name} missing RETURNS TABLE")
             continue
-        table_def = match.group(1)
+        table_def = matches[-1].group(1)
         for col in cols:
             if not re.search(rf"\b{col}\b", table_def):
-                errors.append(f"M0005: RPC {rpc_name} missing return column {col}")
+                errors.append(f"M0005/M0007: RPC {rpc_name} missing return column {col}")
 
     if errors:
         for err in errors:

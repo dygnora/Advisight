@@ -19,6 +19,9 @@ class AdvisorProfileModel {
     this.assignedRespondentIds,
     this.linkedRespondentId,
     this.isStudentAccountActive = false,
+    this.loginNim,
+    this.initialPasswordChangeRecommended = false,
+    this.passwordChangedAt,
   });
 
   final String id;
@@ -35,6 +38,9 @@ class AdvisorProfileModel {
   final Set<String>? assignedRespondentIds;
   final String? linkedRespondentId;
   final bool isStudentAccountActive;
+  final String? loginNim;
+  final bool initialPasswordChangeRecommended;
+  final DateTime? passwordChangedAt;
 
   factory AdvisorProfileModel.fromJson(
     Map<String, dynamic> json, {
@@ -46,6 +52,9 @@ class AdvisorProfileModel {
     Set<String>? assignedRespondentIds,
     String? linkedRespondentId,
     bool isStudentAccountActive = false,
+    String? loginNim,
+    bool initialPasswordChangeRecommended = false,
+    DateTime? passwordChangedAt,
   }) {
     final rawRole = json['role'] as String?;
     return AdvisorProfileModel(
@@ -63,6 +72,9 @@ class AdvisorProfileModel {
       assignedRespondentIds: assignedRespondentIds,
       linkedRespondentId: linkedRespondentId,
       isStudentAccountActive: isStudentAccountActive,
+      loginNim: loginNim,
+      initialPasswordChangeRecommended: initialPasswordChangeRecommended,
+      passwordChangedAt: passwordChangedAt,
     );
   }
 
@@ -82,6 +94,9 @@ class AdvisorProfileModel {
       assignedRespondentIds: assignedRespondentIds,
       linkedRespondentId: linkedRespondentId,
       isStudentAccountActive: isStudentAccountActive,
+      loginNim: loginNim,
+      initialPasswordChangeRecommended: initialPasswordChangeRecommended,
+      passwordChangedAt: passwordChangedAt,
     );
   }
 }

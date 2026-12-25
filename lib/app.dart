@@ -104,6 +104,7 @@ class AuthGate extends ConsumerWidget {
     ref.invalidate(dashboardFuzzyBatchProvider);
     ref.invalidate(paRegistrationControllerProvider);
     ref.invalidate(advisorStatusControllerProvider);
+    ref.invalidate(studentPasswordControllerProvider);
     ref.invalidate(adminAdvisorsListProvider);
     ref.invalidate(adminUnlinkedRespondentsProvider);
     ref.invalidate(adminLinkedStudentsProvider);

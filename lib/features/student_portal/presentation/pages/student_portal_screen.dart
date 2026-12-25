@@ -7,6 +7,7 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/advisight_colors.dart';
 import '../../../../core/theme/student_status_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
+import '../../../../core/validators/app_validators.dart';
 import '../../../../core/widgets/advisight_brand_mark.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
@@ -17,6 +18,7 @@ import '../../../academic_analysis/domain/entities/academic_analysis_report.dart
 import '../../../academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import '../../../auth/domain/entities/advisor_profile.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
 import '../../../students/domain/entities/student_academic_profile.dart';
 import '../../../students/presentation/providers/student_providers.dart';
 
@@ -37,6 +39,25 @@ class StudentPortalShellScreen extends ConsumerStatefulWidget {
 class _StudentPortalShellScreenState
     extends ConsumerState<StudentPortalShellScreen> {
   int _tabIndex = 0;
+  bool _reminderBannerDismissed = false;
+
+  Future<void> _openChangePasswordDialog() async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _StudentChangePasswordDialog(
+        loginNim: widget.profile.loginNim,
+      ),
+    );
+    if (changed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kata sandi Anda telah diperbarui. Status keamanan akun telah diperbarui.',
+          ),
+        ),
+      );
+    }
+  }
 
   Future<void> _confirmSignOut() async {
     final confirmed = await showDialog<bool>(
@@ -80,10 +101,24 @@ class _StudentPortalShellScreenState
     }
 
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final showFirstLoginBanner =
+        widget.profile.initialPasswordChangeRecommended &&
+        !_reminderBannerDismissed;
     final pages = <Widget>[
-      _StudentSelfSummaryTab(accountProfile: widget.profile),
+      _StudentSelfSummaryTab(
+        accountProfile: widget.profile,
+        showPasswordReminder: showFirstLoginBanner,
+        onChangePasswordNow: () {
+          setState(() => _tabIndex = 1);
+          _openChangePasswordDialog();
+        },
+        onDismissReminderLater: () {
+          setState(() => _reminderBannerDismissed = true);
+        },
+      ),
       _StudentSelfProfileTab(
         accountProfile: widget.profile,
+        onOpenChangePassword: _openChangePasswordDialog,
         onSignOut: _confirmSignOut,
       ),
     ];
@@ -167,9 +202,17 @@ class _StudentPortalShellScreenState
 }
 
 class _StudentSelfSummaryTab extends ConsumerWidget {
-  const _StudentSelfSummaryTab({required this.accountProfile});
+  const _StudentSelfSummaryTab({
+    required this.accountProfile,
+    required this.showPasswordReminder,
+    required this.onChangePasswordNow,
+    required this.onDismissReminderLater,
+  });
 
   final AdvisorProfile accountProfile;
+  final bool showPasswordReminder;
+  final VoidCallback onChangePasswordNow;
+  final VoidCallback onDismissReminderLater;
 
   String _safeError(Object error) {
     if (error is Failure) return error.message;
@@ -228,6 +271,13 @@ class _StudentSelfSummaryTab extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(AppConstants.spacingMd),
                 children: [
+                  if (showPasswordReminder) ...[
+                    _InitialPasswordReminderBanner(
+                      onChangeNow: onChangePasswordNow,
+                      onLater: onDismissReminderLater,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   _StudentIdentityHeroCard(student: ownStudent),
                   const SizedBox(height: 14),
                   _StudentMetricsGrid(student: ownStudent),
@@ -661,10 +711,12 @@ class _StudentAnalysisSummaryCards extends StatelessWidget {
 class _StudentSelfProfileTab extends ConsumerWidget {
   const _StudentSelfProfileTab({
     required this.accountProfile,
+    required this.onOpenChangePassword,
     required this.onSignOut,
   });
 
   final AdvisorProfile accountProfile;
+  final VoidCallback onOpenChangePassword;
   final VoidCallback onSignOut;
 
   @override
@@ -672,6 +724,12 @@ class _StudentSelfProfileTab extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = context.advisightColors;
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final brightness = theme.brightness;
+    final needsChange = accountProfile.initialPasswordChangeRecommended;
+    final statusColors = StudentStatusColorMapper.fromPriority(
+      category: needsChange ? PriorityCategory.medium : PriorityCategory.low,
+      brightness: brightness,
+    );
 
     return Center(
       child: ConstrainedBox(
@@ -691,10 +749,11 @@ class _StudentSelfProfileTab extends ConsumerWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    if (accountProfile.email != null) ...[
+                    if (accountProfile.loginNim != null &&
+                        accountProfile.loginNim!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        accountProfile.email!,
+                        'NIM Login: ${accountProfile.loginNim!}',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -704,6 +763,54 @@ class _StudentSelfProfileTab extends ConsumerWidget {
                       color: colors.brandPrimary,
                       backgroundColor: colors.surfaceSubtle,
                       borderColor: colors.cardBorder,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Keamanan Akun',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    StatusBadge(
+                      label: needsChange
+                          ? 'Kata Sandi Awal (NIM) Belum Diubah'
+                          : 'Kata Sandi Pribadi Sudah Aktif',
+                      color: statusColors.foregroundColor,
+                      backgroundColor: statusColors.softBackground,
+                      borderColor: statusColors.borderColor,
+                      icon: needsChange
+                          ? Icons.warning_amber_rounded
+                          : Icons.verified_user_outlined,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      needsChange
+                          ? 'Peringatan keamanan: Kata sandi awal Anda masih sama dengan NIM. Segera ganti kata sandi Anda dengan kombinasi huruf dan angka minimal 8 karakter.'
+                          : 'Anda dapat mengganti kata sandi kapan saja demi menjaga keamanan akses data akademik.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.tonalIcon(
+                      onPressed: onOpenChangePassword,
+                      icon: const Icon(Icons.lock_reset_rounded, size: 18),
+                      label: Text(
+                        needsChange
+                            ? 'Ganti Password Sekarang'
+                            : 'Ubah Password',
+                      ),
                     ),
                   ],
                 ),
@@ -735,6 +842,221 @@ class _StudentSelfProfileTab extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _InitialPasswordReminderBanner extends StatelessWidget {
+  const _InitialPasswordReminderBanner({
+    required this.onChangeNow,
+    required this.onLater,
+  });
+
+  final VoidCallback onChangeNow;
+  final VoidCallback onLater;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final warnColors = StudentStatusColorMapper.fromPriority(
+      category: PriorityCategory.medium,
+      brightness: theme.brightness,
+    );
+    return Card(
+      color: warnColors.softBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: warnColors.borderColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: warnColors.foregroundColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Segera Ganti Kata Sandi Awal Anda',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: warnColors.foregroundColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Akun Anda masih menggunakan kata sandi awal yang sama dengan NIM. Kredensial ini lemah dan mudah ditebak—disarankan segera mengganti kata sandi di Pengaturan Akun.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: onChangeNow,
+                  icon: const Icon(Icons.lock_reset_rounded, size: 18),
+                  label: const Text('Ganti Password Sekarang'),
+                ),
+                TextButton(
+                  onPressed: onLater,
+                  child: const Text('Nanti Saja'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StudentChangePasswordDialog extends ConsumerStatefulWidget {
+  const _StudentChangePasswordDialog({this.loginNim});
+
+  final String? loginNim;
+
+  @override
+  ConsumerState<_StudentChangePasswordDialog> createState() =>
+      _StudentChangePasswordDialogState();
+}
+
+class _StudentChangePasswordDialogState
+    extends ConsumerState<_StudentChangePasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _currentCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+  bool _obscureCurrent = true;
+  bool _obscureNew = true;
+
+  @override
+  void dispose() {
+    _currentCtrl.dispose();
+    _newCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final ok = await ref
+        .read(studentPasswordControllerProvider.notifier)
+        .changePassword(
+          currentPassword: _currentCtrl.text,
+          newPassword: _newCtrl.text,
+        );
+    if (ok && mounted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pwdState = ref.watch(studentPasswordControllerProvider);
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: const Text('Ubah Kata Sandi Mahasiswa'),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Masukkan kata sandi saat ini (jika baru pertama login, gunakan NIM Anda), lalu tentukan kata sandi baru minimal 8 karakter (huruf dan angka) dan berbeda dari NIM.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (pwdState.errorMessage != null) ...[
+                Text(
+                  pwdState.errorMessage!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              TextFormField(
+                controller: _currentCtrl,
+                obscureText: _obscureCurrent,
+                validator: AppValidators.studentLoginPassword,
+                decoration: InputDecoration(
+                  labelText: 'Kata Sandi Saat Ini',
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        setState(() => _obscureCurrent = !_obscureCurrent),
+                    icon: Icon(
+                      _obscureCurrent
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _newCtrl,
+                obscureText: _obscureNew,
+                validator: (val) => AppValidators.newStudentPassword(
+                  val,
+                  nim: widget.loginNim,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Kata Sandi Baru',
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        setState(() => _obscureNew = !_obscureNew),
+                    icon: Icon(
+                      _obscureNew
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _confirmCtrl,
+                obscureText: _obscureNew,
+                validator: (val) =>
+                    AppValidators.confirmPassword(val, _newCtrl.text),
+                decoration: const InputDecoration(
+                  labelText: 'Konfirmasi Kata Sandi Baru',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: pwdState.isSubmitting
+              ? null
+              : () => Navigator.of(context).pop(false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: pwdState.isSubmitting ? null : _submit,
+          child: Text(
+            pwdState.isSubmitting ? 'Menyimpan...' : 'Simpan Kata Sandi',
+          ),
+        ),
+      ],
     );
   }
 }

@@ -23,6 +23,38 @@ class AppValidators {
     return null;
   }
 
+  static String? studentNim(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'NIM wajib diisi';
+    }
+    if (!RegExp(r'^[A-Za-z0-9._-]{4,32}$').hasMatch(trimmed)) {
+      return 'Format NIM tidak valid (4–32 karakter alfanumerik)';
+    }
+    return null;
+  }
+
+  static String? studentLoginPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Kata sandi wajib diisi';
+    }
+    if (value.length < 4) {
+      return 'Kata sandi minimal 4 karakter';
+    }
+    return null;
+  }
+
+  static String? newStudentPassword(String? value, {String? nim}) {
+    final baseError = registrationPassword(value);
+    if (baseError != null) return baseError;
+    if (nim != null &&
+        nim.trim().isNotEmpty &&
+        value!.trim() == nim.trim()) {
+      return 'Kata sandi baru tidak boleh sama dengan NIM Anda';
+    }
+    return null;
+  }
+
   static String? fullName(String? value) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
