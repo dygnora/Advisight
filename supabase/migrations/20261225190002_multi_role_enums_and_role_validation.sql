@@ -1,0 +1,31 @@
+-- ============================================================================
+-- Migration 0002: Multi-Role Enums and Role Validation Foundation
+-- ============================================================================
+-- Tujuan:
+--   Memperluas enum public.user_role agar mendukung nilai resmi 'advisor'
+--   dan 'student' berdampingan dengan 'admin', tanpa menghapus nilai warisan
+--   'interviewer' dan tanpa memodifikasi akun Admin/data lama.
+--   Catatan PostgreSQL: nilai enum baru wajib di-commit pada transaksi file ini
+--   sebelum direferensikan oleh default kolom / SQL function / RLS pada 0003+.
+-- Objek Database yang Terdampak:
+--   - TYPE public.user_role (+ 'advisor', + 'student')
+-- Ketergantungan:
+--   - Migration 0001 sudah selesai.
+-- Dampak Terhadap Data Lama:
+--   - ZERO DATA LOSS. Seluruh 5 akun Admin eksisting tetap bernilai 'admin'.
+--   - Nilai 'interviewer' dipertahankan secara pasif demi kompatibilitas tipe,
+--     tetapi tidak pernah diberikan pada akun baru maupun diakui Advisight.
+-- Risiko:
+--   - PostgreSQL tidak mengizinkan DROP VALUE enum secara langsung tanpa
+--     recreate type, sehingga ADD VALUE bersifat aman dan aditif.
+-- Cara Memverifikasi Hasil:
+--   - Query pg_enum pada public.user_role harus menampilkan:
+--     admin, interviewer, advisor, student.
+--   - Query profiles memastikan seluruh akun lama tidak berubah rolenya.
+-- Catatan Rollback Non-Destruktif:
+--   - Nilai enum 'advisor' dan 'student' aman dibiarkan jika rollback dilakukan
+--     pada level trigger/RLS/privilege (tanpa menyentuh data lama).
+-- ============================================================================
+
+ALTER TYPE public.user_role ADD VALUE IF NOT EXISTS 'advisor';
+ALTER TYPE public.user_role ADD VALUE IF NOT EXISTS 'student';

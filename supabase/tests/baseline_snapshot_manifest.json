@@ -1,0 +1,48 @@
+{
+  "captured_at": "2026-12-25T19:07:43+07:00",
+  "source_project_ref": "vzrbpjrfkenhziufqvrq",
+  "capture_mode": "read_only_catalog_inspection",
+  "migrations_history_count": 0,
+  "edge_functions_count": 0,
+  "enums_public": {
+    "assessment_status": ["DRAFT", "SUBMITTED", "LOCKED"],
+    "attendance_status": ["NOT_STARTED", "IN_PROGRESS", "COMPLETE"],
+    "class_type": ["Reguler", "Malam", "Shift"],
+    "user_role": ["admin", "interviewer"]
+  },
+  "baseline_row_counts": {
+    "auth.users": 5,
+    "public.profiles": 5,
+    "public.profiles_role_admin": 5,
+    "public.profiles_role_interviewer": 0,
+    "public.respondents": 50,
+    "public.assessment_submissions": 49,
+    "public.attendance_records": 1246,
+    "public.fc_analysis_history": 1,
+    "public.fc_consultation_records": 0
+  },
+  "views_public": [
+    {
+      "name": "v_respondent_research_data",
+      "reloptions": ["security_invoker=true"]
+    }
+  ],
+  "preserved_legacy_rpcs": [
+    {
+      "name": "lookup_student_tsukamoto_by_nim",
+      "args": "p_nim text",
+      "owner": "postgres",
+      "security_definer": true,
+      "search_path": "public",
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "lookup_student_fc_by_nim",
+      "args": "p_nim text",
+      "owner": "postgres",
+      "security_definer": true,
+      "search_path": "public",
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    }
+  ]
+}
