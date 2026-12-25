@@ -6,6 +6,7 @@ import 'package:advisight/features/academic_analysis/presentation/pages/technica
 import 'package:advisight/features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import 'package:advisight/features/academic_analysis/presentation/widgets/fuzzy_membership_curve_chart.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/auth/domain/entities/pa_registration_result.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
 import 'package:advisight/features/profile/presentation/pages/profile_settings_screen.dart';
@@ -48,25 +49,43 @@ class _FakeAuthRepo implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {}
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {}
 }
 
 void main() {
   final adminUser = AdvisorProfile(
     id: 'adm-1',
     fullName: 'Dr. Hendra Wijaya',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.admin,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
     email: 'hendra@kampus.ac.id',
   );
 
-  final interviewerUser = AdvisorProfile(
-    id: 'int-1',
-    fullName: 'Petugas Input',
-    backendRole: AdvisorBackendRole.interviewer,
+  final advisorUser = AdvisorProfile(
+    id: 'adv-1',
+    fullName: 'Dosen PA Uji',
+    role: AppUserRole.advisor,
+    approvalStatus: AdvisorApprovalStatus.approved,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
-    email: 'petugas@kampus.ac.id',
+    email: 'dosen@kampus.ac.id',
   );
 
   group('TechnicalDiagnosticsScreen & Profile Dev Link', () {
@@ -96,7 +115,7 @@ void main() {
         expect(find.text('Akses Diagnostik Dibatasi'), findsOneWidget);
         expect(find.textContaining('Daftar 27 Aturan Fuzzy'), findsNothing);
 
-        // 2. Development mode with non-admin (interviewer)
+        // 2. Development mode with non-admin (Dosen PA)
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
@@ -106,7 +125,7 @@ void main() {
                 ),
               ),
               authRepositoryProvider.overrideWithValue(
-                _FakeAuthRepo(interviewerUser),
+                _FakeAuthRepo(advisorUser),
               ),
             ],
             child: MaterialApp(

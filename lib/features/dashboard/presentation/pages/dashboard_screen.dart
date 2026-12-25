@@ -136,7 +136,7 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 EnvironmentModeBanner(
                   environmentConfig: envConfig,
-                  isAdvisorScoped: policy.isAdvisorScoped,
+                  isAdvisorScoped: !advisor.isAdmin,
                 ),
                 const SizedBox(height: 18),
                 if (authorizationBlock != null) ...[
@@ -148,7 +148,7 @@ class DashboardScreen extends ConsumerWidget {
                 ] else ...[
                   _DashboardDataContent(
                     isWide: isWide,
-                    isAdvisorScoped: policy.isAdvisorScoped,
+                    isAdvisorScoped: !advisor.isAdmin,
                     colors: colors,
                     safeErrorMapper: _safeErrorMessage,
                     onNavigateToStudents: (filter) =>

@@ -6,6 +6,7 @@ import 'package:advisight/core/errors/failure.dart';
 import 'package:advisight/core/theme/app_theme.dart';
 import 'package:advisight/features/academic_analysis/presentation/pages/academic_analysis_report_screen.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/auth/domain/entities/pa_registration_result.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
 import 'package:advisight/features/dashboard/presentation/pages/dashboard_screen.dart';
@@ -49,6 +50,23 @@ class _FakeAuthRepo implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {}
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {}
 }
 
 void main() {
@@ -57,7 +75,7 @@ void main() {
   final sampleAdvisor = AdvisorProfile(
     id: 'pa-1',
     fullName: 'Dr. Anisa Rahmawati',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.admin,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
     email: 'anisa@kampus.ac.id',
@@ -216,7 +234,7 @@ void main() {
           theme: AppTheme.darkTheme,
           studentsOverride: (_) => StudentAccessEvaluation(
             records: students,
-            accessMode: StudentAccessMode.developmentUnscoped,
+            accessMode: StudentAccessMode.adminFull,
             isAdvisorScoped: false,
             noticeMessage: 'Mode development',
           ),
@@ -316,7 +334,7 @@ void main() {
           size: const Size(1100, 800),
           studentsOverride: (_) => StudentAccessEvaluation(
             records: students,
-            accessMode: StudentAccessMode.developmentUnscoped,
+            accessMode: StudentAccessMode.adminFull,
             isAdvisorScoped: false,
             noticeMessage: 'Mode development',
           ),
@@ -428,7 +446,7 @@ void main() {
               studentAcademicProfilesProvider.overrideWith(
                 (_) => StudentAccessEvaluation(
                   records: [partialStudent],
-                  accessMode: StudentAccessMode.developmentUnscoped,
+                  accessMode: StudentAccessMode.adminFull,
                   isAdvisorScoped: false,
                   noticeMessage: 'Mode development',
                 ),
@@ -514,7 +532,7 @@ void main() {
               studentAcademicProfilesProvider.overrideWith(
                 (_) => StudentAccessEvaluation(
                   records: [unreadyStudent],
-                  accessMode: StudentAccessMode.developmentUnscoped,
+                  accessMode: StudentAccessMode.adminFull,
                   isAdvisorScoped: false,
                   noticeMessage: 'Mode development',
                 ),
@@ -563,7 +581,7 @@ void main() {
             if (attempts == 1) return completer.future;
             return const StudentAccessEvaluation(
               records: [],
-              accessMode: StudentAccessMode.developmentUnscoped,
+              accessMode: StudentAccessMode.adminFull,
               isAdvisorScoped: false,
               noticeMessage: 'Mode development',
             );

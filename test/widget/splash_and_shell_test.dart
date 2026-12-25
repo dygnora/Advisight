@@ -4,6 +4,7 @@ import 'package:advisight/core/config/app_environment_config.dart';
 import 'package:advisight/core/constants/app_constants.dart';
 import 'package:advisight/core/theme/app_theme.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/auth/domain/entities/pa_registration_result.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
 import 'package:advisight/features/dashboard/presentation/pages/main_shell_screen.dart';
@@ -40,13 +41,33 @@ class _SignedInFakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     _controller.add(false);
   }
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {}
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {}
 }
 
 void main() {
   final sampleAdvisor = AdvisorProfile(
     id: 'advisor-1',
     fullName: 'Dr. Anisa Rahmawati',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.advisor,
+    isEmailVerified: true,
+    approvalStatus: AdvisorApprovalStatus.approved,
+    assignedRespondentIds: const {},
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
     email: 'anisa@kampus.ac.id',
@@ -97,20 +118,23 @@ void main() {
       expect(find.text('Administrator'), findsNothing);
       expect(find.text('Mahasiswa Bimbingan'), findsNothing);
       expect(
-        find.text('Mode Pengembangan (Opsi B — Pengujian)'),
+        find.text('Mode Pengembangan (Akses Terbatasi Role)'),
         findsAtLeastNWidgets(1),
       );
     },
   );
 
   testWidgets(
-    'StudentListScreen fails closed in production when AssignedAdvisorPolicy is absent',
+    'Pending PA is blocked fail-closed at MainShellScreen and StudentListScreen regardless of environment',
     (tester) async {
+      final pendingAdvisor = sampleAdvisor.copyWith(
+        approvalStatus: AdvisorApprovalStatus.pending,
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             authRepositoryProvider.overrideWithValue(
-              _SignedInFakeAuthRepository(sampleAdvisor),
+              _SignedInFakeAuthRepository(pendingAdvisor),
             ),
             appEnvironmentConfigProvider.overrideWithValue(
               const AppEnvironmentConfig(
@@ -126,11 +150,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Mahasiswa'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Akses Data Mahasiswa Diblokir'), findsOneWidget);
-      expect(find.text('Mode Produksi Diblokir (Fail-Closed)'), findsOneWidget);
+      expect(find.text('Menunggu Persetujuan Admin'), findsOneWidget);
+      expect(
+        find.text('Akun Dosen PA Sedang Ditinjau'),
+        findsOneWidget,
+      );
     },
   );
 }

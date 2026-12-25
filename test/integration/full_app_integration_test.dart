@@ -14,6 +14,7 @@ import 'package:advisight/features/academic_analysis/presentation/pages/academic
 import 'package:advisight/features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import 'package:advisight/features/academic_analysis/presentation/providers/pdf_export_provider.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/auth/domain/entities/pa_registration_result.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/pages/login_screen.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
@@ -78,6 +79,23 @@ class _FakeAuthRepository implements AuthRepository {
     _activeAdvisor = null;
     _controller.add(false);
   }
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {}
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {}
 
   void dispose() {
     _controller.close();
@@ -345,7 +363,7 @@ void main() {
   final advisorOne = AdvisorProfile(
     id: 'pa-1',
     fullName: 'Dr. Ahmad Fauzi, M.Kom.',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.admin,
     email: 'ahmad@univ.ac.id',
     createdAt: DateTime(2025, 1, 1),
     updatedAt: DateTime(2025, 1, 2),
@@ -354,17 +372,18 @@ void main() {
   final advisorTwo = AdvisorProfile(
     id: 'pa-2',
     fullName: 'Siti Rahma, M.T.',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.admin,
     email: 'siti@univ.ac.id',
     createdAt: DateTime(2025, 1, 1),
     updatedAt: DateTime(2025, 1, 2),
   );
 
-  final interviewerAccount = AdvisorProfile(
-    id: 'int-1',
-    fullName: 'Pewawancara AkademikQ',
-    backendRole: AdvisorBackendRole.interviewer,
-    email: 'interviewer@univ.ac.id',
+  final legacyUnsupportedAccount = AdvisorProfile(
+    id: 'legacy-1',
+    fullName: 'Akun Legacy Tidak Didukung',
+    role: AppUserRole.unsupported,
+    rawRole: 'interviewer',
+    email: 'legacy@univ.ac.id',
     createdAt: DateTime(2025, 1, 1),
     updatedAt: DateTime(2025, 1, 2),
   );
@@ -415,7 +434,7 @@ void main() {
           accounts: {
             'ahmad@univ.ac.id': advisorOne,
             'siti@univ.ac.id': advisorTwo,
-            'interviewer@univ.ac.id': interviewerAccount,
+            'legacy@univ.ac.id': legacyUnsupportedAccount,
           },
         );
         addTearDown(fakeAuth.dispose);
@@ -497,7 +516,7 @@ void main() {
         // 6. Switch to Profil tab and verify role label, then sign out.
         await tester.tap(find.text('Profil'));
         await tester.pumpAndSettle();
-        expect(find.text('Dosen Pembimbing Akademik (PA)'), findsWidgets);
+        expect(find.text(AppConstants.adminRoleDisplay), findsWidgets);
 
         await fakeAuth.signOut();
         await tester.pump();
@@ -539,10 +558,10 @@ void main() {
     );
 
     testWidgets(
-      'Admin-only mode rejects interviewer login on LoginScreen without opening shell or querying students',
+      'Three-role policy rejects unsupported legacy role login on LoginScreen without opening shell or querying students',
       (tester) async {
         final fakeAuth = _FakeAuthRepository(
-          accounts: {'interviewer@univ.ac.id': interviewerAccount},
+          accounts: {'legacy@univ.ac.id': legacyUnsupportedAccount},
         );
         addTearDown(fakeAuth.dispose);
 
@@ -573,7 +592,7 @@ void main() {
 
         expect(find.byType(LoginScreen), findsOneWidget);
         final formFields = find.byType(TextFormField);
-        await tester.enterText(formFields.at(0), 'interviewer@univ.ac.id');
+        await tester.enterText(formFields.at(0), 'legacy@univ.ac.id');
         await tester.enterText(formFields.at(1), 'secret123');
         await tester.tap(find.byType(FilledButton).first);
         await tester.pump(const Duration(milliseconds: 100));
@@ -582,7 +601,7 @@ void main() {
         expect(find.byType(LoginScreen), findsOneWidget);
         expect(find.byType(MainShellScreen), findsNothing);
         expect(
-          find.text(AppConstants.interviewerRoleRejectedMessage),
+          find.text(AppConstants.unsupportedRoleRejectedMessage),
           findsOneWidget,
         );
         expect(remoteDs.fetchBundleCallCount, 0);

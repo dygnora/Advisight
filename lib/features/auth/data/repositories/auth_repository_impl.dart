@@ -1,5 +1,6 @@
 import '../../../../core/errors/error_mapper.dart';
 import '../../domain/entities/advisor_profile.dart';
+import '../../domain/entities/pa_registration_result.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
 
@@ -49,6 +50,49 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final model = await _remoteDataSource.fetchCurrentProfile();
       return model?.toEntity();
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) async {
+    try {
+      return await _remoteDataSource.registerAdvisor(
+        fullName: fullName,
+        email: email,
+        password: password,
+        identityNote: identityNote,
+      );
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {
+    try {
+      await _remoteDataSource.resendVerificationEmail(email: email);
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {
+    try {
+      await _remoteDataSource.resubmitAdvisorRegistration(
+        fullName: fullName,
+        identityNote: identityNote,
+      );
     } catch (e) {
       throw ErrorMapper.map(e);
     }

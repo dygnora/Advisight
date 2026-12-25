@@ -33,15 +33,25 @@ void main() {
   final advisor = AdvisorProfile(
     id: 'advisor-1',
     fullName: 'Dr. Anisa Rahmawati',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.admin,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
   );
 
-  final interviewer = AdvisorProfile(
-    id: 'int-1',
-    fullName: 'Petugas AkademikQ',
-    backendRole: AdvisorBackendRole.interviewer,
+  final pendingPa = AdvisorProfile(
+    id: 'pa-pending',
+    fullName: 'Calon PA Pending',
+    role: AppUserRole.advisor,
+    approvalStatus: AdvisorApprovalStatus.pending,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+  );
+
+  final unsupportedAccount = AdvisorProfile(
+    id: 'legacy-1',
+    fullName: 'Akun Legacy',
+    role: AppUserRole.unsupported,
+    rawRole: 'interviewer',
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
   );
@@ -160,7 +170,7 @@ void main() {
         final remote = _FakeRemoteDataSource(bundle: sampleBundle);
         final repo = StudentAcademicRepositoryImpl(
           remoteDataSource: remote,
-          accessPolicy: const DevelopmentAllStudentsPolicy(
+          accessPolicy: const RoleBasedStudentAccessPolicy(
             AppEnvironmentConfig(environment: AppEnvironment.development),
           ),
         );
@@ -169,7 +179,7 @@ void main() {
 
         expect(remote.fetchBundleCallCount, 1);
         expect(eval.isAdvisorScoped, isFalse);
-        expect(eval.accessMode, StudentAccessMode.developmentUnscoped);
+        expect(eval.accessMode, StudentAccessMode.adminFull);
         expect(eval.records.length, 3);
 
         // Sorted alphabetically: Aulia, Bima, Zaki
@@ -211,43 +221,54 @@ void main() {
     );
 
     test(
-      'fails closed before querying remote datasource in production mode',
+      'fails closed before querying remote datasource for pending PA',
       () async {
         final remote = _FakeRemoteDataSource(bundle: sampleBundle);
         final repo = StudentAcademicRepositoryImpl(
           remoteDataSource: remote,
-          accessPolicy: const FailClosedProductionPolicy(),
+          accessPolicy: const RoleBasedStudentAccessPolicy(
+            AppEnvironmentConfig(environment: AppEnvironment.production),
+          ),
         );
 
         await expectLater(
-          () => repo.fetchAcademicProfiles(advisor: advisor),
-          throwsA(isA<AuthorizationFailure>()),
+          () => repo.fetchAcademicProfiles(advisor: pendingPa),
+          throwsA(
+            isA<AuthorizationFailure>().having(
+              (f) => f.code,
+              'code',
+              AppConstants.advisorPendingApprovalCode,
+            ),
+          ),
         );
         expect(remote.fetchBundleCallCount, 0);
       },
     );
 
-    test('rejects interviewer accounts before querying remote datasource in Admin-only mode', () async {
-      final remote = _FakeRemoteDataSource(bundle: sampleBundle);
-      final repo = StudentAcademicRepositoryImpl(
-        remoteDataSource: remote,
-        accessPolicy: const DevelopmentAllStudentsPolicy(
-          AppEnvironmentConfig(environment: AppEnvironment.development),
-        ),
-      );
-
-      await expectLater(
-        () => repo.fetchAcademicProfiles(advisor: interviewer),
-        throwsA(
-          isA<AuthorizationFailure>().having(
-            (f) => f.code,
-            'code',
-            AppConstants.interviewerRoleForbiddenCode,
+    test(
+      'rejects unsupported legacy roles before querying remote datasource',
+      () async {
+        final remote = _FakeRemoteDataSource(bundle: sampleBundle);
+        final repo = StudentAcademicRepositoryImpl(
+          remoteDataSource: remote,
+          accessPolicy: const RoleBasedStudentAccessPolicy(
+            AppEnvironmentConfig(environment: AppEnvironment.development),
           ),
-        ),
-      );
-      expect(remote.fetchBundleCallCount, 0);
-    });
+        );
+
+        await expectLater(
+          () => repo.fetchAcademicProfiles(advisor: unsupportedAccount),
+          throwsA(
+            isA<AuthorizationFailure>().having(
+              (f) => f.code,
+              'code',
+              AppConstants.unsupportedRoleForbiddenCode,
+            ),
+          ),
+        );
+        expect(remote.fetchBundleCallCount, 0);
+      },
+    );
 
     test('fetches active instrument reference cleanly', () async {
       const refInstrument = InstrumentReference(
@@ -275,7 +296,7 @@ void main() {
       final remote = _FakeRemoteDataSource(instrument: refInstrument);
       final repo = StudentAcademicRepositoryImpl(
         remoteDataSource: remote,
-        accessPolicy: const DevelopmentAllStudentsPolicy(
+        accessPolicy: const RoleBasedStudentAccessPolicy(
           AppEnvironmentConfig(environment: AppEnvironment.development),
         ),
       );

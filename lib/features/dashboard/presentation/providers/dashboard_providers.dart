@@ -16,6 +16,7 @@ class ShellTabs {
   static const int dashboard = 0;
   static const int students = 1;
   static const int profile = 2;
+  static const int adminManagement = 3;
 }
 
 /// Optional handoff filter intent passed when quick actions navigate to
@@ -27,7 +28,7 @@ class ShellTabNotifier extends Notifier<int> {
   int build() => ShellTabs.dashboard;
 
   void setTab(int index) {
-    if (index >= 0 && index <= ShellTabs.profile) {
+    if (index >= 0 && index <= ShellTabs.adminManagement) {
       state = index;
     }
   }

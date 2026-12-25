@@ -1,0 +1,285 @@
+import '../../../../core/constants/app_constants.dart';
+
+/// Represents a Dosen PA account visible in Admin PA Management.
+class AdminAdvisorAccount {
+  const AdminAdvisorAccount({
+    required this.userId,
+    required this.fullName,
+    required this.email,
+    required this.isEmailVerified,
+    required this.approvalStatus,
+    required this.createdAt,
+    this.identityNote,
+    this.rejectionReason,
+    this.reviewedAt,
+    this.approvedAt,
+    this.activeStudentCount = 0,
+  });
+
+  final String userId;
+  final String fullName;
+  final String email;
+  final bool isEmailVerified;
+  final AdvisorApprovalStatus approvalStatus;
+  final DateTime createdAt;
+  final String? identityNote;
+  final String? rejectionReason;
+  final DateTime? reviewedAt;
+  final DateTime? approvedAt;
+  final int activeStudentCount;
+
+  factory AdminAdvisorAccount.fromJson(Map<String, dynamic> json) {
+    return AdminAdvisorAccount(
+      userId: json['user_id'] as String,
+      fullName: (json['full_name'] as String?) ?? '-',
+      email: (json['email'] as String?) ?? '-',
+      isEmailVerified: (json['is_email_verified'] as bool?) ?? false,
+      approvalStatus: AdvisorApprovalStatus.fromDb(
+        json['approval_status'] as String?,
+      ),
+      createdAt: DateTime.parse(json['created_at'] as String),
+      identityNote: json['identity_note'] as String?,
+      rejectionReason: json['rejection_reason'] as String?,
+      reviewedAt: json['reviewed_at'] != null
+          ? DateTime.tryParse(json['reviewed_at'] as String)
+          : null,
+      approvedAt: json['approved_at'] != null
+          ? DateTime.tryParse(json['approved_at'] as String)
+          : null,
+      activeStudentCount: (json['active_student_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// AkademikQ respondent that does not yet have an Advisight student account.
+class UnlinkedRespondentCandidate {
+  const UnlinkedRespondentCandidate({
+    required this.respondentId,
+    required this.respondentCode,
+    required this.fullName,
+    required this.nim,
+    required this.classType,
+    required this.cohortYear,
+    required this.studyProgramId,
+    required this.studyProgramName,
+    required this.concentrationId,
+    required this.concentrationName,
+  });
+
+  final String respondentId;
+  final String respondentCode;
+  final String fullName;
+  final String nim;
+  final ClassType classType;
+  final int cohortYear;
+  final String studyProgramId;
+  final String studyProgramName;
+  final String concentrationId;
+  final String concentrationName;
+
+  factory UnlinkedRespondentCandidate.fromJson(Map<String, dynamic> json) {
+    return UnlinkedRespondentCandidate(
+      respondentId: json['respondent_id'] as String,
+      respondentCode: (json['respondent_code'] as String?) ?? '-',
+      fullName: (json['full_name'] as String?) ?? '-',
+      nim: (json['nim'] as String?) ?? '-',
+      classType: ClassType.fromDb((json['class_type'] as String?) ?? 'Reguler'),
+      cohortYear: (json['cohort_year'] as num?)?.toInt() ?? 0,
+      studyProgramId: (json['study_program_id'] as String?) ?? '',
+      studyProgramName: (json['study_program_name'] as String?) ?? '-',
+      concentrationId: (json['concentration_id'] as String?) ?? '',
+      concentrationName: (json['concentration_name'] as String?) ?? '-',
+    );
+  }
+}
+
+/// Existing student login account linked 1:1 to a respondent.
+class LinkedStudentAccount {
+  const LinkedStudentAccount({
+    required this.userId,
+    required this.email,
+    required this.isActive,
+    required this.linkedAt,
+    required this.respondentId,
+    required this.fullName,
+    required this.nim,
+    required this.classType,
+    required this.cohortYear,
+    required this.studyProgramName,
+    required this.concentrationName,
+  });
+
+  final String userId;
+  final String email;
+  final bool isActive;
+  final DateTime linkedAt;
+  final String respondentId;
+  final String fullName;
+  final String nim;
+  final ClassType classType;
+  final int cohortYear;
+  final String studyProgramName;
+  final String concentrationName;
+
+  factory LinkedStudentAccount.fromJson(Map<String, dynamic> json) {
+    return LinkedStudentAccount(
+      userId: json['user_id'] as String,
+      email: (json['email'] as String?) ?? '-',
+      isActive: (json['is_active'] as bool?) ?? true,
+      linkedAt: DateTime.parse(json['linked_at'] as String),
+      respondentId: json['respondent_id'] as String,
+      fullName: (json['full_name'] as String?) ?? '-',
+      nim: (json['nim'] as String?) ?? '-',
+      classType: ClassType.fromDb((json['class_type'] as String?) ?? 'Reguler'),
+      cohortYear: (json['cohort_year'] as num?)?.toInt() ?? 0,
+      studyProgramName: (json['study_program_name'] as String?) ?? '-',
+      concentrationName: (json['concentration_name'] as String?) ?? '-',
+    );
+  }
+}
+
+/// Request sent by Admin to provision a student account via Edge Function.
+///
+/// Never carries a student password; provisioning relies on invite / password
+/// setup links generated by the trusted backend.
+class StudentProvisioningRequest {
+  const StudentProvisioningRequest({
+    required this.respondentId,
+    required this.email,
+  });
+
+  final String respondentId;
+  final String email;
+}
+
+class StudentProvisioningResult {
+  const StudentProvisioningResult({
+    required this.userId,
+    required this.respondentId,
+    required this.email,
+    required this.message,
+    this.oneTimeSetupLink,
+  });
+
+  final String userId;
+  final String respondentId;
+  final String email;
+  final String message;
+  final String? oneTimeSetupLink;
+
+  factory StudentProvisioningResult.fromJson(Map<String, dynamic> json) {
+    return StudentProvisioningResult(
+      userId: (json['user_id'] as String?) ?? '',
+      respondentId: (json['respondent_id'] as String?) ?? '',
+      email: (json['email'] as String?) ?? '',
+      message:
+          (json['message'] as String?) ??
+          'Akun mahasiswa berhasil dibuat dan tautan aktivasi telah disiapkan.',
+      oneTimeSetupLink: json['setup_link'] as String?,
+    );
+  }
+}
+
+/// Candidate student row for flexible per-student PA assignment.
+class AdminAssignmentCandidate {
+  const AdminAssignmentCandidate({
+    required this.respondentId,
+    required this.respondentCode,
+    required this.fullName,
+    required this.nim,
+    required this.classType,
+    required this.cohortYear,
+    required this.studyProgramId,
+    required this.studyProgramName,
+    required this.concentrationId,
+    required this.concentrationName,
+    this.activeAdvisorId,
+    this.activeAdvisorName,
+  });
+
+  final String respondentId;
+  final String respondentCode;
+  final String fullName;
+  final String nim;
+  final ClassType classType;
+  final int cohortYear;
+  final String studyProgramId;
+  final String studyProgramName;
+  final String concentrationId;
+  final String concentrationName;
+  final String? activeAdvisorId;
+  final String? activeAdvisorName;
+
+  bool get hasActiveAdvisor =>
+      activeAdvisorId != null && activeAdvisorId!.trim().isNotEmpty;
+
+  factory AdminAssignmentCandidate.fromJson(Map<String, dynamic> json) {
+    return AdminAssignmentCandidate(
+      respondentId: json['respondent_id'] as String,
+      respondentCode: (json['respondent_code'] as String?) ?? '-',
+      fullName: (json['full_name'] as String?) ?? '-',
+      nim: (json['nim'] as String?) ?? '-',
+      classType: ClassType.fromDb((json['class_type'] as String?) ?? 'Reguler'),
+      cohortYear: (json['cohort_year'] as num?)?.toInt() ?? 0,
+      studyProgramId: (json['study_program_id'] as String?) ?? '',
+      studyProgramName: (json['study_program_name'] as String?) ?? '-',
+      concentrationId: (json['concentration_id'] as String?) ?? '',
+      concentrationName: (json['concentration_name'] as String?) ?? '-',
+      activeAdvisorId: json['active_advisor_id'] as String?,
+      activeAdvisorName: json['active_advisor_name'] as String?,
+    );
+  }
+}
+
+/// Preserved historical or active PA-student assignment record.
+class AdvisorAssignmentHistoryItem {
+  const AdvisorAssignmentHistoryItem({
+    required this.assignmentId,
+    required this.advisorId,
+    required this.advisorName,
+    required this.respondentId,
+    required this.studentName,
+    required this.studentNim,
+    required this.classType,
+    required this.concentrationName,
+    required this.isActive,
+    required this.assignedAt,
+    this.endedAt,
+    this.assignedByName,
+    this.note,
+  });
+
+  final String assignmentId;
+  final String advisorId;
+  final String advisorName;
+  final String respondentId;
+  final String studentName;
+  final String studentNim;
+  final ClassType classType;
+  final String concentrationName;
+  final bool isActive;
+  final DateTime assignedAt;
+  final DateTime? endedAt;
+  final String? assignedByName;
+  final String? note;
+
+  factory AdvisorAssignmentHistoryItem.fromJson(Map<String, dynamic> json) {
+    return AdvisorAssignmentHistoryItem(
+      assignmentId: json['id'] as String,
+      advisorId: json['advisor_id'] as String,
+      advisorName: (json['advisor_name'] as String?) ?? '-',
+      respondentId: json['respondent_id'] as String,
+      studentName: (json['student_name'] as String?) ?? '-',
+      studentNim: (json['student_nim'] as String?) ?? '-',
+      classType: ClassType.fromDb((json['class_type'] as String?) ?? 'Reguler'),
+      concentrationName: (json['concentration_name'] as String?) ?? '-',
+      isActive: (json['is_active'] as bool?) ?? false,
+      assignedAt: DateTime.parse(json['assigned_at'] as String),
+      endedAt: json['ended_at'] != null
+          ? DateTime.tryParse(json['ended_at'] as String)
+          : null,
+      assignedByName: json['assigned_by_name'] as String?,
+      note: json['assignment_note'] as String?,
+    );
+  }
+}

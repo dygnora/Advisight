@@ -9,125 +9,211 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final admin = AdvisorProfile(
+    id: 'admin-1',
+    fullName: 'Admin Sistem',
+    role: AppUserRole.admin,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+    email: 'admin@kampus.ac.id',
+  );
+
+  final approvedAdvisor = AdvisorProfile(
     id: 'advisor-1',
     fullName: 'Dr. Budi Santoso',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.advisor,
+    isEmailVerified: true,
+    approvalStatus: AdvisorApprovalStatus.approved,
+    assignedRespondentIds: {'s2'},
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
     email: 'budi@kampus.ac.id',
   );
 
-  final interviewer = AdvisorProfile(
-    id: 'int-1',
-    fullName: 'Petugas Survei',
-    backendRole: AdvisorBackendRole.interviewer,
-    createdAt: DateTime.utc(2026, 1, 1),
-    updatedAt: DateTime.utc(2026, 1, 1),
-    email: 'survei@kampus.ac.id',
+  final pendingAdvisor = approvedAdvisor.copyWith(
+    approvalStatus: AdvisorApprovalStatus.pending,
+  );
+  final rejectedAdvisor = approvedAdvisor.copyWith(
+    approvalStatus: AdvisorApprovalStatus.rejected,
+  );
+  final suspendedAdvisor = approvedAdvisor.copyWith(
+    approvalStatus: AdvisorApprovalStatus.suspended,
+  );
+  final unverifiedAdvisor = approvedAdvisor.copyWith(
+    isEmailVerified: false,
   );
 
-  group('StudentAccessPolicy', () {
-    test('DevelopmentAllStudentsPolicy works in development for admin and marks unscoped', () async {
-      const policy = DevelopmentAllStudentsPolicy(
+  final activeStudent = AdvisorProfile(
+    id: 'stu-1',
+    fullName: 'Aulia Putri',
+    role: AppUserRole.student,
+    linkedRespondentId: 's1',
+    isStudentAccountActive: true,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+    email: 'aulia@kampus.ac.id',
+  );
+
+  final unlinkedStudent = activeStudent.copyWith(
+    isStudentAccountActive: false,
+  );
+
+  final unsupported = AdvisorProfile(
+    id: 'legacy-1',
+    fullName: 'Akun Legacy',
+    role: AppUserRole.unsupported,
+    rawRole: 'interviewer',
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+    email: 'legacy@kampus.ac.id',
+  );
+
+  group('RoleBasedStudentAccessPolicy', () {
+    test('Admin receives full dataset in both dev and production', () async {
+      for (final env in [AppEnvironment.development, AppEnvironment.production]) {
+        final policy = RoleBasedStudentAccessPolicy(
+          AppEnvironmentConfig(environment: env),
+        );
+
+        final result = await policy.apply<String>(
+          advisor: admin,
+          records: const ['s1', 's2'],
+          respondentIdSelector: (s) => s,
+        );
+
+        expect(result.isAdvisorScoped, isFalse);
+        expect(result.accessMode, StudentAccessMode.adminFull);
+        expect(result.records, equals(['s1', 's2']));
+      }
+    });
+
+    test('Approved & verified PA receives only actively assigned students', () async {
+      const policy = RoleBasedStudentAccessPolicy(
         AppEnvironmentConfig(environment: AppEnvironment.development),
       );
 
       final result = await policy.apply<String>(
-        advisor: admin,
-        records: const ['s1', 's2'],
+        advisor: approvedAdvisor,
+        records: const ['s1', 's2', 's3'],
         respondentIdSelector: (s) => s,
       );
 
-      expect(result.isAdvisorScoped, isFalse);
-      expect(result.accessMode, StudentAccessMode.developmentUnscoped);
-      expect(result.records, equals(['s1', 's2']));
+      expect(result.isAdvisorScoped, isTrue);
+      expect(result.accessMode, StudentAccessMode.advisorAssigned);
+      expect(result.records, equals(['s2']));
     });
 
-    test(
-      'DevelopmentAllStudentsPolicy rejects interviewer in Admin-only mode',
-      () {
-        const policy = DevelopmentAllStudentsPolicy(
-          AppEnvironmentConfig(environment: AppEnvironment.development),
-        );
+    test('Pending, rejected, suspended, and unverified PAs are blocked fail-closed', () {
+      const policy = RoleBasedStudentAccessPolicy(
+        AppEnvironmentConfig(environment: AppEnvironment.development),
+      );
 
-        expect(
-          () => policy.ensureAuthorized(interviewer),
-          throwsA(
-            isA<AuthorizationException>().having(
-              (e) => e.code,
-              'code',
-              AppConstants.interviewerRoleForbiddenCode,
-            ),
+      expect(
+        () => policy.ensureAuthorized(unverifiedAdvisor),
+        throwsA(
+          isA<AuthorizationException>().having(
+            (e) => e.code,
+            'code',
+            AppConstants.advisorEmailUnverifiedCode,
           ),
-        );
-      },
-    );
-
-    test(
-      'DevelopmentAllStudentsPolicy refuses execution in production',
-      () async {
-        const policy = DevelopmentAllStudentsPolicy(
-          AppEnvironmentConfig(environment: AppEnvironment.production),
-        );
-
-        expect(
-          () => policy.ensureAuthorized(admin),
-          throwsA(isA<AuthorizationException>()),
-        );
-      },
-    );
-
-    test('FailClosedProductionPolicy always blocks access', () async {
-      const policy = FailClosedProductionPolicy();
-
-      expect(policy.isAdvisorScoped, isFalse);
-      expect(
-        () => policy.ensureAuthorized(admin),
-        throwsA(isA<AuthorizationException>()),
+        ),
       );
       expect(
-        () => policy.apply<String>(
-          advisor: admin,
-          records: const ['s1'],
-          respondentIdSelector: (s) => s,
+        () => policy.ensureAuthorized(pendingAdvisor),
+        throwsA(
+          isA<AuthorizationException>().having(
+            (e) => e.code,
+            'code',
+            AppConstants.advisorPendingApprovalCode,
+          ),
         ),
-        throwsA(isA<AuthorizationException>()),
+      );
+      expect(
+        () => policy.ensureAuthorized(rejectedAdvisor),
+        throwsA(
+          isA<AuthorizationException>().having(
+            (e) => e.code,
+            'code',
+            AppConstants.advisorRejectedCode,
+          ),
+        ),
+      );
+      expect(
+        () => policy.ensureAuthorized(suspendedAdvisor),
+        throwsA(
+          isA<AuthorizationException>().having(
+            (e) => e.code,
+            'code',
+            AppConstants.advisorSuspendedCode,
+          ),
+        ),
       );
     });
 
-    test(
-      'studentAccessPolicyProvider switches policy by AppEnvironmentConfig',
-      () {
-        final devContainer = ProviderContainer(
-          overrides: [
-            appEnvironmentConfigProvider.overrideWithValue(
-              const AppEnvironmentConfig(
-                environment: AppEnvironment.development,
-              ),
-            ),
-          ],
-        );
-        addTearDown(devContainer.dispose);
-        expect(
-          devContainer.read(studentAccessPolicyProvider),
-          isA<DevelopmentAllStudentsPolicy>(),
-        );
+    test('Active linked student receives strictly their own 1:1 record only', () async {
+      const policy = RoleBasedStudentAccessPolicy(
+        AppEnvironmentConfig(environment: AppEnvironment.production),
+      );
 
-        final prodContainer = ProviderContainer(
+      final result = await policy.apply<String>(
+        advisor: activeStudent,
+        records: const ['s1', 's2', 's3'],
+        respondentIdSelector: (s) => s,
+      );
+
+      expect(result.isAdvisorScoped, isTrue);
+      expect(result.accessMode, StudentAccessMode.studentSelf);
+      expect(result.records, equals(['s1']));
+    });
+
+    test('Unlinked or inactive student is blocked fail-closed', () {
+      const policy = RoleBasedStudentAccessPolicy(
+        AppEnvironmentConfig(environment: AppEnvironment.development),
+      );
+
+      expect(
+        () => policy.ensureAuthorized(unlinkedStudent),
+        throwsA(
+          isA<AuthorizationException>().having(
+            (e) => e.code,
+            'code',
+            AppConstants.studentUnlinkedCode,
+          ),
+        ),
+      );
+    });
+
+    test('Unsupported or legacy interviewer role is blocked fail-closed', () {
+      const policy = RoleBasedStudentAccessPolicy(
+        AppEnvironmentConfig(environment: AppEnvironment.development),
+      );
+
+      expect(
+        () => policy.ensureAuthorized(unsupported),
+        throwsA(
+          isA<AuthorizationException>().having(
+            (e) => e.code,
+            'code',
+            AppConstants.unsupportedRoleForbiddenCode,
+          ),
+        ),
+      );
+    });
+
+    test('studentAccessPolicyProvider always provides RoleBasedStudentAccessPolicy', () {
+      for (final env in [AppEnvironment.development, AppEnvironment.production]) {
+        final container = ProviderContainer(
           overrides: [
             appEnvironmentConfigProvider.overrideWithValue(
-              const AppEnvironmentConfig(
-                environment: AppEnvironment.production,
-              ),
+              AppEnvironmentConfig(environment: env),
             ),
           ],
         );
-        addTearDown(prodContainer.dispose);
+        addTearDown(container.dispose);
         expect(
-          prodContainer.read(studentAccessPolicyProvider),
-          isA<FailClosedProductionPolicy>(),
+          container.read(studentAccessPolicyProvider),
+          isA<RoleBasedStudentAccessPolicy>(),
         );
-      },
-    );
+      }
+    });
   });
 }

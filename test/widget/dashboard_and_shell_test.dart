@@ -5,6 +5,7 @@ import 'package:advisight/core/constants/app_constants.dart';
 import 'package:advisight/core/errors/failure.dart';
 import 'package:advisight/core/theme/app_theme.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/auth/domain/entities/pa_registration_result.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
 import 'package:advisight/features/dashboard/presentation/pages/dashboard_screen.dart';
@@ -49,6 +50,23 @@ class _FakeAuthRepo implements AuthRepository {
   Future<void> signOut() async {
     signOutCalled = true;
   }
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {}
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {}
 }
 
 void main() {
@@ -57,7 +75,10 @@ void main() {
   final sampleAdvisor = AdvisorProfile(
     id: 'pa-1',
     fullName: 'Dr. Anisa Rahmawati',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.advisor,
+    isEmailVerified: true,
+    approvalStatus: AdvisorApprovalStatus.approved,
+    assignedRespondentIds: const {'1', '2', '3', '4'},
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
     email: 'anisa@kampus.ac.id',
@@ -207,7 +228,7 @@ void main() {
           authRepo: _FakeAuthRepo(sampleAdvisor),
           studentsOverride: (_) => StudentAccessEvaluation(
             records: students,
-            accessMode: StudentAccessMode.developmentUnscoped,
+            accessMode: StudentAccessMode.adminFull,
             isAdvisorScoped: false,
             noticeMessage: 'Mode development',
           ),
@@ -218,16 +239,15 @@ void main() {
         expect(find.byType(NavigationBar), findsOneWidget);
         expect(find.byType(NavigationRail), findsNothing);
 
-        // Role & wording checks (never Admin or Mahasiswa Bimbingan)
+        // Role & wording checks (PA-only dashboard view)
         expect(
           find.text('Selamat datang, Dr. Anisa Rahmawati'),
           findsOneWidget,
         );
         expect(find.text('Admin'), findsNothing);
-        expect(find.text('Mahasiswa Bimbingan'), findsNothing);
 
         // Total = 4, Ready = 3, Incomplete = 1; Priorities unanalyzed ("—")
-        expect(find.text('Total Mahasiswa Terdata'), findsOneWidget);
+        expect(find.text('Mahasiswa Cakupan PA'), findsOneWidget);
         expect(find.text('4'), findsOneWidget);
         expect(find.text('3'), findsOneWidget);
         expect(find.text('1'), findsOneWidget);
@@ -263,7 +283,7 @@ void main() {
         authRepo: _FakeAuthRepo(sampleAdvisor),
         studentsOverride: (_) => const StudentAccessEvaluation(
           records: [],
-          accessMode: StudentAccessMode.developmentUnscoped,
+          accessMode: StudentAccessMode.adminFull,
           isAdvisorScoped: false,
           noticeMessage: 'Mode development',
         ),
@@ -294,7 +314,7 @@ void main() {
           authRepo: _FakeAuthRepo(sampleAdvisor),
           studentsOverride: (_) => StudentAccessEvaluation(
             records: incompleteOnly,
-            accessMode: StudentAccessMode.developmentUnscoped,
+            accessMode: StudentAccessMode.adminFull,
             isAdvisorScoped: false,
             noticeMessage: 'Mode development',
           ),
@@ -323,7 +343,7 @@ void main() {
           if (attempts == 1) return completer.future;
           return const StudentAccessEvaluation(
             records: [],
-            accessMode: StudentAccessMode.developmentUnscoped,
+            accessMode: StudentAccessMode.adminFull,
             isAdvisorScoped: false,
             noticeMessage: 'Mode development',
           );
@@ -362,7 +382,7 @@ void main() {
           authRepo: fakeAuth,
           studentsOverride: (_) => const StudentAccessEvaluation(
             records: [],
-            accessMode: StudentAccessMode.developmentUnscoped,
+            accessMode: StudentAccessMode.adminFull,
             isAdvisorScoped: false,
             noticeMessage: 'Mode development',
           ),
@@ -399,7 +419,7 @@ void main() {
         expect(shellContainer.read(shellTabIndexProvider), ShellTabs.profile);
 
         // Sign out via AppBar profile popup menu
-        await tester.tap(find.byTooltip('Menu Profil Dosen PA'));
+        await tester.tap(find.byTooltip('Menu Profil Akun'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Keluar dari Akun').last);
         await tester.pumpAndSettle();

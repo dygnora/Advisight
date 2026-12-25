@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../config/app_environment_config.dart';
 import '../theme/advisight_colors.dart';
 
-/// Displays an explicit banner indicating development/testing access mode
-/// so users never mistake unscoped data for production PA-restricted data.
+/// Displays a subtle environment/access mode banner in development mode while
+/// keeping production mode clean when role-based access is active.
 class EnvironmentModeBanner extends StatelessWidget {
   const EnvironmentModeBanner({
     super.key,
@@ -20,28 +20,16 @@ class EnvironmentModeBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.advisightColors;
 
-    if (environmentConfig.isProduction && isAdvisorScoped) {
+    if (environmentConfig.isProduction) {
       return const SizedBox.shrink();
     }
 
-    final isBlockedProd = environmentConfig.isProduction && !isAdvisorScoped;
-    final scheme = theme.colorScheme;
-    final tintColor = isBlockedProd ? scheme.error : colors.brandSecondary;
-    final bgColor = isBlockedProd
-        ? scheme.errorContainer
-        : colors.surfaceSubtle;
-    final borderColor = isBlockedProd
-        ? scheme.error.withValues(alpha: 0.45)
-        : colors.cardBorder;
-    final icon = isBlockedProd
-        ? Icons.gpp_bad_outlined
-        : Icons.developer_mode_outlined;
-    final title = isBlockedProd
-        ? 'Mode Produksi Diblokir (Fail-Closed)'
-        : 'Mode Pengembangan (Opsi B — Pengujian)';
-    final description = isBlockedProd
-        ? 'Pembatasan akses mahasiswa per Dosen PA belum dikonfigurasi pada database. Akses daftar mahasiswa dinonaktifkan demi keamanan data.'
-        : 'Mode Admin-only (read-only) tanpa RLS PA di database. Pembatasan di aplikasi bukan proteksi RLS server.';
+    final title = isAdvisorScoped
+        ? 'Mode Pengembangan (Akses Terbatasi Role)'
+        : 'Mode Pengembangan (Pengujian Multi-Role)';
+    final description = isAdvisorScoped
+        ? 'Data difilter pada client sesuai role/penugasan. Pengamanan backend penuh diterapkan pada FASE 4 (RLS Supabase).'
+        : 'Akun Admin dalam mode pengembangan. Pengamanan RLS multi-role pada database production diterapkan pada FASE 4.';
 
     return Semantics(
       label: '$title: $description',
@@ -49,14 +37,18 @@ class EnvironmentModeBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: colors.surfaceSubtle,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor),
+          border: Border.all(color: colors.cardBorder),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 20, color: tintColor),
+            Icon(
+              Icons.developer_mode_outlined,
+              size: 20,
+              color: colors.brandSecondary,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -66,18 +58,14 @@ class EnvironmentModeBanner extends StatelessWidget {
                     title,
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: isBlockedProd
-                          ? scheme.onErrorContainer
-                          : tintColor,
+                      color: colors.brandSecondary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     description,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: isBlockedProd
-                          ? scheme.onErrorContainer
-                          : theme.colorScheme.onSurface,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ],

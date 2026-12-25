@@ -1,6 +1,6 @@
 import '../entities/advisor_profile.dart';
 import '../repositories/auth_repository.dart';
-import 'admin_only_auth_guard.dart';
+import 'auth_access_guard.dart';
 
 class GetCurrentAdvisorUseCase {
   const GetCurrentAdvisorUseCase(this._repository);
@@ -10,6 +10,9 @@ class GetCurrentAdvisorUseCase {
   Future<AdvisorProfile?> call() async {
     final profile = await _repository.getCurrentAdvisorProfile();
     if (profile == null) return null;
-    return ensureAdminOnlyProfile(profile: profile, repository: _repository);
+    return ensureSupportedAdvisightProfile(
+      profile: profile,
+      repository: _repository,
+    );
   }
 }

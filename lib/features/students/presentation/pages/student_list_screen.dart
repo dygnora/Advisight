@@ -78,6 +78,15 @@ class StudentListScreen extends ConsumerWidget {
           );
         }
 
+        if (advisor.isStudent) {
+          return const ErrorStateView(
+            icon: Icons.lock_outline_rounded,
+            title: 'Akses Direktori Dibatasi',
+            message:
+                'Direktori seluruh mahasiswa tidak tersedia untuk akun Mahasiswa.',
+          );
+        }
+
         try {
           policy.ensureAuthorized(advisor);
         } on AuthorizationException catch (e) {
@@ -86,7 +95,7 @@ class StudentListScreen extends ConsumerWidget {
             children: [
               EnvironmentModeBanner(
                 environmentConfig: envConfig,
-                isAdvisorScoped: policy.isAdvisorScoped,
+                isAdvisorScoped: !advisor.isAdmin,
               ),
               const SizedBox(height: 16),
               ErrorStateView(
@@ -129,7 +138,7 @@ class StudentListScreen extends ConsumerWidget {
                 children: [
                   EnvironmentModeBanner(
                     environmentConfig: envConfig,
-                    isAdvisorScoped: policy.isAdvisorScoped,
+                    isAdvisorScoped: !advisor.isAdmin,
                   ),
                   const SizedBox(height: 14),
                   directoryAsync.when(

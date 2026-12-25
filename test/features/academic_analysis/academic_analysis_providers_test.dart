@@ -104,7 +104,7 @@ void main() {
             studentFetchCount++;
             return StudentAccessEvaluation<StudentAcademicProfile>(
               records: students,
-              accessMode: StudentAccessMode.developmentUnscoped,
+              accessMode: StudentAccessMode.adminFull,
               isAdvisorScoped: false,
               noticeMessage: 'Mode development',
             );

@@ -11,7 +11,6 @@ import '../../../../core/widgets/loading_state_view.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../academic_analysis/presentation/pages/technical_diagnostics_screen.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../students/data/policies/student_access_policy_impl.dart';
 
 /// Academic Advisor (Dosen PA) profile, environment info, appearance, and logout.
 class ProfileSettingsScreen extends ConsumerWidget {
@@ -47,7 +46,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final advisorAsync = ref.watch(currentAdvisorProvider);
     final envConfig = ref.watch(appEnvironmentConfigProvider);
-    final policy = ref.watch(studentAccessPolicyProvider);
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final theme = Theme.of(context);
     final colors = context.advisightColors;
@@ -140,7 +138,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             EnvironmentModeBanner(
               environmentConfig: envConfig,
-              isAdvisorScoped: policy.isAdvisorScoped,
+              isAdvisorScoped: !(advisorAsync.asData?.value?.isAdmin ?? false),
             ),
             const SizedBox(height: 16),
             Text(

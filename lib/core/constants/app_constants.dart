@@ -6,8 +6,11 @@ class AppConstants {
   static const String appTagline = 'Smarter Insights, Better Guidance.';
   static const String appFullTitle =
       'Advisight — Sistem Pendukung Keputusan Pembimbing Akademik';
+  static const String adminRoleDisplay = 'Admin';
   static const String advisorRoleDisplay = 'Dosen Pembimbing Akademik (PA)';
   static const String advisorShortRoleDisplay = 'Dosen PA';
+  static const String studentRoleDisplay = 'Mahasiswa';
+  static const String unsupportedRoleDisplay = 'Role Tidak Didukung';
 
   // Academic domain boundaries (identical to AkademikQ, AkademikFT, AkademikFC)
   static const List<int> attendanceSemesters = [1, 2, 3, 4];
@@ -31,32 +34,85 @@ class AppConstants {
   static const double maxContentWidth = 1040.0;
   static const double maxFormWidth = 440.0;
 
-  static const String interviewerRoleForbiddenCode =
-      'ROLE_INTERVIEWER_FORBIDDEN';
-  static const String interviewerRoleRejectedMessage =
-      'Akses ditolak. Akun interviewer tidak diizinkan mengakses Advisight pada mode Admin-only.';
+  static const String unsupportedRoleForbiddenCode =
+      'ROLE_UNSUPPORTED_FORBIDDEN';
+  static const String unsupportedRoleRejectedMessage =
+      'Akses ditolak. Role akun Anda tidak didukung pada Advisight.';
+  static const String advisorEmailUnverifiedCode = 'ADVISOR_EMAIL_UNVERIFIED';
+  static const String advisorPendingApprovalCode = 'ADVISOR_PENDING_APPROVAL';
+  static const String advisorRejectedCode = 'ADVISOR_REGISTRATION_REJECTED';
+  static const String advisorSuspendedCode = 'ADVISOR_ACCOUNT_SUSPENDED';
+  static const String studentUnlinkedCode = 'STUDENT_ACCOUNT_UNLINKED';
 }
 
-/// Maps backend `public.profiles.role` values without exposing administrative
-/// or interviewer terminology in the primary PA interface.
-enum AdvisorBackendRole {
+/// Official three-role model for Advisight (`admin`, `advisor`, `student`).
+///
+/// Any legacy or unrecognized backend role (including `interviewer`) maps
+/// strictly to [AppUserRole.unsupported] and fails closed.
+enum AppUserRole {
   admin('admin'),
-  interviewer('interviewer');
+  advisor('advisor'),
+  student('student'),
+  unsupported('unsupported');
 
-  const AdvisorBackendRole(this.dbValue);
+  const AppUserRole(this.dbValue);
   final String dbValue;
 
-  String get advisorDisplayLabel => AppConstants.advisorRoleDisplay;
+  String get displayLabel {
+    switch (this) {
+      case AppUserRole.admin:
+        return AppConstants.adminRoleDisplay;
+      case AppUserRole.advisor:
+        return AppConstants.advisorRoleDisplay;
+      case AppUserRole.student:
+        return AppConstants.studentRoleDisplay;
+      case AppUserRole.unsupported:
+        return AppConstants.unsupportedRoleDisplay;
+    }
+  }
 
-  /// Only accounts with backend role `admin` may sign in and inspect data in
-  /// Admin-only mode. Client-side restriction; backend RLS remains unchanged.
-  bool get isAllowedInAdminOnlyMode => this == AdvisorBackendRole.admin;
+  bool get isSupported => this != AppUserRole.unsupported;
 
-  static AdvisorBackendRole fromDb(String value) {
-    return AdvisorBackendRole.values.firstWhere(
-      (e) => e.dbValue == value.trim().toLowerCase(),
-      orElse: () => AdvisorBackendRole.interviewer,
-    );
+  static AppUserRole fromDb(String? value) {
+    final normalized = value?.trim().toLowerCase() ?? '';
+    switch (normalized) {
+      case 'admin':
+        return AppUserRole.admin;
+      case 'advisor':
+        return AppUserRole.advisor;
+      case 'student':
+        return AppUserRole.student;
+      default:
+        return AppUserRole.unsupported;
+    }
+  }
+}
+
+/// Approval lifecycle for self-registered Dosen PA accounts (`public.advisors`).
+enum AdvisorApprovalStatus {
+  pending('PENDING'),
+  approved('APPROVED'),
+  rejected('REJECTED'),
+  suspended('SUSPENDED'),
+  unknown('UNKNOWN');
+
+  const AdvisorApprovalStatus(this.dbValue);
+  final String dbValue;
+
+  static AdvisorApprovalStatus fromDb(String? value) {
+    final normalized = value?.trim().toUpperCase() ?? '';
+    switch (normalized) {
+      case 'PENDING':
+        return AdvisorApprovalStatus.pending;
+      case 'APPROVED':
+        return AdvisorApprovalStatus.approved;
+      case 'REJECTED':
+        return AdvisorApprovalStatus.rejected;
+      case 'SUSPENDED':
+        return AdvisorApprovalStatus.suspended;
+      default:
+        return AdvisorApprovalStatus.unknown;
+    }
   }
 }
 

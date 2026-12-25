@@ -9,13 +9,17 @@ import 'core/widgets/error_state_view.dart';
 import 'core/widgets/loading_state_view.dart';
 import 'features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import 'features/academic_analysis/presentation/providers/pdf_export_provider.dart';
+import 'features/admin/presentation/providers/admin_providers.dart';
 import 'features/auth/domain/entities/advisor_profile.dart';
+import 'features/auth/presentation/pages/advisor_registration_status_screen.dart';
 import 'features/auth/presentation/pages/login_screen.dart';
 import 'features/auth/presentation/providers/auth_providers.dart';
 import 'features/dashboard/presentation/pages/main_shell_screen.dart';
 import 'features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'features/splash/presentation/pages/splash_screen.dart';
+import 'features/student_portal/presentation/pages/student_portal_screen.dart';
 import 'features/students/presentation/providers/student_directory_providers.dart';
+import 'features/students/presentation/providers/student_providers.dart';
 
 /// Root Material 3 application widget for Advisight.
 class AdvisightApp extends ConsumerWidget {
@@ -96,6 +100,15 @@ class AuthGate extends ConsumerWidget {
     ref.invalidate(studentDirectoryFilterProvider);
     ref.invalidate(selectedStudentIdProvider);
     ref.invalidate(pdfExportControllerProvider);
+    ref.invalidate(studentAcademicProfilesProvider);
+    ref.invalidate(dashboardFuzzyBatchProvider);
+    ref.invalidate(paRegistrationControllerProvider);
+    ref.invalidate(advisorStatusControllerProvider);
+    ref.invalidate(adminAdvisorsListProvider);
+    ref.invalidate(adminUnlinkedRespondentsProvider);
+    ref.invalidate(adminLinkedStudentsProvider);
+    ref.invalidate(adminAssignmentCandidatesProvider);
+    ref.invalidate(adminAssignmentHistoryProvider);
   }
 
   @override
@@ -128,10 +141,46 @@ class AuthGate extends ConsumerWidget {
         if (!isAuthenticated) {
           return const LoginScreen();
         }
-        return const MainShellScreen();
+        final profileAsync = ref.watch(currentAdvisorProvider);
+        return profileAsync.when(
+          data: (profile) {
+            if (profile == null || profile.isUnsupportedRole) {
+              return Scaffold(
+                body: ErrorStateView(
+                  icon: Icons.lock_outline_rounded,
+                  title: 'Akses Advisight Ditolak',
+                  message: profile == null
+                      ? 'Profil akun tidak ditemukan atau tidak memiliki otorisasi.'
+                      : AppConstants.unsupportedRoleRejectedMessage,
+                  retryLabel: 'Keluar',
+                  onRetry: () => ref.read(signOutAdvisorUseCaseProvider).call(),
+                ),
+              );
+            }
+            if (profile.isAdvisor && !profile.isApprovedAdvisor) {
+              return AdvisorRegistrationStatusScreen(profile: profile);
+            }
+            if (profile.isStudent) {
+              return StudentPortalShellScreen(profile: profile);
+            }
+            return const MainShellScreen();
+          },
+          loading: () => const Scaffold(
+            body: LoadingStateView(message: 'Memeriksa profil dan otorisasi...'),
+          ),
+          error: (err, _) => Scaffold(
+            body: ErrorStateView(
+              icon: Icons.lock_outline_rounded,
+              title: 'Gagal Memuat Profil Akun',
+              message: err.toString(),
+              retryLabel: 'Keluar',
+              onRetry: () => ref.read(signOutAdvisorUseCaseProvider).call(),
+            ),
+          ),
+        );
       },
       loading: () => const Scaffold(
-        body: LoadingStateView(message: 'Memeriksa sesi Dosen PA...'),
+        body: LoadingStateView(message: 'Memeriksa sesi pengguna...'),
       ),
       error: (err, _) => Scaffold(
         body: ErrorStateView(

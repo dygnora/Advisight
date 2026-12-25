@@ -76,6 +76,14 @@ class StudentDetailScreen extends ConsumerWidget {
             );
           }
 
+          if (advisor.isStudent && advisor.linkedRespondentId != studentId) {
+            return const ErrorStateView(
+              icon: Icons.lock_outline_rounded,
+              title: 'Akses Data Mahasiswa Dibatasi',
+              message: 'Anda hanya dapat melihat data akademik milik sendiri.',
+            );
+          }
+
           try {
             policy.ensureAuthorized(advisor);
           } on AuthorizationException catch (e) {
@@ -84,7 +92,7 @@ class StudentDetailScreen extends ConsumerWidget {
               children: [
                 EnvironmentModeBanner(
                   environmentConfig: envConfig,
-                  isAdvisorScoped: policy.isAdvisorScoped,
+                  isAdvisorScoped: !advisor.isAdmin,
                 ),
                 const SizedBox(height: 16),
                 ErrorStateView(
@@ -145,7 +153,7 @@ class StudentDetailScreen extends ConsumerWidget {
                 children: [
                   EnvironmentModeBanner(
                     environmentConfig: envConfig,
-                    isAdvisorScoped: policy.isAdvisorScoped,
+                    isAdvisorScoped: !advisor.isAdmin,
                   ),
                   const SizedBox(height: 14),
                   _ContextualStudentHeroCard(

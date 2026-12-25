@@ -6,6 +6,7 @@ import '../../../../core/network/supabase_service.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/entities/advisor_profile.dart';
+import '../../domain/entities/pa_registration_result.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/get_current_advisor_usecase.dart';
 import '../../domain/usecases/sign_in_advisor_usecase.dart';
@@ -35,14 +36,15 @@ final getCurrentAdvisorUseCaseProvider = Provider<GetCurrentAdvisorUseCase>((
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// Emits `true` when an active authenticated PA session exists.
+/// Emits `true` when an active authenticated session exists.
 final authSessionStreamProvider = StreamProvider<bool>((ref) async* {
   final repo = ref.watch(authRepositoryProvider);
   yield repo.isAuthenticated;
   yield* repo.watchAuthenticatedState();
 });
 
-/// Resolves the authenticated Dosen PA profile from `public.profiles`.
+/// Resolves the authenticated Advisight profile from `public.profiles` and
+/// role-specific metadata tables.
 final currentAdvisorProvider = FutureProvider<AdvisorProfile?>((ref) async {
   final isSignedIn = ref.watch(authSessionStreamProvider).value ?? false;
   if (!isSignedIn) return null;
@@ -97,3 +99,180 @@ class LoginController extends Notifier<LoginState> {
 final loginControllerProvider = NotifierProvider<LoginController, LoginState>(
   LoginController.new,
 );
+
+class PaRegistrationState {
+  const PaRegistrationState({
+    this.isSubmitting = false,
+    this.errorMessage,
+    this.result,
+  });
+
+  final bool isSubmitting;
+  final String? errorMessage;
+  final PaRegistrationResult? result;
+
+  PaRegistrationState copyWith({
+    bool? isSubmitting,
+    String? errorMessage,
+    PaRegistrationResult? result,
+    bool clearError = false,
+    bool clearResult = false,
+  }) {
+    return PaRegistrationState(
+      isSubmitting: isSubmitting ?? this.isSubmitting,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      result: clearResult ? null : (result ?? this.result),
+    );
+  }
+}
+
+class PaRegistrationController extends Notifier<PaRegistrationState> {
+  @override
+  PaRegistrationState build() => const PaRegistrationState();
+
+  Future<bool> register({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) async {
+    if (state.isSubmitting) return false;
+    state = state.copyWith(
+      isSubmitting: true,
+      clearError: true,
+      clearResult: true,
+    );
+    try {
+      final result = await ref.read(authRepositoryProvider).registerAdvisor(
+            fullName: fullName,
+            email: email,
+            password: password,
+            identityNote: identityNote,
+          );
+      state = PaRegistrationState(isSubmitting: false, result: result);
+      return true;
+    } on Failure catch (failure) {
+      state = PaRegistrationState(
+        isSubmitting: false,
+        errorMessage: failure.message,
+      );
+      return false;
+    } catch (e) {
+      state = PaRegistrationState(
+        isSubmitting: false,
+        errorMessage: ErrorMapper.map(e).message,
+      );
+      return false;
+    }
+  }
+
+  void clear() {
+    state = const PaRegistrationState();
+  }
+
+  void clearError() {
+    if (state.errorMessage != null) {
+      state = state.copyWith(clearError: true);
+    }
+  }
+}
+
+final paRegistrationControllerProvider =
+    NotifierProvider<PaRegistrationController, PaRegistrationState>(
+      PaRegistrationController.new,
+    );
+
+class AdvisorStatusState {
+  const AdvisorStatusState({
+    this.isBusy = false,
+    this.errorMessage,
+    this.feedbackMessage,
+  });
+
+  final bool isBusy;
+  final String? errorMessage;
+  final String? feedbackMessage;
+}
+
+class AdvisorStatusController extends Notifier<AdvisorStatusState> {
+  @override
+  AdvisorStatusState build() => const AdvisorStatusState();
+
+  Future<void> refreshStatus() async {
+    if (state.isBusy) return;
+    state = const AdvisorStatusState(isBusy: true);
+    try {
+      ref.invalidate(currentAdvisorProvider);
+      await ref.read(currentAdvisorProvider.future);
+      state = const AdvisorStatusState(
+        isBusy: false,
+        feedbackMessage: 'Status akun terbaru telah diperiksa.',
+      );
+    } on Failure catch (f) {
+      state = AdvisorStatusState(isBusy: false, errorMessage: f.message);
+    } catch (e) {
+      state = AdvisorStatusState(
+        isBusy: false,
+        errorMessage: ErrorMapper.map(e).message,
+      );
+    }
+  }
+
+  Future<void> resendVerificationEmail(String email) async {
+    if (state.isBusy) return;
+    state = const AdvisorStatusState(isBusy: true);
+    try {
+      await ref.read(authRepositoryProvider).resendVerificationEmail(
+            email: email,
+          );
+      state = AdvisorStatusState(
+        isBusy: false,
+        feedbackMessage:
+            'Tautan verifikasi email telah dikirim ulang ke ${email.trim()}.',
+      );
+    } on Failure catch (f) {
+      state = AdvisorStatusState(isBusy: false, errorMessage: f.message);
+    } catch (e) {
+      state = AdvisorStatusState(
+        isBusy: false,
+        errorMessage: ErrorMapper.map(e).message,
+      );
+    }
+  }
+
+  Future<bool> resubmitRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {
+    if (state.isBusy) return false;
+    state = const AdvisorStatusState(isBusy: true);
+    try {
+      await ref.read(authRepositoryProvider).resubmitAdvisorRegistration(
+            fullName: fullName,
+            identityNote: identityNote,
+          );
+      ref.invalidate(currentAdvisorProvider);
+      await ref.read(currentAdvisorProvider.future);
+      state = const AdvisorStatusState(
+        isBusy: false,
+        feedbackMessage:
+            'Pengajuan ulang berhasil dikirim. Akun kembali berstatus menunggu persetujuan Admin.',
+      );
+      return true;
+    } on Failure catch (f) {
+      state = AdvisorStatusState(isBusy: false, errorMessage: f.message);
+      return false;
+    } catch (e) {
+      state = AdvisorStatusState(
+        isBusy: false,
+        errorMessage: ErrorMapper.map(e).message,
+      );
+      return false;
+    }
+  }
+}
+
+final advisorStatusControllerProvider =
+    NotifierProvider<AdvisorStatusController, AdvisorStatusState>(
+      AdvisorStatusController.new,
+    );

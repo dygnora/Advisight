@@ -1,8 +1,7 @@
 import '../../../auth/domain/entities/advisor_profile.dart';
 
-/// Indicates whether the active student access policy restricts data by
-/// advisor-student assignment or runs in unscoped development testing mode.
-enum StudentAccessMode { developmentUnscoped, productionAdvisorScoped }
+/// Indicates how academic student records are scoped for the signed-in role.
+enum StudentAccessMode { adminFull, advisorAssigned, studentSelf }
 
 class StudentAccessEvaluation<T> {
   const StudentAccessEvaluation({
@@ -18,11 +17,8 @@ class StudentAccessEvaluation<T> {
   final String noticeMessage;
 }
 
-/// Policy contract governing which students an authenticated Dosen PA may view.
-///
-/// Designed so the temporary development-only [DevelopmentAllStudentsPolicy]
-/// can be replaced cleanly with `AssignedAdvisorPolicy` once PA-student mapping
-/// and RLS policies are approved in Supabase.
+/// Policy contract governing which students an authenticated user may view
+/// based strictly on their role and verified assignments/links.
 abstract class StudentAccessPolicy {
   StudentAccessMode get accessMode;
   bool get isAdvisorScoped;

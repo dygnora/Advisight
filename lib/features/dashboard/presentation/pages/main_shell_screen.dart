@@ -4,32 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/advisight_brand_mark.dart';
+import '../../../admin/presentation/pages/admin_management_hub_screen.dart';
+import '../../../auth/presentation/pages/advisor_registration_status_screen.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../profile/presentation/pages/profile_settings_screen.dart';
+import '../../../student_portal/presentation/pages/student_portal_screen.dart';
 import '../../../students/presentation/pages/student_list_screen.dart';
 import '../providers/dashboard_providers.dart';
 import 'dashboard_screen.dart';
 
 enum _ShellProfileMenuAction { openProfile, signOut }
 
-/// Authenticated adaptive 3-destination shell for Academic Advisors (Dosen PA).
-///
-/// Uses a bottom [NavigationBar] on mobile (`< 760px`) and an adaptive
-/// [NavigationRail] on tablet/desktop (`>= 760px`).
+/// Authenticated adaptive shell for Admin (4 destinations including Manajemen)
+/// and approved Dosen PA (3 destinations). Delegates Students directly to
+/// [StudentPortalShellScreen] and unapproved PAs to
+/// [AdvisorRegistrationStatusScreen].
 class MainShellScreen extends ConsumerWidget {
   const MainShellScreen({super.key});
-
-  static const _subtitles = [
-    'Ringkasan Pendampingan',
-    'Direktori Mahasiswa',
-    'Profil & Pengaturan',
-  ];
-
-  static const _pages = <Widget>[
-    DashboardScreen(),
-    StudentListScreen(),
-    ProfileSettingsScreen(),
-  ];
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
@@ -37,7 +28,7 @@ class MainShellScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar dari Akun?'),
         content: const Text(
-          'Sesi Dosen Pembimbing Akademik akan diakhiri pada perangkat ini.',
+          'Sesi akun Anda akan diakhiri pada perangkat ini.',
         ),
         actions: [
           TextButton(
@@ -59,13 +50,39 @@ class MainShellScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedIndex = ref.watch(shellTabIndexProvider);
-    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final advisorAsync = ref.watch(currentAdvisorProvider);
-    final advisorName = advisorAsync.maybeWhen(
-      data: (advisor) => advisor?.fullName,
-      orElse: () => null,
-    );
+    final advisor = advisorAsync.asData?.value;
+
+    if (advisor != null && advisor.isStudent) {
+      return StudentPortalShellScreen(profile: advisor);
+    }
+    if (advisor != null && advisor.isAdvisor && !advisor.isApprovedAdvisor) {
+      return AdvisorRegistrationStatusScreen(profile: advisor);
+    }
+
+    final isAdmin = advisor?.isAdmin ?? false;
+    final rawSelectedIndex = ref.watch(shellTabIndexProvider);
+    final maxIndex = isAdmin ? ShellTabs.adminManagement : ShellTabs.profile;
+    final selectedIndex =
+        rawSelectedIndex > maxIndex ? ShellTabs.dashboard : rawSelectedIndex;
+
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final advisorName = advisor?.fullName;
+    final roleLabel = advisor?.displayRoleLabel ?? AppConstants.advisorRoleDisplay;
+
+    final subtitles = <String>[
+      'Ringkasan Pendampingan',
+      'Direktori Mahasiswa',
+      'Profil & Pengaturan',
+      if (isAdmin) 'Manajemen Akun & Penugasan',
+    ];
+
+    final pages = <Widget>[
+      const DashboardScreen(),
+      const StudentListScreen(),
+      const ProfileSettingsScreen(),
+      if (isAdmin) const AdminManagementHubScreen(),
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -74,7 +91,7 @@ class MainShellScreen extends ConsumerWidget {
 
         final bodyContent = IndexedStack(
           index: selectedIndex,
-          children: _pages,
+          children: pages,
         );
 
         return Scaffold(
@@ -91,7 +108,7 @@ class MainShellScreen extends ConsumerWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  _subtitles[selectedIndex],
+                  subtitles[selectedIndex],
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -111,7 +128,7 @@ class MainShellScreen extends ConsumerWidget {
                 ),
               ),
               PopupMenuButton<_ShellProfileMenuAction>(
-                tooltip: 'Menu Profil Dosen PA',
+                tooltip: 'Menu Profil Akun',
                 icon: const Icon(Icons.account_circle_outlined),
                 onSelected: (action) {
                   switch (action) {
@@ -136,7 +153,7 @@ class MainShellScreen extends ConsumerWidget {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          AppConstants.advisorShortRoleDisplay,
+                          roleLabel,
                           style: Theme.of(ctx).textTheme.bodySmall,
                         ),
                       ],
@@ -149,7 +166,7 @@ class MainShellScreen extends ConsumerWidget {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.person_outline_rounded),
-                      title: Text('Profil Dosen PA'),
+                      title: Text('Profil Akun'),
                     ),
                   ),
                   PopupMenuItem<_ShellProfileMenuAction>(
@@ -185,22 +202,28 @@ class MainShellScreen extends ConsumerWidget {
                       onDestinationSelected: (index) => ref
                           .read(shellTabIndexProvider.notifier)
                           .setTab(index),
-                      destinations: const [
-                        NavigationRailDestination(
+                      destinations: [
+                        const NavigationRailDestination(
                           icon: Icon(Icons.dashboard_outlined),
                           selectedIcon: Icon(Icons.dashboard_rounded),
                           label: Text('Dashboard'),
                         ),
-                        NavigationRailDestination(
+                        const NavigationRailDestination(
                           icon: Icon(Icons.people_outline_rounded),
                           selectedIcon: Icon(Icons.people_rounded),
                           label: Text('Mahasiswa'),
                         ),
-                        NavigationRailDestination(
+                        const NavigationRailDestination(
                           icon: Icon(Icons.person_outline_rounded),
                           selectedIcon: Icon(Icons.person_rounded),
                           label: Text('Profil'),
                         ),
+                        if (isAdmin)
+                          const NavigationRailDestination(
+                            icon: Icon(Icons.admin_panel_settings_outlined),
+                            selectedIcon: Icon(Icons.admin_panel_settings_rounded),
+                            label: Text('Manajemen'),
+                          ),
                       ],
                     ),
                     const VerticalDivider(width: 1),
@@ -214,22 +237,28 @@ class MainShellScreen extends ConsumerWidget {
                   selectedIndex: selectedIndex,
                   onDestinationSelected: (index) =>
                       ref.read(shellTabIndexProvider.notifier).setTab(index),
-                  destinations: const [
-                    NavigationDestination(
+                  destinations: [
+                    const NavigationDestination(
                       icon: Icon(Icons.dashboard_outlined),
                       selectedIcon: Icon(Icons.dashboard_rounded),
                       label: 'Dashboard',
                     ),
-                    NavigationDestination(
+                    const NavigationDestination(
                       icon: Icon(Icons.people_outline_rounded),
                       selectedIcon: Icon(Icons.people_rounded),
                       label: 'Mahasiswa',
                     ),
-                    NavigationDestination(
+                    const NavigationDestination(
                       icon: Icon(Icons.person_outline_rounded),
                       selectedIcon: Icon(Icons.person_rounded),
                       label: 'Profil',
                     ),
+                    if (isAdmin)
+                      const NavigationDestination(
+                        icon: Icon(Icons.admin_panel_settings_outlined),
+                        selectedIcon: Icon(Icons.admin_panel_settings_rounded),
+                        label: 'Manajemen',
+                      ),
                   ],
                 ),
         );

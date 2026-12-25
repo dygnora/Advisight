@@ -13,6 +13,7 @@ import 'package:advisight/features/academic_analysis/presentation/pages/academic
 import 'package:advisight/features/academic_analysis/presentation/providers/academic_analysis_providers.dart';
 import 'package:advisight/features/academic_analysis/presentation/providers/pdf_export_provider.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/auth/domain/entities/pa_registration_result.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
 import 'package:advisight/features/dashboard/presentation/pages/main_shell_screen.dart';
@@ -58,6 +59,23 @@ class _FakeAuthRepo implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {}
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {}
 }
 
 class _ThrowingFuzzyUseCase extends EvaluateFuzzyTsukamotoUseCase {
@@ -118,7 +136,7 @@ void main() {
   final sampleAdvisor = AdvisorProfile(
     id: 'pa-1',
     fullName: 'Dr. Anisa Rahmawati',
-    backendRole: AdvisorBackendRole.admin,
+    role: AppUserRole.admin,
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
     email: 'anisa@kampus.ac.id',
@@ -227,7 +245,7 @@ void main() {
           studentAcademicProfilesProvider.overrideWith(
             (_) => StudentAccessEvaluation(
               records: students,
-              accessMode: StudentAccessMode.developmentUnscoped,
+              accessMode: StudentAccessMode.adminFull,
               isAdvisorScoped: false,
               noticeMessage: 'Mode development',
             ),
@@ -448,6 +466,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Status Analisis: Tidak Tersedia'), findsOneWidget);
+        await scrollInReport(
+          tester,
+          find.textContaining('Periksa dan lengkapi data IPK'),
+        );
         expect(
           find.textContaining('Periksa dan lengkapi data IPK'),
           findsOneWidget,
@@ -555,7 +577,7 @@ void main() {
                 if (attempts == 1) return completer.future;
                 return StudentAccessEvaluation(
                   records: [student],
-                  accessMode: StudentAccessMode.developmentUnscoped,
+                  accessMode: StudentAccessMode.adminFull,
                   isAdvisorScoped: false,
                   noticeMessage: 'Mode development',
                 );
@@ -648,7 +670,7 @@ void main() {
                 if (attempts == 1) return completer.future;
                 return StudentAccessEvaluation(
                   records: students,
-                  accessMode: StudentAccessMode.developmentUnscoped,
+                  accessMode: StudentAccessMode.adminFull,
                   isAdvisorScoped: false,
                   noticeMessage: 'Mode development',
                 );
@@ -902,7 +924,7 @@ void main() {
     );
 
     testWidgets(
-      'hides Ekspor PDF action completely when PA access is blocked by fail-closed production policy (FASE 6C)',
+      'hides Ekspor PDF action completely when PA access is blocked by fail-closed policy (FASE 6C)',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -911,12 +933,17 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
+        final pendingAdvisor = sampleAdvisor.copyWith(
+          role: AppUserRole.advisor,
+          approvalStatus: AdvisorApprovalStatus.pending,
+        );
+
         await tester.pumpWidget(
           ProviderScope(
             retry: (_, _) => null,
             overrides: [
               authRepositoryProvider.overrideWithValue(
-                _FakeAuthRepo(sampleAdvisor),
+                _FakeAuthRepo(pendingAdvisor),
               ),
               appEnvironmentConfigProvider.overrideWithValue(
                 const AppEnvironmentConfig(

@@ -5,8 +5,10 @@ import 'package:advisight/core/constants/app_constants.dart';
 import 'package:advisight/core/errors/failure.dart';
 import 'package:advisight/core/theme/app_theme.dart';
 import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/auth/domain/entities/pa_registration_result.dart';
 import 'package:advisight/features/auth/domain/repositories/auth_repository.dart';
 import 'package:advisight/features/auth/presentation/pages/login_screen.dart';
+import 'package:advisight/features/auth/presentation/pages/pa_registration_screen.dart';
 import 'package:advisight/features/auth/presentation/providers/auth_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,7 +46,7 @@ class _FakeAuthRepository implements AuthRepository {
     return AdvisorProfile(
       id: 'advisor-1',
       fullName: 'Dr. Budi Santoso',
-      backendRole: AdvisorBackendRole.admin,
+      role: AppUserRole.admin,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
       email: email,
@@ -56,11 +58,28 @@ class _FakeAuthRepository implements AuthRepository {
     _signedIn = false;
     _controller.add(false);
   }
+
+  @override
+  Future<PaRegistrationResult> registerAdvisor({
+    required String fullName,
+    required String email,
+    required String password,
+    String? identityNote,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {}
+
+  @override
+  Future<void> resubmitAdvisorRegistration({
+    required String fullName,
+    String? identityNote,
+  }) async {}
 }
 
 void main() {
   testWidgets(
-    'LoginScreen renders PA-only form without student/NIM login and validates input',
+    'LoginScreen renders three-role sign-in form without NIM lookup and provides PA registration navigation',
     (tester) async {
       final fakeRepo = _FakeAuthRepository(shouldFailSignIn: true);
 
@@ -83,13 +102,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('Masuk Dosen Pembimbing Akademik'), findsOneWidget);
+      expect(find.text('Masuk ke Advisight'), findsOneWidget);
       expect(find.text(AppConstants.appTagline), findsOneWidget);
       expect(find.textContaining('NIM'), findsNothing);
-      expect(find.textContaining('Registrasi'), findsNothing);
-      expect(find.textContaining('Mahasiswa'), findsNothing);
+      expect(find.text('Daftar sebagai Dosen PA'), findsOneWidget);
 
-      final submitButton = find.text('Masuk sebagai Dosen PA');
+      final submitButton = find.text('Masuk');
 
       // Trigger validation with empty fields
       await tester.ensureVisible(submitButton);
@@ -106,7 +124,7 @@ void main() {
 
       // Fill valid email & password and verify error mapping
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Email Dosen PA'),
+        find.widgetWithText(TextFormField, 'Email Akun'),
         'dosen@kampus.ac.id',
       );
       await tester.enterText(
@@ -119,6 +137,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Email atau kata sandi tidak sesuai.'), findsOneWidget);
+
+      // Navigate to PA registration screen
+      final regButton = find.text('Daftar sebagai Dosen PA');
+      await tester.ensureVisible(regButton);
+      await tester.tap(regButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(PaRegistrationScreen), findsOneWidget);
     },
   );
 }

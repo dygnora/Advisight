@@ -9,6 +9,7 @@ import '../../../../core/validators/app_validators.dart';
 import '../../../../core/widgets/advisight_brand_mark.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../providers/auth_providers.dart';
+import 'pa_registration_screen.dart';
 
 /// Exclusive authentication screen for Academic Advisors (Dosen PA).
 ///
@@ -114,14 +115,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  'Masuk Dosen Pembimbing Akademik',
+                                  'Masuk ke Advisight',
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Akses khusus Dosen PA untuk pemantauan akademik dan rencana pendampingan mahasiswa.',
+                                  'Masuk menggunakan akun Admin, Dosen Pembimbing Akademik (PA), atau akun Mahasiswa yang telah dibuatkan Admin.',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),
@@ -178,7 +179,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       .clearError(),
                                   validator: AppValidators.email,
                                   decoration: const InputDecoration(
-                                    labelText: 'Email Dosen PA',
+                                    labelText: 'Email Akun',
                                     hintText: 'nama@kampus.ac.id',
                                     prefixIcon: Icon(Icons.email_outlined),
                                   ),
@@ -239,7 +240,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   label: Text(
                                     loginState.isLoading
                                         ? 'Memverifikasi...'
-                                        : 'Masuk sebagai Dosen PA',
+                                        : 'Masuk',
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: loginState.isLoading
+                                      ? null
+                                      : () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  const PaRegistrationScreen(),
+                                            ),
+                                          );
+                                        },
+                                  icon: const Icon(
+                                    Icons.person_add_alt_1_outlined,
+                                  ),
+                                  label: const Text('Daftar sebagai Dosen PA'),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Akun Mahasiswa dibuatkan oleh Admin menggunakan data responden AkademikQ yang terdaftar.',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],

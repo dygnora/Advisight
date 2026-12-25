@@ -114,6 +114,17 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
           );
         }
 
+        if (advisor.isStudent && advisor.linkedRespondentId != studentId) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Laporan Analisis Akademik')),
+            body: const ErrorStateView(
+              icon: Icons.lock_outline_rounded,
+              title: 'Akses Laporan Analisis Dibatasi',
+              message: 'Anda hanya dapat mengakses laporan analisis milik sendiri.',
+            ),
+          );
+        }
+
         try {
           policy.ensureAuthorized(advisor);
         } on AuthorizationException catch (e) {
@@ -124,7 +135,7 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
               children: [
                 EnvironmentModeBanner(
                   environmentConfig: envConfig,
-                  isAdvisorScoped: policy.isAdvisorScoped,
+                  isAdvisorScoped: !advisor.isAdmin,
                 ),
                 const SizedBox(height: 16),
                 ErrorStateView(
@@ -222,7 +233,7 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                     children: [
                       EnvironmentModeBanner(
                         environmentConfig: envConfig,
-                        isAdvisorScoped: policy.isAdvisorScoped,
+                        isAdvisorScoped: !advisor.isAdmin,
                       ),
                       const SizedBox(height: 14),
                       ReportHeaderCard(
