@@ -37,6 +37,7 @@ export interface NimLoginDeps {
     internalEmail: string;
     password: string;
   }): Promise<{ session?: AuthSessionTokens; invalidCredentials?: boolean; error?: string }>;
+  reconcileInitialPasswordChanged?(userId: string): Promise<boolean>;
 }
 
 export interface HandlerHttpResponse {
@@ -111,6 +112,22 @@ export async function handleStudentNimLogin(
 
   await Promise.all([deps.clearFailures(nimBucket), deps.clearFailures(ipBucket)]);
 
+  let initialReminder = account.initialPasswordChangeRecommended;
+  if (
+    initialReminder &&
+    password.trim() !== account.loginNim.trim() &&
+    deps.reconcileInitialPasswordChanged
+  ) {
+    try {
+      const reconciled = await deps.reconcileInitialPasswordChanged(account.userId);
+      if (reconciled) {
+        initialReminder = false;
+      }
+    } catch {
+      // Rekonsiliasi bersifat best-effort agar login yang valid tetap berjalan.
+    }
+  }
+
   // Jangan pernah mengembalikan internalEmail ataupun password.
   return {
     status: 200,
@@ -122,8 +139,7 @@ export async function handleStudentNimLogin(
       user_id: account.userId,
       respondent_id: account.respondentId,
       login_nim: account.loginNim,
-      initial_password_change_recommended:
-        account.initialPasswordChangeRecommended,
+      initial_password_change_recommended: initialReminder,
     },
   };
 }

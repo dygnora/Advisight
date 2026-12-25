@@ -9,11 +9,13 @@ import '../../../../core/widgets/environment_mode_banner.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
 import '../../../../core/widgets/section_header.dart';
+import '../../../auth/domain/entities/advisor_profile.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../forward_chaining/domain/entities/fc_models.dart';
 import '../../../forward_chaining/presentation/providers/fc_providers.dart';
 import '../../../students/data/policies/student_access_policy_impl.dart';
 import '../../../students/domain/entities/student_academic_profile.dart';
+import '../../../students/domain/policies/student_access_policy.dart';
 import '../../../students/presentation/providers/student_providers.dart';
 import '../../domain/entities/academic_analysis_report.dart';
 import '../../domain/entities/pdf_export_result.dart';
@@ -53,10 +55,18 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
     WidgetRef ref,
     AcademicAnalysisReport report,
     KnowledgeBase knowledgeBase,
+    AdvisorProfile actor,
+    StudentAccessPolicy accessPolicy,
   ) async {
     final result = await ref
         .read(pdfExportControllerProvider.notifier)
-        .exportReport(report, knowledgeBase: knowledgeBase);
+        .exportReport(
+          report,
+          knowledgeBase: knowledgeBase,
+          actor: actor,
+          accessPolicy: accessPolicy,
+          advisorName: actor.isAdvisor ? actor.fullName : null,
+        );
     if (!context.mounted) return;
 
     final exportState = ref.read(pdfExportControllerProvider);
@@ -171,6 +181,8 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                           ref,
                           currentReport,
                           knowledgeBase,
+                          advisor,
+                          policy,
                         ),
                   icon: pdfExportState.isExporting
                       ? const SizedBox(
@@ -245,6 +257,8 @@ class AcademicAnalysisReportScreen extends ConsumerWidget {
                           ref,
                           report,
                           knowledgeBase,
+                          advisor,
+                          policy,
                         ),
                         isExportingPdf: pdfExportState.isExporting,
                       ),

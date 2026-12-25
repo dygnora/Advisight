@@ -40,6 +40,7 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
     AcademicAnalysisReport report, {
     KnowledgeBase? knowledgeBase,
     DateTime? generatedAt,
+    String? advisorName,
   }) async {
     final timestamp = generatedAt ?? DateTime.now();
     final fileName = AcademicReportPdfFormatter.buildReportFileName(
@@ -53,6 +54,7 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
         report,
         knowledgeBase: knowledgeBase,
         generatedAt: timestamp,
+        advisorName: advisorName,
       );
     } catch (_) {
       throw const ServerException(

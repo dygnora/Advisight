@@ -236,7 +236,7 @@ class _DashboardDataContent extends ConsumerWidget {
               title: 'Ringkasan Statistik Akademik',
               subtitle: isAdvisorScoped
                   ? 'Berdasarkan mahasiswa dalam cakupan Dosen PA Anda'
-                  : 'Berdasarkan seluruh data mahasiswa terdata (mode pengujian)',
+                  : 'Berdasarkan seluruh data mahasiswa dalam pengelolaan Admin',
             ),
             const SizedBox(height: 12),
             _StatsGrid(

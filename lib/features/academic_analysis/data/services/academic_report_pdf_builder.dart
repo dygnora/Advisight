@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../forward_chaining/domain/config/default_knowledge_base.dart';
 import '../../../forward_chaining/domain/entities/fc_models.dart';
 import '../../../fuzzy_tsukamoto/domain/entities/fuzzy_models.dart';
+import '../../../students/domain/entities/data_completeness.dart';
 import '../../domain/entities/academic_analysis_report.dart';
 import '../../domain/services/academic_report_pdf_formatter.dart';
 import 'pdf_font_loader.dart';
@@ -61,6 +62,7 @@ class AcademicReportPdfBuilder {
     KnowledgeBase? knowledgeBase,
     DateTime? generatedAt,
     PdfFontBundle? fontBundle,
+    String? advisorName,
   }) async {
     final fonts = fontBundle ?? await _fontLoader.load();
     final kb = knowledgeBase ?? DefaultKnowledgeBase.simulationDraft;
@@ -89,11 +91,19 @@ class AcademicReportPdfBuilder {
         build: (context) => [
           _buildCoverBanner(report, createdAt, safe),
           pw.SizedBox(height: 12),
-          _buildStudentIdentitySection(report.student, safe),
+          _buildStudentIdentitySection(
+            report.student,
+            safe,
+            advisorName: advisorName,
+          ),
           pw.SizedBox(height: 12),
           _buildExecutiveSummarySection(report, safe),
           pw.SizedBox(height: 12),
-          _buildAcademicIndicatorsSection(report.student, safe),
+          _buildAcademicIndicatorsSection(
+            report.student,
+            report.readiness,
+            safe,
+          ),
           pw.SizedBox(height: 14),
           ..._buildPrioritySection(report, safe),
           pw.SizedBox(height: 14),
@@ -365,8 +375,9 @@ class AcademicReportPdfBuilder {
 
   pw.Widget _buildStudentIdentitySection(
     StudentAnalysisReference s,
-    String Function(String) safe,
-  ) {
+    String Function(String) safe, {
+    String? advisorName,
+  }) {
     final fields = <MapEntry<String, String>>[
       MapEntry('Nama Mahasiswa', s.fullName),
       MapEntry(
@@ -379,6 +390,8 @@ class AcademicReportPdfBuilder {
         MapEntry('Konsentrasi', s.concentrationName.trim()),
       if (s.cohortYear > 0) MapEntry('Angkatan', '${s.cohortYear}'),
       MapEntry('Kelas', s.classType.dbValue),
+      if (AcademicReportPdfFormatter.hasMeaningfulValue(advisorName))
+        MapEntry('Dosen PA', advisorName!.trim()),
     ];
 
     final rows = <pw.TableRow>[];
@@ -715,6 +728,7 @@ class AcademicReportPdfBuilder {
 
   pw.Widget _buildAcademicIndicatorsSection(
     StudentAnalysisReference s,
+    AcademicReadiness readiness,
     String Function(String) safe,
   ) {
     final questionnaireText = s.totalActiveQuestionsCount > 0
@@ -725,6 +739,16 @@ class AcademicReportPdfBuilder {
               ? 'Seluruh item kuesioner terjawab (skala 1.00–4.00)'
               : 'Keterisian item kuesioner (skala 1.00–4.00)')
         : 'Data kuesioner tidak tersedia';
+
+    final completenessIssues = <String>{
+      ...readiness.fuzzyReadiness.issues,
+      ...readiness.fcReadiness.issues,
+    }.toList(growable: false);
+    final completenessNote = readiness.isBothReady
+        ? 'Seluruh indikator utama siap dianalisis'
+        : (completenessIssues.isNotEmpty
+              ? completenessIssues.join('; ')
+              : 'Sebagian data belum lengkap');
 
     final rows = <List<String>>[
       [
@@ -745,6 +769,11 @@ class AcademicReportPdfBuilder {
         'Skala efektif 1.00 – 4.00',
       ],
       ['Keterisian Kuesioner', questionnaireText, questionnaireNote],
+      [
+        'Status Kelengkapan Data',
+        readiness.overallLabel,
+        completenessNote,
+      ],
     ];
 
     return pw.Wrap(

@@ -135,6 +135,7 @@ class _FakePdfExporter implements AcademicReportPdfExporter {
     AcademicAnalysisReport report, {
     KnowledgeBase? knowledgeBase,
     DateTime? generatedAt,
+    String? advisorName,
   }) {
     calls++;
     lastReport = report;

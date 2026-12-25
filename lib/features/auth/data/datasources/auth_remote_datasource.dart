@@ -122,7 +122,11 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
         );
       }
 
-      await _client.auth.setSession(refreshToken, accessToken: accessToken);
+      await _client.auth.setSession(
+        refreshToken,
+        accessToken:
+            accessToken != null && accessToken.isNotEmpty ? accessToken : null,
+      );
       final profile = await fetchCurrentProfile();
       if (profile == null) {
         await _client.auth.signOut();

@@ -209,3 +209,107 @@ test('Password Change 4. Rejects same-as-NIM, weak password, wrong current passw
   assert.equal(rSuccess.body.initial_password_change_recommended, false);
   assert.equal(statusUpdated, true);
 });
+
+test('Password Change 5. Non-atomic GoTrue-vs-DB recovery: retry, compensating rollback (503), and login reconciliation', async () => {
+  const baseAccount = {
+    userId: 'stu-user-1',
+    role: 'student',
+    isActive: true,
+    loginNim: '012416001',
+    internalEmail: 'stu.resp-1@students.advisight.internal',
+  };
+
+  // A. DB fails once then succeeds on retry -> 200 without rollback
+  let statusAttempts = 0;
+  const authPasswordsA = [];
+  const rRetryOk = await handleStudentChangePassword(
+    'Bearer stu-jwt',
+    { current_password: '012416001', new_password: 'NewPassword2026' },
+    {
+      getCallerUserId: async () => ({ userId: 'stu-user-1' }),
+      getStudentSecurityAccount: async () => baseAccount,
+      verifyCurrentPassword: async ({ currentPassword }) => currentPassword === '012416001',
+      updateAuthPassword: async ({ newPassword }) => {
+        authPasswordsA.push(newPassword);
+        return { ok: true };
+      },
+      markInitialPasswordChanged: async () => {
+        statusAttempts += 1;
+        if (statusAttempts === 1) return { ok: false, errorMessage: 'Transient DB blip' };
+        return { ok: true, changedAt: '2026-12-25T13:05:00Z' };
+      },
+    },
+  );
+  assert.equal(rRetryOk.status, 200);
+  assert.equal(statusAttempts, 2);
+  assert.deepEqual(authPasswordsA, ['NewPassword2026']);
+
+  // B. DB keeps failing -> compensating rollback restores currentPassword (503)
+  const authPasswordsB = [];
+  const rRollback = await handleStudentChangePassword(
+    'Bearer stu-jwt',
+    { current_password: '012416001', new_password: 'NewPassword2026' },
+    {
+      getCallerUserId: async () => ({ userId: 'stu-user-1' }),
+      getStudentSecurityAccount: async () => baseAccount,
+      verifyCurrentPassword: async ({ currentPassword }) => currentPassword === '012416001',
+      updateAuthPassword: async ({ newPassword }) => {
+        authPasswordsB.push(newPassword);
+        return { ok: true };
+      },
+      markInitialPasswordChanged: async () => ({ ok: false, errorMessage: 'DB write blocked' }),
+    },
+  );
+  assert.equal(rRollback.status, 503);
+  assert.equal(rRollback.body.recovery_status, 'ROLLED_BACK_TO_CURRENT_PASSWORD');
+  assert.equal(rRollback.body.initial_password_change_recommended, true);
+  assert.deepEqual(authPasswordsB, ['NewPassword2026', '012416001']);
+
+  // C. DB fails AND rollback fails -> 500 flagged PARTIAL_AUTH_ONLY_RECONCILIATION_PENDING
+  let updateCall = 0;
+  const rDoubleFail = await handleStudentChangePassword(
+    'Bearer stu-jwt',
+    { current_password: '012416001', new_password: 'NewPassword2026' },
+    {
+      getCallerUserId: async () => ({ userId: 'stu-user-1' }),
+      getStudentSecurityAccount: async () => baseAccount,
+      verifyCurrentPassword: async ({ currentPassword }) => currentPassword === '012416001',
+      updateAuthPassword: async () => {
+        updateCall += 1;
+        return updateCall === 1 ? { ok: true } : { ok: false, errorMessage: 'Rollback timeout' };
+      },
+      markInitialPasswordChanged: async () => ({ ok: false, errorMessage: 'DB write blocked' }),
+    },
+  );
+  assert.equal(rDoubleFail.status, 500);
+  assert.equal(rDoubleFail.body.recovery_status, 'PARTIAL_AUTH_ONLY_RECONCILIATION_PENDING');
+  assert.equal(rDoubleFail.body.reconciliation_required, true);
+
+  // D. Next NIM login with non-NIM password reconciles DB status automatically
+  let reconciledUserId = null;
+  const { deps: reconcileDeps } = makeLoginDeps({
+    signInWithInternalCredentials: async ({ password }) => {
+      assert.equal(password, 'NewPassword2026');
+      return {
+        session: {
+          access_token: 'reconciled-jwt',
+          refresh_token: 'reconciled-refresh',
+          expires_in: 3600,
+          token_type: 'bearer',
+        },
+      };
+    },
+    reconcileInitialPasswordChanged: async (userId) => {
+      reconciledUserId = userId;
+      return true;
+    },
+  });
+  const rReconciledLogin = await handleStudentNimLogin(
+    { nim: '012416001', password: 'NewPassword2026' },
+    'ip-hash-1',
+    reconcileDeps,
+  );
+  assert.equal(rReconciledLogin.status, 200);
+  assert.equal(reconciledUserId, 'stu-user-1');
+  assert.equal(rReconciledLogin.body.initial_password_change_recommended, false);
+});

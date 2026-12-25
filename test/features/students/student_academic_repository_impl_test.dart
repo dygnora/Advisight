@@ -307,5 +307,76 @@ void main() {
       expect(result.options.length, 1);
       expect(result.questions.length, 1);
     });
+
+    test(
+      'parses string-serialized numeric fields, preserves leading-zero NIM, keeps nulls as null, and deduplicates respondent rows',
+      () async {
+        final duplicateAndStringBundle = AcademicRawBundle(
+          summaryRows: [
+            {
+              'respondent_id': 'r-lz',
+              'respondent_code': 'RSP-2026-01',
+              'full_name': 'Siti Leading Zero',
+              'nim': '012416001',
+              'class_type': 'Reguler',
+              'cohort_year': '2024',
+              'study_program_id': 'sp-1',
+              'concentration_id': 'conc-1',
+              'assessment_submission_id': null,
+              'instrument_id': null,
+              'gpa': '3.37',
+              'assessment_status': null,
+              'completed_semesters': '4',
+              'attendance_average': '96.5333333333333333',
+              'attendance_completion_status': 'COMPLETE',
+            },
+            {
+              'respondent_id': 'r-lz',
+              'respondent_code': 'RSP-2026-01',
+              'full_name': 'Siti Leading Zero Duplikat',
+              'nim': '012416001',
+              'class_type': 'Reguler',
+              'cohort_year': 2024,
+              'study_program_id': 'sp-1',
+              'concentration_id': 'conc-1',
+              'assessment_submission_id': null,
+              'instrument_id': null,
+              'gpa': null,
+              'assessment_status': null,
+              'completed_semesters': 0,
+              'attendance_average': '',
+              'attendance_completion_status': 'NOT_STARTED',
+            },
+          ],
+          studyProgramRows: const [
+            {'id': 'sp-1', 'name': 'Teknik Informatika'},
+          ],
+          concentrationRows: const [
+            {'id': 'conc-1', 'name': 'Software Engineering'},
+          ],
+          questionRows: const [],
+          answerOptionRows: const [],
+          assessmentAnswerRows: const [],
+        );
+
+        final remote = _FakeRemoteDataSource(bundle: duplicateAndStringBundle);
+        final repo = StudentAcademicRepositoryImpl(
+          remoteDataSource: remote,
+          accessPolicy: const RoleBasedStudentAccessPolicy(
+            AppEnvironmentConfig(environment: AppEnvironment.development),
+          ),
+        );
+
+        final eval = await repo.fetchAcademicProfiles(advisor: advisor);
+        expect(eval.records.length, 1);
+        final student = eval.records.first;
+        expect(student.nim, '012416001');
+        expect(student.cohortYear, 2024);
+        expect(student.completedSemesters, 4);
+        expect(student.gpa, closeTo(3.37, 1e-9));
+        expect(student.attendanceAverage, closeTo(96.5333333333, 1e-6));
+        expect(student.selfEfficacyScore, isNull);
+      },
+    );
   });
 }

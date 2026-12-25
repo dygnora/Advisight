@@ -736,5 +736,80 @@ void main() {
       expect(compact(text).contains(compact('REC_PANJANG_6')), isFalse);
       expect(text, containsCompact('Halaman $pageCount dari $pageCount'));
     });
+
+    test('renders Aman & Perlu Diperhatikan statuses, leading-zero NIM, Dosen PA, and data completeness row', () async {
+      final orchestrator = RunAcademicAnalysisUseCase();
+
+      // 1. Aman (low priority <= 35) + leading-zero NIM + advisorName
+      final amanReport = await orchestrator.call(
+        makeProfile(
+          id: 's-aman',
+          name: 'Nabila Putri',
+          nim: '012416001',
+          gpa: 3.70,
+          attendance: 95.0,
+          selfEfficacy: 3.60,
+        ),
+        analyzedAt: fixedAnalyzedAt,
+      );
+      final amanPdf = await builder.buildPdf(
+        amanReport,
+        generatedAt: fixedGeneratedAt,
+        advisorName: 'Dr. Budi Hartono, M.Kom.',
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final amanText = extractPdfContentText(amanPdf);
+      expect(
+        AcademicReportPdfFormatter.buildReportFileName(
+          amanReport.student,
+          fixedGeneratedAt,
+        ),
+        'Laporan_Analisis_Akademik_012416001_20261214_1545.pdf',
+      );
+      expect(amanText, containsCompact('012416001'));
+      expect(amanText, containsCompact('Aman'));
+      expect(amanText, containsCompact('Dr. Budi Hartono, M.Kom.'));
+      expect(amanText, containsCompact('Status Kelengkapan Data'));
+
+      final previewPath = Platform.environment['ADVISIGHT_PDF_PREVIEW_PATH'];
+      if (previewPath != null && previewPath.isNotEmpty) {
+        final unicodePreview = await builder.buildPdf(
+          amanReport,
+          generatedAt: fixedGeneratedAt,
+          advisorName: 'Dr. Budi Hartono, M.Kom.',
+        );
+        await File(previewPath).writeAsBytes(unicodePreview, flush: true);
+      }
+
+      // 2. Perlu Diperhatikan (>35 - 65) + no advisorName -> omitted in Identity section
+      final mediumReport = await orchestrator.call(
+        makeProfile(
+          id: 's-med',
+          name: 'Raka Pratama',
+          nim: '012416099',
+          gpa: 2.95,
+          attendance: 84.0,
+          selfEfficacy: 2.85,
+        ),
+        analyzedAt: fixedAnalyzedAt,
+      );
+      final medPdf = await builder.buildPdf(
+        mediumReport,
+        generatedAt: fixedGeneratedAt,
+        fontBundle: PdfFontBundle.helveticaFallback(),
+      );
+      final medText = extractPdfContentText(medPdf);
+      expect(medText, containsCompact('012416099'));
+      expect(medText, containsCompact('Perlu Diperhatikan'));
+      final compactMed = compact(medText);
+      final sec1Start = compactMed.indexOf(compact('1. Identitas Mahasiswa'));
+      final sec2Start = compactMed.indexOf(
+        compact('2. Ringkasan Analisis Akademik'),
+      );
+      expect(sec1Start, greaterThanOrEqualTo(0));
+      expect(sec2Start, greaterThan(sec1Start));
+      final section1Only = compactMed.substring(sec1Start, sec2Start);
+      expect(section1Only.contains(compact('Dosen PA')), isFalse);
+    });
   });
 }

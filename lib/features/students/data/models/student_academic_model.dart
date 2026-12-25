@@ -8,6 +8,35 @@ import '../datasources/self_efficacy_calculator.dart';
 class StudentAcademicModel {
   const StudentAcademicModel._();
 
+  static double? _parseNullableDouble(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is num) {
+      final val = raw.toDouble();
+      return val.isFinite ? val : null;
+    }
+    if (raw is String) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return null;
+      final parsed = double.tryParse(trimmed);
+      return (parsed != null && parsed.isFinite) ? parsed : null;
+    }
+    return null;
+  }
+
+  static int _parseIntOrZero(dynamic raw) {
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw.trim()) ?? 0;
+    return 0;
+  }
+
+  static String _parseNimString(dynamic raw) {
+    if (raw is String) {
+      final trimmed = raw.trim();
+      return trimmed.isEmpty ? '-' : trimmed;
+    }
+    return '-';
+  }
+
   static StudentAcademicProfile fromRow({
     required Map<String, dynamic> row,
     required String studyProgramName,
@@ -20,10 +49,9 @@ class StudentAcademicModel {
         ? AssessmentStatus.fromDb(rawAssessmentStatus)
         : null;
 
-    final gpa = (row['gpa'] as num?)?.toDouble();
-    final completedSemesters =
-        (row['completed_semesters'] as num?)?.toInt() ?? 0;
-    final attendanceAverage = (row['attendance_average'] as num?)?.toDouble();
+    final gpa = _parseNullableDouble(row['gpa']);
+    final completedSemesters = _parseIntOrZero(row['completed_semesters']);
+    final attendanceAverage = _parseNullableDouble(row['attendance_average']);
     final attendanceStatus = AttendanceStatus.fromDb(
       row['attendance_completion_status'] as String? ?? 'NOT_STARTED',
     );
@@ -45,9 +73,9 @@ class StudentAcademicModel {
       respondentId: row['respondent_id'] as String,
       respondentCode: row['respondent_code'] as String? ?? '-',
       fullName: row['full_name'] as String? ?? '-',
-      nim: row['nim'] as String? ?? '-',
+      nim: _parseNimString(row['nim']),
       classType: ClassType.fromDb(row['class_type'] as String? ?? 'Reguler'),
-      cohortYear: (row['cohort_year'] as num?)?.toInt() ?? 0,
+      cohortYear: _parseIntOrZero(row['cohort_year']),
       studyProgramId: row['study_program_id'] as String? ?? '',
       studyProgramName: studyProgramName,
       concentrationId: row['concentration_id'] as String? ?? '',

@@ -72,7 +72,14 @@ class StudentAcademicRepositoryImpl implements StudentAcademicRepository {
       }
 
       final profiles = <StudentAcademicProfile>[];
+      final seenRespondentIds = <String>{};
       for (final row in bundle.summaryRows) {
+        final respondentId = row['respondent_id'] as String?;
+        if (respondentId == null ||
+            respondentId.isEmpty ||
+            !seenRespondentIds.add(respondentId)) {
+          continue;
+        }
         final studyProgramId = row['study_program_id'] as String? ?? '';
         final concentrationId = row['concentration_id'] as String? ?? '';
         final instrumentId = row['instrument_id'] as String?;

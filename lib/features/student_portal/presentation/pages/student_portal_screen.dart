@@ -395,7 +395,7 @@ class _StudentMetricsGrid extends StatelessWidget {
         ),
         _MetricTile(
           icon: Icons.psychology_outlined,
-          label: 'Self-Efficacy',
+          label: 'Keyakinan Diri',
           value: seText,
         ),
       ],

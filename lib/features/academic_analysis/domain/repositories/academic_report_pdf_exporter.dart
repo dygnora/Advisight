@@ -9,5 +9,6 @@ abstract interface class AcademicReportPdfExporter {
     AcademicAnalysisReport report, {
     KnowledgeBase? knowledgeBase,
     DateTime? generatedAt,
+    String? advisorName,
   });
 }

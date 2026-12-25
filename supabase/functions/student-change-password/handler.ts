@@ -116,15 +116,39 @@ export async function handleStudentChangePassword(
     };
   }
 
-  // Status pengingat hanya diperbarui di backend SETELAH update password Auth berhasil.
-  const statusUpdate = await deps.markInitialPasswordChanged(account.userId);
+  // Dua layanan terpisah (GoTrue Auth dan PostgreSQL DB) tidak berada dalam satu
+  // transaksi SQL atomik. Jika pembaruan status DB gagal setelah password GoTrue berubah,
+  // lakukan retry singkat lalu compensating rollback ke currentPassword agar konsisten.
+  let statusUpdate = await deps.markInitialPasswordChanged(account.userId);
   if (!statusUpdate.ok) {
+    statusUpdate = await deps.markInitialPasswordChanged(account.userId);
+  }
+
+  if (!statusUpdate.ok) {
+    const rollback = await deps.updateAuthPassword({
+      userId: account.userId,
+      newPassword: currentPassword,
+    });
+    if (rollback.ok) {
+      return {
+        status: 503,
+        body: {
+          error:
+            'Pembaruan status database gagal sehingga perubahan kata sandi dibatalkan otomatis. Gunakan kata sandi sebelumnya dan coba lagi.',
+          recovery_status: 'ROLLED_BACK_TO_CURRENT_PASSWORD',
+          initial_password_change_recommended: true,
+        },
+      };
+    }
+
     return {
       status: 500,
       body: {
         error:
           statusUpdate.errorMessage ??
-          'Kata sandi baru tersimpan, tetapi gagal memperbarui status pengingat.',
+          'Kata sandi autentikasi diperbarui, namun pembaruan status dan pemulihan otomatis gagal. Silakan login ulang dengan kata sandi baru untuk rekonsiliasi.',
+        recovery_status: 'PARTIAL_AUTH_ONLY_RECONCILIATION_PENDING',
+        reconciliation_required: true,
       },
     };
   }

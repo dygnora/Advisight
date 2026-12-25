@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:advisight/core/config/app_environment_config.dart';
 import 'package:advisight/core/constants/app_constants.dart';
 import 'package:advisight/core/errors/app_exception.dart';
 import 'package:advisight/features/academic_analysis/data/services/academic_report_pdf_builder.dart';
@@ -7,8 +8,12 @@ import 'package:advisight/features/academic_analysis/data/services/pdf_font_load
 import 'package:advisight/features/academic_analysis/data/services/share_plus_pdf_exporter_impl.dart';
 import 'package:advisight/features/academic_analysis/domain/entities/pdf_export_result.dart';
 import 'package:advisight/features/academic_analysis/domain/usecases/run_academic_analysis_usecase.dart';
+import 'package:advisight/features/academic_analysis/presentation/providers/pdf_export_provider.dart';
+import 'package:advisight/features/auth/domain/entities/advisor_profile.dart';
+import 'package:advisight/features/students/data/policies/student_access_policy_impl.dart';
 import 'package:advisight/features/students/domain/entities/student_academic_profile.dart';
 import 'package:advisight/features/students/domain/usecases/validate_academic_readiness_usecase.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -217,6 +222,130 @@ void main() {
         expect(tempCalled, isFalse);
         expect(result.outcome, PdfDeliveryOutcome.shared);
         expect(capturedParams!.files!.first.mimeType, 'application/pdf');
+      },
+    );
+
+    test(
+      'PdfExportController enforces role and assignment scope when actor is provided',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('advisight_pdf_');
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        var shareCount = 0;
+        final exporter = SharePlusPdfExporterImpl(
+          tempDirectoryProvider: () async => tempDir,
+          isWebOverride: false,
+          shareHandler: (_) async {
+            shareCount++;
+            return const ShareResult('ok', ShareResultStatus.success);
+          },
+        );
+
+        const policy = RoleBasedStudentAccessPolicy(
+          AppEnvironmentConfig(environment: AppEnvironment.production),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            academicReportPdfExporterProvider.overrideWithValue(exporter),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(pdfExportControllerProvider.notifier);
+        final report = await RunAcademicAnalysisUseCase().call(
+          sampleProfile(),
+          analyzedAt: fixedTime,
+        );
+
+        final adminActor = AdvisorProfile(
+          id: 'adm-1',
+          fullName: 'Admin Uji',
+          role: AppUserRole.admin,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        );
+        final approvedPaAssigned = AdvisorProfile(
+          id: 'pa-1',
+          fullName: 'Dr. Dosen PA',
+          role: AppUserRole.advisor,
+          approvalStatus: AdvisorApprovalStatus.approved,
+          isEmailVerified: true,
+          assignedRespondentIds: const {'s1'},
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        );
+        final approvedPaUnassigned = approvedPaAssigned.copyWith(
+          assignedRespondentIds: const {'other-id'},
+        );
+        final studentSelf = AdvisorProfile(
+          id: 'stu-1',
+          fullName: 'Budi Santoso',
+          role: AppUserRole.student,
+          linkedRespondentId: 's1',
+          isStudentAccountActive: true,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        );
+        final studentOther = studentSelf.copyWith(
+          linkedRespondentId: 'other-id',
+        );
+
+        // 1. Unassigned PA denied before generating PDF
+        final deniedPa = await controller.exportReport(
+          report,
+          actor: approvedPaUnassigned,
+          accessPolicy: policy,
+        );
+        expect(deniedPa, isNull);
+        expect(
+          container.read(pdfExportControllerProvider).errorMessage,
+          contains('tidak berada dalam penugasan aktif'),
+        );
+        expect(shareCount, 0);
+
+        // 2. Other student denied before generating PDF
+        final deniedStu = await controller.exportReport(
+          report,
+          actor: studentOther,
+          accessPolicy: policy,
+        );
+        expect(deniedStu, isNull);
+        expect(
+          container.read(pdfExportControllerProvider).errorMessage,
+          contains('milik sendiri'),
+        );
+        expect(shareCount, 0);
+
+        // 3. Admin, assigned PA, and own student succeed
+        expect(
+          await controller.exportReport(
+            report,
+            actor: adminActor,
+            accessPolicy: policy,
+          ),
+          isNotNull,
+        );
+        expect(
+          await controller.exportReport(
+            report,
+            actor: approvedPaAssigned,
+            accessPolicy: policy,
+          ),
+          isNotNull,
+        );
+        expect(
+          await controller.exportReport(
+            report,
+            actor: studentSelf,
+            accessPolicy: policy,
+          ),
+          isNotNull,
+        );
+        expect(shareCount, 3);
       },
     );
   });

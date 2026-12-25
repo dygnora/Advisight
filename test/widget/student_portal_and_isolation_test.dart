@@ -297,6 +297,7 @@ void main() {
       expect(find.text('Aulia Putri'), findsOneWidget);
       expect(find.text('2.25'), findsOneWidget);
       expect(find.text('72.00%'), findsOneWidget);
+      expect(find.text('Keyakinan Diri'), findsOneWidget);
       expect(find.text('Belum tersedia'), findsOneWidget); // SE null, never 0
       expect(find.text('Bima Rahmat'), findsNothing);
       expect(find.text('Manajemen'), findsNothing);

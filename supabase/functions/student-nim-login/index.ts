@@ -200,6 +200,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         },
       };
     },
+
+    async reconcileInitialPasswordChanged(userId: string) {
+      const { error } = await serviceClient
+        .from('student_accounts')
+        .update({
+          initial_password_change_recommended: false,
+          password_changed_at: new Date().toISOString(),
+        })
+        .eq('user_id', userId)
+        .eq('initial_password_change_recommended', true);
+      return !error;
+    },
   };
 
   try {
