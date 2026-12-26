@@ -310,13 +310,18 @@ class _AdminStudentAccountTabState
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+              child: Row(
                 children: [
+                  Expanded(
+                    child: Text(
+                      '${filtered.length} responden siap aktivasi',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                   TextButton.icon(
                     onPressed: _isProvisioning
                         ? null
@@ -337,6 +342,7 @@ class _AdminStudentAccountTabState
                       allSelected
                           ? Icons.deselect_outlined
                           : Icons.select_all_rounded,
+                      size: 18,
                     ),
                     label: Text(
                       allSelected
@@ -344,63 +350,166 @@ class _AdminStudentAccountTabState
                           : 'Pilih Semua (${filtered.length})',
                     ),
                   ),
-                  FilledButton.icon(
-                    onPressed:
-                        _isProvisioning || selectedCandidates.isEmpty
-                        ? null
-                        : () => _activateRespondents(selectedCandidates),
-                    icon: const Icon(Icons.bolt_rounded, size: 18),
-                    label: Text(
-                      selectedCandidates.isEmpty
-                          ? 'Aktivasi Terpilih'
-                          : 'Aktivasi Terpilih (${selectedCandidates.length})',
-                    ),
-                  ),
                 ],
               ),
             ),
+            if (selectedCandidates.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.brandPrimary.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colors.brandPrimary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    TextButton(
+                      onPressed: _isProvisioning
+                          ? null
+                          : () => setState(() {
+                              _selectedIds.removeAll(
+                                filtered.map((e) => e.respondentId),
+                              );
+                            }),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text('Batal'),
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: _isProvisioning
+                          ? null
+                          : () => _activateRespondents(selectedCandidates),
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.bolt_rounded, size: 18),
+                      label: Text(
+                        'Aktivasi Terpilih (${selectedCandidates.length})',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async =>
                     ref.invalidate(adminUnlinkedRespondentsProvider),
                 child: ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   itemCount: filtered.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final r = filtered[index];
                     final checked = _selectedIds.contains(r.respondentId);
+                    void toggleSelected() {
+                      if (_isProvisioning) return;
+                      setState(() {
+                        if (checked) {
+                          _selectedIds.remove(r.respondentId);
+                        } else {
+                          _selectedIds.add(r.respondentId);
+                        }
+                      });
+                    }
+
                     return Card(
-                      child: CheckboxListTile(
-                        value: checked,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        onChanged: _isProvisioning
-                            ? null
-                            : (val) {
-                                setState(() {
-                                  if (val == true) {
-                                    _selectedIds.add(r.respondentId);
-                                  } else {
-                                    _selectedIds.remove(r.respondentId);
-                                  }
-                                });
-                              },
-                        title: Text(
-                          r.fullName,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
+                      color: checked
+                          ? colors.brandPrimary.withValues(alpha: 0.05)
+                          : null,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: checked
+                              ? colors.brandPrimary.withValues(alpha: 0.45)
+                              : colors.cardBorder,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: toggleSelected,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Checkbox(
+                                value: checked,
+                                onChanged: _isProvisioning
+                                    ? null
+                                    : (_) => toggleSelected(),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      r.fullName,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        StatusBadge(
+                                          label: 'NIM ${r.nim}',
+                                          color: colors.brandPrimary,
+                                          backgroundColor: colors.surfaceSubtle,
+                                          borderColor: colors.cardBorder,
+                                        ),
+                                        Text(
+                                          '${r.classType.dbValue} ${r.cohortYear}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: theme.colorScheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${r.concentrationName} • ${r.studyProgramName}',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme.colorScheme.onSurfaceVariant,
+                                          ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton.tonal(
+                                onPressed: _isProvisioning
+                                    ? null
+                                    : () => _activateRespondents([r]),
+                                style: FilledButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                child: const Text('Aktivasi'),
+                              ),
+                            ],
                           ),
-                        ),
-                        subtitle: Text(
-                          'NIM ${r.nim} • ${r.concentrationName}\n'
-                          '${r.studyProgramName} (${r.classType.dbValue} ${r.cohortYear})',
-                        ),
-                        isThreeLine: true,
-                        secondary: OutlinedButton(
-                          onPressed: _isProvisioning
-                              ? null
-                              : () => _activateRespondents([r]),
-                          child: const Text('Aktivasi'),
                         ),
                       ),
                     );
@@ -464,93 +573,168 @@ class _AdminStudentAccountTabState
           );
         }
 
-        return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(adminLinkedStudentsProvider),
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: filtered.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final s = filtered[index];
-              final needsPwdChange = s.initialPasswordChangeRecommended;
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              s.fullName,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          StatusBadge(
-                            label: s.isActive ? 'Aktif (NIM)' : 'Nonaktif',
-                            color: s.isActive
-                                ? colors.brandPrimary
-                                : theme.colorScheme.error,
-                            backgroundColor: colors.surfaceSubtle,
-                            borderColor: colors.cardBorder,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Login NIM: ${s.loginNim} • ${s.concentrationName} (${s.classType.dbValue} ${s.cohortYear})',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          StatusBadge(
-                            label: needsPwdChange
-                                ? 'Password Awal Belum Diubah'
-                                : 'Password Pribadi Aktif',
-                            color: needsPwdChange
-                                ? warnColors.foregroundColor
-                                : okColors.foregroundColor,
-                            backgroundColor: needsPwdChange
-                                ? warnColors.softBackground
-                                : okColors.softBackground,
-                            borderColor: needsPwdChange
-                                ? warnColors.borderColor
-                                : okColors.borderColor,
-                            icon: needsPwdChange
-                                ? Icons.warning_amber_rounded
-                                : Icons.lock_outline_rounded,
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _isProvisioning
-                                ? null
-                                : () => _resetStudentPassword(s),
-                            style: OutlinedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            icon: const Icon(
-                              Icons.lock_reset_rounded,
-                              size: 16,
-                            ),
-                            label: const Text('Ubah Password'),
-                          ),
-                        ],
-                      ),
-                    ],
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${filtered.length} akun mahasiswa terdaftar',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async =>
+                    ref.invalidate(adminLinkedStudentsProvider),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final s = filtered[index];
+                    final needsPwdChange = s.initialPasswordChangeRecommended;
+                    final initials = s.fullName
+                        .trim()
+                        .split(RegExp(r'\s+'))
+                        .where((part) => part.isNotEmpty)
+                        .take(2)
+                        .map((part) => part[0].toUpperCase())
+                        .join();
+
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 19,
+                                  backgroundColor:
+                                      (s.isActive
+                                              ? colors.brandPrimary
+                                              : theme.colorScheme.error)
+                                          .withValues(alpha: 0.12),
+                                  foregroundColor: s.isActive
+                                      ? colors.brandPrimary
+                                      : theme.colorScheme.error,
+                                  child: Text(
+                                    initials.isEmpty ? 'M' : initials,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: s.isActive
+                                              ? colors.brandPrimary
+                                              : theme.colorScheme.error,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        s.fullName,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'NIM ${s.loginNim} • ${s.concentrationName} (${s.classType.dbValue} ${s.cohortYear})',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: theme.colorScheme.onSurfaceVariant,
+                                            ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                StatusBadge(
+                                  label: s.isActive ? 'Aktif (NIM)' : 'Nonaktif',
+                                  color: s.isActive
+                                      ? colors.brandPrimary
+                                      : theme.colorScheme.error,
+                                  backgroundColor: colors.surfaceSubtle,
+                                  borderColor: colors.cardBorder,
+                                ),
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Divider(
+                                height: 1,
+                                color: colors.cardBorder,
+                              ),
+                            ),
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  StatusBadge(
+                                    label: needsPwdChange
+                                        ? 'Password Awal Belum Diubah'
+                                        : 'Password Pribadi Aktif',
+                                    color: needsPwdChange
+                                        ? warnColors.foregroundColor
+                                        : okColors.foregroundColor,
+                                    backgroundColor: needsPwdChange
+                                        ? warnColors.softBackground
+                                        : okColors.softBackground,
+                                    borderColor: needsPwdChange
+                                        ? warnColors.borderColor
+                                        : okColors.borderColor,
+                                    icon: needsPwdChange
+                                        ? Icons.warning_amber_rounded
+                                        : Icons.lock_outline_rounded,
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: _isProvisioning
+                                        ? null
+                                        : () => _resetStudentPassword(s),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.lock_reset_rounded,
+                                      size: 17,
+                                    ),
+                                    label: const Text('Ubah Password'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         );
       },
     );

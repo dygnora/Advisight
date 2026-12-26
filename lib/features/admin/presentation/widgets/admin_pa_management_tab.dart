@@ -298,18 +298,46 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
                 child: ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final item = filtered[index];
+                    final statusColor = _statusColor(
+                      context,
+                      item.approvalStatus,
+                    );
+                    final initials = item.fullName
+                        .trim()
+                        .split(RegExp(r'\s+'))
+                        .where((part) => part.isNotEmpty)
+                        .take(2)
+                        .map((part) => part[0].toUpperCase())
+                        .join();
+
                     return Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: statusColor.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  foregroundColor: statusColor,
+                                  child: Text(
+                                    initials.isEmpty ? 'PA' : initials,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: statusColor,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -325,138 +353,243 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
                                       const SizedBox(height: 2),
                                       Text(
                                         item.email,
-                                        style: theme.textTheme.bodySmall,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: theme.colorScheme.onSurfaceVariant,
+                                            ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          StatusBadge(
+                                            label: item.approvalStatus.dbValue,
+                                            color: statusColor,
+                                            backgroundColor:
+                                                colors.surfaceSubtle,
+                                            borderColor: colors.cardBorder,
+                                          ),
+                                          if (item.approvalStatus ==
+                                              AdvisorApprovalStatus.approved)
+                                            StatusBadge(
+                                              label:
+                                                  '${item.activeStudentCount} Bimbingan Aktif',
+                                              color: colors.brandSecondary,
+                                              backgroundColor:
+                                                  colors.surfaceSubtle,
+                                              borderColor: colors.cardBorder,
+                                            ),
+                                          if (item.identityNote != null &&
+                                              item.identityNote!
+                                                  .trim()
+                                                  .isNotEmpty)
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.badge_outlined,
+                                                  size: 14,
+                                                  color: theme.colorScheme.onSurfaceVariant,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'NIDN: ${item.identityNote}',
+                                                  style: theme
+                                                      .textTheme
+                                                      .labelSmall
+                                                      ?.copyWith(
+                                                        color: theme.colorScheme.onSurfaceVariant,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                        ],
                                       ),
                                     ],
                                   ),
                                 ),
-                                StatusBadge(
-                                  label: item.approvalStatus.dbValue,
-                                  color: _statusColor(
-                                    context,
-                                    item.approvalStatus,
+                                PopupMenuButton<String>(
+                                  tooltip: 'Opsi Akun PA',
+                                  enabled: !_isMutating,
+                                  icon: Icon(
+                                    Icons.more_vert_rounded,
+                                    color: theme.colorScheme.onSurfaceVariant,
                                   ),
-                                  backgroundColor: colors.surfaceSubtle,
-                                  borderColor: colors.cardBorder,
+                                  onSelected: (value) {
+                                    switch (value) {
+                                      case 'password':
+                                        _resetAdvisorPassword(item);
+                                      case 'suspend':
+                                        _toggleSuspension(
+                                          item,
+                                          AdvisorApprovalStatus.suspended,
+                                        );
+                                      case 'reactivate':
+                                        _toggleSuspension(
+                                          item,
+                                          AdvisorApprovalStatus.approved,
+                                        );
+                                      case 'delete':
+                                        _deleteAdvisor(item);
+                                    }
+                                  },
+                                  itemBuilder: (context) => [
+                                    const PopupMenuItem<String>(
+                                      value: 'password',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.lock_reset_rounded,
+                                            size: 18,
+                                          ),
+                                          SizedBox(width: 10),
+                                          Text('Ubah Password'),
+                                        ],
+                                      ),
+                                    ),
+                                    if (item.approvalStatus ==
+                                        AdvisorApprovalStatus.approved)
+                                      const PopupMenuItem<String>(
+                                        value: 'suspend',
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons
+                                                  .pause_circle_outline_rounded,
+                                              size: 18,
+                                            ),
+                                            SizedBox(width: 10),
+                                            Text('Nonaktifkan'),
+                                          ],
+                                        ),
+                                      ),
+                                    if (item.approvalStatus ==
+                                        AdvisorApprovalStatus.suspended)
+                                      const PopupMenuItem<String>(
+                                        value: 'reactivate',
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.play_circle_outline_rounded,
+                                              size: 18,
+                                            ),
+                                            SizedBox(width: 10),
+                                            Text('Aktifkan Kembali'),
+                                          ],
+                                        ),
+                                      ),
+                                    const PopupMenuDivider(),
+                                    PopupMenuItem<String>(
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.delete_forever_outlined,
+                                            size: 18,
+                                            color: theme.colorScheme.error,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            'Hapus PA',
+                                            style: TextStyle(
+                                              color: theme.colorScheme.error,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                            if (item.approvalStatus ==
-                                AdvisorApprovalStatus.approved) ...[
-                              const SizedBox(height: 10),
-                              StatusBadge(
-                                label:
-                                    '${item.activeStudentCount} Bimbingan Aktif',
-                                color: colors.brandSecondary,
-                                backgroundColor: colors.surfaceSubtle,
-                                borderColor: colors.cardBorder,
-                              ),
-                            ],
-                            if (item.identityNote != null &&
-                                item.identityNote!.trim().isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                'NIDN: ${item.identityNote}',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ],
                             if (item.rejectionReason != null &&
                                 item.rejectionReason!.trim().isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                'Catatan: ${item.rejectionReason}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.error,
+                              const SizedBox(height: 10),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.error.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  'Catatan: ${item.rejectionReason}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.error,
+                                  ),
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                if (item.approvalStatus ==
-                                        AdvisorApprovalStatus.pending ||
-                                    item.approvalStatus ==
-                                        AdvisorApprovalStatus.rejected)
-                                  FilledButton.icon(
-                                    onPressed: _isMutating
-                                        ? null
-                                        : () => _approve(item),
-                                    icon: const Icon(
-                                      Icons.check_circle_outline_rounded,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Setujui'),
-                                  ),
-                                if (item.approvalStatus ==
-                                    AdvisorApprovalStatus.pending)
-                                  OutlinedButton.icon(
-                                    onPressed: _isMutating
-                                        ? null
-                                        : () => _reject(item),
-                                    icon: const Icon(
-                                      Icons.cancel_outlined,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Tolak'),
-                                  ),
-                                if (item.approvalStatus ==
-                                    AdvisorApprovalStatus.approved)
-                                  OutlinedButton.icon(
-                                    onPressed: _isMutating
-                                        ? null
-                                        : () => _toggleSuspension(
-                                            item,
-                                            AdvisorApprovalStatus.suspended,
-                                          ),
-                                    icon: const Icon(
-                                      Icons.pause_circle_outline_rounded,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Nonaktifkan'),
-                                  ),
-                                if (item.approvalStatus ==
-                                    AdvisorApprovalStatus.suspended)
-                                  FilledButton.tonalIcon(
-                                    onPressed: _isMutating
-                                        ? null
-                                        : () => _toggleSuspension(
-                                            item,
-                                            AdvisorApprovalStatus.approved,
-                                          ),
-                                    icon: const Icon(
-                                      Icons.play_circle_outline_rounded,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Aktifkan Kembali'),
-                                  ),
-                                OutlinedButton.icon(
-                                  onPressed: _isMutating
-                                      ? null
-                                      : () => _resetAdvisorPassword(item),
-                                  icon: const Icon(
-                                    Icons.lock_reset_rounded,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Ubah Password'),
+                            if (item.approvalStatus ==
+                                    AdvisorApprovalStatus.pending ||
+                                item.approvalStatus ==
+                                    AdvisorApprovalStatus.rejected ||
+                                item.approvalStatus ==
+                                    AdvisorApprovalStatus.suspended) ...[
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: Wrap(
+                                  alignment: WrapAlignment.end,
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (item.approvalStatus ==
+                                        AdvisorApprovalStatus.pending)
+                                      OutlinedButton.icon(
+                                        onPressed: _isMutating
+                                            ? null
+                                            : () => _reject(item),
+                                        icon: const Icon(
+                                          Icons.cancel_outlined,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Tolak'),
+                                      ),
+                                    if (item.approvalStatus ==
+                                            AdvisorApprovalStatus.pending ||
+                                        item.approvalStatus ==
+                                            AdvisorApprovalStatus.rejected)
+                                      FilledButton.icon(
+                                        onPressed: _isMutating
+                                            ? null
+                                            : () => _approve(item),
+                                        icon: const Icon(
+                                          Icons.check_circle_outline_rounded,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Setujui'),
+                                      ),
+                                    if (item.approvalStatus ==
+                                        AdvisorApprovalStatus.suspended)
+                                      FilledButton.tonalIcon(
+                                        onPressed: _isMutating
+                                            ? null
+                                            : () => _toggleSuspension(
+                                                item,
+                                                AdvisorApprovalStatus.approved,
+                                              ),
+                                        icon: const Icon(
+                                          Icons.play_circle_outline_rounded,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Aktifkan Kembali'),
+                                      ),
+                                  ],
                                 ),
-                                FilledButton.icon(
-                                  onPressed: _isMutating
-                                      ? null
-                                      : () => _deleteAdvisor(item),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: theme.colorScheme.error,
-                                    foregroundColor: theme.colorScheme.onError,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.delete_forever_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Hapus PA'),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

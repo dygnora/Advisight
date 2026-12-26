@@ -648,6 +648,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Calon PA Baru'), findsOneWidget);
+        expect(find.byTooltip('Opsi Akun PA'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Opsi Akun PA'));
+        await tester.pumpAndSettle();
         expect(find.text('Hapus PA'), findsOneWidget);
 
         await tester.tap(find.text('Hapus PA'));
@@ -686,7 +690,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Reset password PA
+        // 1. Reset password PA via compact menu
+        await tester.tap(find.byTooltip('Opsi Akun PA'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Ubah Password'));
         await tester.pumpAndSettle();
         expect(find.text('Ubah Password Dosen PA'), findsOneWidget);
