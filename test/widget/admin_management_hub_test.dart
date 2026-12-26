@@ -434,6 +434,8 @@ void main() {
         // Tab 3: Explicit student assignment & history toggle
         await tester.tap(find.text('Penugasan PA'));
         await tester.pumpAndSettle();
+        expect(find.text('Dosen PA Aktif Tujuan'), findsOneWidget);
+        expect(find.textContaining('Tugaskan '), findsNothing);
         expect(find.textContaining('Mahasiswa Belum PA'), findsOneWidget);
         await tester.tap(find.textContaining('Mahasiswa Belum PA'));
         await tester.pumpAndSettle();
@@ -442,6 +444,7 @@ void main() {
         await tester.tap(find.text('Konfirmasi Penugasan'));
         await tester.pumpAndSettle();
         expect(remote.lastAssignedIds, ['resp-10']);
+        expect(find.textContaining('Tugaskan 1 Mahasiswa'), findsNothing);
 
         // Switch to assignment history
         await tester.tap(find.text('Riwayat Penugasan'));
@@ -522,12 +525,26 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Penugasan PA'));
           await tester.pumpAndSettle();
+          expect(find.text('Dosen PA Aktif Tujuan'), findsOneWidget);
+          expect(find.textContaining('Tugaskan '), findsNothing);
           expect(find.text('Pilih / Batal Hasil Filter'), findsOneWidget);
 
-          // Trigger empty search state in Penugasan PA
+          // Expand optional academic filters cleanly on 360x640
+          await tester.ensureVisible(find.text('Filter Akademik'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Filter Akademik'));
+          await tester.pumpAndSettle();
+          expect(find.text('Filter Akademik Tambahan'), findsOneWidget);
+
+          // Trigger empty search state in Penugasan PA and scroll to empty view
           await tester.enterText(
             find.byType(TextField),
             'tidak-ada-kecocokan-xyz',
+          );
+          await tester.pumpAndSettle();
+          await tester.drag(
+            find.byType(CustomScrollView).first,
+            const Offset(0, -360),
           );
           await tester.pumpAndSettle();
           expect(find.text('Tidak Ada Mahasiswa Cocok'), findsOneWidget);
