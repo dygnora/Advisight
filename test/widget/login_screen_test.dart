@@ -21,6 +21,7 @@ class _FakeAuthRepository implements AuthRepository {
   final bool shouldFailSignIn;
   final _controller = StreamController<bool>.broadcast();
   bool _signedIn = false;
+  String? lastEmailSubmitted;
   String? lastNimSubmitted;
   String? lastPasswordSubmitted;
 
@@ -41,6 +42,8 @@ class _FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    lastEmailSubmitted = email.trim();
+    lastPasswordSubmitted = password;
     if (shouldFailSignIn) {
       throw const AuthenticationFailure('Email atau kata sandi tidak sesuai.');
     }
@@ -118,7 +121,7 @@ class _FakeAuthRepository implements AuthRepository {
 
 void main() {
   testWidgets(
-    'LoginScreen renders three-role sign-in form without NIM lookup and provides PA registration navigation',
+    'LoginScreen renders calm unified form without manual role selection, validates inputs, maps anti-enumeration errors, and opens PA registration',
     (tester) async {
       final fakeRepo = _FakeAuthRepository(shouldFailSignIn: true);
 
@@ -138,13 +141,24 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
 
-      expect(find.text('Masuk ke Akademiku'), findsOneWidget);
+      // Unified form: NO SegmentedButton or role tabs
+      expect(find.byType(SegmentedButton<bool>), findsNothing);
+      expect(find.text('Admin / PA'), findsNothing);
+      expect(find.text('Mahasiswa (NIM)'), findsNothing);
+
+      // Rebranded copy & layout
       expect(find.text('Akademiku'), findsOneWidget);
       expect(find.text('Smarter Academic Guidance.'), findsOneWidget);
-      expect(find.text('Email Akun'), findsOneWidget);
+      expect(find.text('Selamat Datang di Akademiku'), findsOneWidget);
+      expect(find.text('Masuk untuk melanjutkan.'), findsOneWidget);
+      expect(find.text('Email atau NIM'), findsOneWidget);
+      expect(find.text('Kata Sandi'), findsOneWidget);
+      expect(
+        find.text('Belum memiliki akses? Hubungi Admin Akademiku.'),
+        findsOneWidget,
+      );
       expect(find.text('Daftar sebagai Dosen PA'), findsOneWidget);
 
       final submitButton = find.text('Masuk');
@@ -153,7 +167,7 @@ void main() {
       await tester.ensureVisible(submitButton);
       await tester.tap(submitButton);
       await tester.pump();
-      expect(find.text('Email wajib diisi'), findsOneWidget);
+      expect(find.text('Email atau NIM wajib diisi'), findsOneWidget);
       expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
 
       // Toggle password visibility
@@ -162,9 +176,9 @@ void main() {
       await tester.pump();
       expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
 
-      // Fill valid email & password and verify error mapping
+      // Fill email & password -> routes via email path and normalizes credential error
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Email Akun'),
+        find.widgetWithText(TextFormField, 'Email atau NIM'),
         'dosen@kampus.ac.id',
       );
       await tester.enterText(
@@ -173,10 +187,11 @@ void main() {
       );
       await tester.ensureVisible(submitButton);
       await tester.tap(submitButton);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
 
-      expect(find.text('Email atau kata sandi tidak sesuai.'), findsOneWidget);
+      expect(fakeRepo.lastEmailSubmitted, 'dosen@kampus.ac.id');
+      expect(fakeRepo.lastNimSubmitted, isNull);
+      expect(find.text('Identitas atau kata sandi tidak valid.'), findsOneWidget);
 
       // Navigate to PA registration screen
       final regButton = find.text('Daftar sebagai Dosen PA');
@@ -188,20 +203,13 @@ void main() {
   );
 
   testWidgets(
-    'LoginScreen switches to Mahasiswa (NIM) mode and preserves leading zeros in NIM credentials',
+    'LoginScreen automatically routes non-email identifier via NIM login preserving leading zeros and alphanumeric IDs',
     (tester) async {
       final fakeRepo = _FakeAuthRepository(shouldFailSignIn: false);
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            authRepositoryProvider.overrideWithValue(fakeRepo),
-            appEnvironmentConfigProvider.overrideWithValue(
-              const AppEnvironmentConfig(
-                environment: AppEnvironment.development,
-              ),
-            ),
-          ],
+          overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const LoginScreen(),
@@ -210,14 +218,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Mahasiswa (NIM)'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('NIM Mahasiswa'), findsOneWidget);
-      expect(find.text('Daftar sebagai Dosen PA'), findsNothing);
-
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'NIM Mahasiswa'),
+        find.widgetWithText(TextFormField, 'Email atau NIM'),
         '012416001',
       );
       await tester.enterText(
@@ -228,13 +230,29 @@ void main() {
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
 
+      expect(fakeRepo.lastEmailSubmitted, isNull);
       expect(fakeRepo.lastNimSubmitted, '012416001');
       expect(fakeRepo.lastPasswordSubmitted, '012416001');
+
+      // Also verifies non-numeric identifier without '@' is not forced to numeric integer
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email atau NIM'),
+        'mhs-alpha.01',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kata Sandi'),
+        'Pass1234',
+      );
+      await tester.ensureVisible(find.text('Masuk'));
+      await tester.tap(find.text('Masuk'));
+      await tester.pumpAndSettle();
+
+      expect(fakeRepo.lastNimSubmitted, 'mhs-alpha.01');
     },
   );
 
   testWidgets(
-    'LoginScreen "Ingatkan Saya" persists email without storing password and clears when unchecked',
+    'LoginScreen "Ingat Saya" persists identifier without storing password and clears when unchecked',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final fakeRepo = _FakeAuthRepository(shouldFailSignIn: false);
@@ -251,7 +269,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Email Akun'),
+        find.widgetWithText(TextFormField, 'Email atau NIM'),
         'admin@kampus.ac.id',
       );
       await tester.enterText(
@@ -259,7 +277,7 @@ void main() {
         'Rahasia123',
       );
 
-      final rememberFinder = find.text('Ingatkan Saya');
+      final rememberFinder = find.text('Ingat Saya');
       await tester.ensureVisible(rememberFinder);
       await tester.tap(rememberFinder);
       await tester.pumpAndSettle();
@@ -268,7 +286,7 @@ void main() {
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
 
-      // Re-mount fresh LoginScreen -> email pre-filled, password stays empty!
+      // Re-mount fresh LoginScreen -> identifier pre-filled, password stays empty
       await tester.pumpWidget(
         ProviderScope(
           overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
@@ -281,18 +299,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final emailField = tester.widget<TextFormField>(
-        find.widgetWithText(TextFormField, 'Email Akun'),
+      final idField = tester.widget<TextFormField>(
+        find.widgetWithText(TextFormField, 'Email atau NIM'),
       );
       final passwordField = tester.widget<TextFormField>(
         find.widgetWithText(TextFormField, 'Kata Sandi'),
       );
-      expect(emailField.controller?.text, 'admin@kampus.ac.id');
+      expect(idField.controller?.text, 'admin@kampus.ac.id');
       expect(passwordField.controller?.text, isEmpty);
 
-      // Uncheck "Ingatkan Saya" -> cleared on subsequent launch
-      await tester.ensureVisible(find.text('Ingatkan Saya'));
-      await tester.tap(find.text('Ingatkan Saya'));
+      // Uncheck "Ingat Saya" -> cleared on subsequent launch
+      await tester.ensureVisible(find.text('Ingat Saya'));
+      await tester.tap(find.text('Ingat Saya'));
       await tester.pumpAndSettle();
 
       await tester.pumpWidget(
@@ -307,10 +325,42 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final clearedEmailField = tester.widget<TextFormField>(
-        find.widgetWithText(TextFormField, 'Email Akun'),
+      final clearedField = tester.widget<TextFormField>(
+        find.widgetWithText(TextFormField, 'Email atau NIM'),
       );
-      expect(clearedEmailField.controller?.text, isEmpty);
+      expect(clearedField.controller?.text, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'LoginScreen renders cleanly without overflow on narrow 360x640 Dark Mode and respects Reduce Motion',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final fakeRepo = _FakeAuthRepository(shouldFailSignIn: false);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+          child: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 640),
+              disableAnimations: true,
+            ),
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const LoginScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Even on initial frame when Reduce Motion is enabled, form content is immediately visible
+      expect(find.text('Selamat Datang di Akademiku'), findsOneWidget);
+      expect(find.text('Masuk'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

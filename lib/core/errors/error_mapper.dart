@@ -58,7 +58,7 @@ class ErrorMapper {
   static String _mapSupabaseAuthMessage(String raw) {
     final lower = raw.toLowerCase();
     if (lower.contains('invalid login credentials')) {
-      return 'Email atau kata sandi tidak sesuai.';
+      return 'Identitas atau kata sandi tidak valid.';
     }
     if (lower.contains('email not confirmed')) {
       return 'Email akun Dosen PA belum dikonfirmasi.';

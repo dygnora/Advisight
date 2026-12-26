@@ -69,6 +69,60 @@ class LoginController extends Notifier<LoginState> {
   @override
   LoginState build() => const LoginState();
 
+  /// Unified entry point accepting either Email (Admin / Dosen PA) or NIM
+  /// string (Mahasiswa). Role authorization is strictly resolved on backend.
+  Future<bool> signInWithIdentifier({
+    required String identifier,
+    required String password,
+  }) async {
+    final trimmed = identifier.trim();
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      if (trimmed.contains('@')) {
+        await ref
+            .read(signInAdvisorUseCaseProvider)
+            .call(email: trimmed, password: password);
+      } else {
+        await ref
+            .read(authRepositoryProvider)
+            .signInStudentWithNim(nim: trimmed, password: password);
+      }
+      state = state.copyWith(isLoading: false);
+      return true;
+    } on Failure catch (failure) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _normalizeLoginFailureMessage(failure),
+      );
+      return false;
+    } catch (e) {
+      final mapped = ErrorMapper.map(e);
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _normalizeLoginFailureMessage(mapped),
+      );
+      return false;
+    }
+  }
+
+  String _normalizeLoginFailureMessage(Failure failure) {
+    if (failure is AuthenticationFailure) {
+      final code = failure.code ?? '';
+      final lower = failure.message.toLowerCase();
+      final isCredentialMismatch =
+          code == 'INVALID_NIM_CREDENTIALS' ||
+          lower.contains('invalid login credentials') ||
+          lower.contains('email atau kata sandi') ||
+          lower.contains('nim atau kata sandi') ||
+          lower.contains('kata sandi tidak sesuai') ||
+          lower.contains('kata sandi salah');
+      if (isCredentialMismatch) {
+        return 'Identitas atau kata sandi tidak valid.';
+      }
+    }
+    return failure.message;
+  }
+
   Future<bool> signIn({required String email, required String password}) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {

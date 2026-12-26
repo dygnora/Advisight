@@ -2,6 +2,34 @@
 class AppValidators {
   const AppValidators._();
 
+  static String? loginIdentifier(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Email atau NIM wajib diisi';
+    }
+    if (trimmed.contains('@')) {
+      final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+      if (!emailRegex.hasMatch(trimmed)) {
+        return 'Format email tidak valid';
+      }
+      return null;
+    }
+    if (!RegExp(r'^[A-Za-z0-9._-]{4,32}$').hasMatch(trimmed)) {
+      return 'Masukkan email yang valid atau NIM (4–32 karakter)';
+    }
+    return null;
+  }
+
+  static String? unifiedLoginPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Kata sandi wajib diisi';
+    }
+    if (value.length < 4) {
+      return 'Kata sandi minimal 4 karakter';
+    }
+    return null;
+  }
+
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email wajib diisi';

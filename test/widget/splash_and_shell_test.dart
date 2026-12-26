@@ -97,12 +97,38 @@ void main() {
         home: const SplashScreen(showProgress: false),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
 
     expect(find.text('Akademiku'), findsOneWidget);
     expect(find.text('Smarter Academic Guidance.'), findsOneWidget);
     expect(find.text('Intelligent Academic Advising System'), findsOneWidget);
   });
+
+  testWidgets(
+    'SplashScreen respects Reduce Motion and invokes onFinished callback cleanly',
+    (tester) async {
+      var finished = false;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: SplashScreen(
+              duration: const Duration(milliseconds: 500),
+              onFinished: () => finished = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Akademiku'), findsOneWidget);
+      expect(find.text('Smarter Academic Guidance.'), findsOneWidget);
+      expect(finished, isFalse);
+
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(finished, isTrue);
+    },
+  );
 
   testWidgets(
     'MainShellScreen displays PA role label without Admin label and marks development mode',

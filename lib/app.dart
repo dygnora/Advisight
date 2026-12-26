@@ -104,16 +104,24 @@ class _SplashAndAuthGateState extends State<_SplashAndAuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_splashDone) {
-      return SplashScreen(
-        onFinished: () {
-          if (mounted) {
-            setState(() => _splashDone = true);
-          }
-        },
-      );
-    }
-    return const AuthGate();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: !_splashDone
+          ? SplashScreen(
+              key: const ValueKey('splash'),
+              onFinished: () {
+                if (mounted) {
+                  setState(() => _splashDone = true);
+                }
+              },
+            )
+          : const AuthGate(key: ValueKey('auth-gate')),
+    );
   }
 }
 
