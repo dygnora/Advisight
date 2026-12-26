@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/widgets/advisight_filter_pill.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
@@ -190,36 +191,10 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
           child: Row(
             children: [
               for (final f in _PaFilter.values) ...[
-                Builder(
-                  builder: (context) {
-                    final isSelected = _filter == f;
-                    final scheme = theme.colorScheme;
-                    final pillSurface =
-                        theme.cardTheme.color ?? scheme.surface;
-                    return FilterChip(
-                      selected: isSelected,
-                      showCheckmark: true,
-                      checkmarkColor: scheme.onPrimary,
-                      color: WidgetStatePropertyAll(
-                        isSelected ? scheme.primary : pillSurface,
-                      ),
-                      selectedColor: scheme.primary,
-                      backgroundColor: pillSurface,
-                      side: BorderSide(
-                        color: isSelected ? scheme.primary : scheme.outline,
-                      ),
-                      labelStyle: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w500,
-                        color: isSelected
-                            ? scheme.onPrimary
-                            : scheme.onSurface,
-                      ),
-                      label: Text(_filterLabel(f)),
-                      onSelected: (_) => setState(() => _filter = f),
-                    );
-                  },
+                AdvisightFilterPill(
+                  label: _filterLabel(f),
+                  selected: _filter == f,
+                  onTap: () => setState(() => _filter = f),
                 ),
                 const SizedBox(width: 8),
               ],

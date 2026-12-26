@@ -91,6 +91,15 @@ class _StudentSearchFilterBarState
                     return FilterChip(
                       label: Text(
                         '${filter.label} (${widget.countsByFilter[filter] ?? 0})',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: isSelected
+                              ? scheme.onPrimary
+                              : scheme.onSurface,
+                        ),
                       ),
                       selected: isSelected,
                       showCheckmark: true,

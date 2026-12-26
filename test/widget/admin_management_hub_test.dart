@@ -434,7 +434,7 @@ void main() {
         // Tab 3: Explicit student assignment & history toggle
         await tester.tap(find.text('Penugasan PA'));
         await tester.pumpAndSettle();
-        expect(find.text('Dosen PA Aktif Tujuan'), findsOneWidget);
+        expect(find.text('Dosen PA Aktif'), findsOneWidget);
         expect(find.textContaining('Tugaskan '), findsNothing);
         expect(find.textContaining('Mahasiswa Belum PA'), findsOneWidget);
         await tester.tap(find.textContaining('Mahasiswa Belum PA'));
@@ -493,41 +493,66 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Verify FilterChip fill vs text contrast on Akun PA tab
-          final selectedChip = tester.widget<RawChip>(
+          // Verify AdvisightFilterPill fill vs text contrast on Akun PA tab
+          final selectedPillMaterial = tester.widget<Material>(
             find.ancestor(
               of: find.text('Menunggu'),
-              matching: find.byType(RawChip),
-            ),
+              matching: find.byType(Material),
+            ).first,
           );
-          final selectedFill = selectedChip.color?.resolve({
-            WidgetState.selected,
-          });
-          expect(selectedFill, theme.colorScheme.primary);
-          expect(selectedChip.labelStyle?.color, theme.colorScheme.onPrimary);
+          final selectedPillText = tester.widget<Text>(find.text('Menunggu'));
+          expect(selectedPillMaterial.color, theme.colorScheme.primary);
+          expect(selectedPillText.style?.color, theme.colorScheme.onPrimary);
           expect(
-            selectedChip.labelStyle?.color,
-            isNot(selectedFill),
+            selectedPillText.style?.color,
+            isNot(selectedPillMaterial.color),
           );
 
-          final unselectedChip = tester.widget<RawChip>(
+          final unselectedPillMaterial = tester.widget<Material>(
             find.ancestor(
               of: find.text('PA Aktif'),
-              matching: find.byType(RawChip),
-            ),
+              matching: find.byType(Material),
+            ).first,
           );
-          final unselectedFill = unselectedChip.color?.resolve(<WidgetState>{});
-          expect(unselectedChip.labelStyle?.color, theme.colorScheme.onSurface);
-          expect(unselectedChip.labelStyle?.color, isNot(unselectedFill));
+          final unselectedPillText = tester.widget<Text>(find.text('PA Aktif'));
+          expect(unselectedPillMaterial.color, theme.cardTheme.color);
+          expect(unselectedPillText.style?.color, theme.colorScheme.onSurface);
+          expect(
+            unselectedPillText.style?.color,
+            isNot(unselectedPillMaterial.color),
+          );
 
           // Open Penugasan PA tab on narrow 360x640 screen (zero overflow)
           await tester.ensureVisible(find.text('Penugasan PA'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Penugasan PA'));
           await tester.pumpAndSettle();
-          expect(find.text('Dosen PA Aktif Tujuan'), findsOneWidget);
+          expect(find.text('Dosen PA Aktif'), findsOneWidget);
           expect(find.textContaining('Tugaskan '), findsNothing);
           expect(find.text('Pilih / Batal Hasil Filter'), findsOneWidget);
+
+          // Verify filter pill contrast in Penugasan PA tab as well
+          final paSelectedMaterial = tester.widget<Material>(
+            find.ancestor(
+              of: find.text('Belum Ada PA'),
+              matching: find.byType(Material),
+            ).first,
+          );
+          final paSelectedText = tester.widget<Text>(find.text('Belum Ada PA'));
+          expect(paSelectedMaterial.color, theme.colorScheme.primary);
+          expect(paSelectedText.style?.color, theme.colorScheme.onPrimary);
+          expect(paSelectedText.style?.color, isNot(paSelectedMaterial.color));
+
+          final paUnselectedMaterial = tester.widget<Material>(
+            find.ancestor(
+              of: find.text('Sudah Ada PA'),
+              matching: find.byType(Material),
+            ).first,
+          );
+          final paUnselectedText = tester.widget<Text>(find.text('Sudah Ada PA'));
+          expect(paUnselectedMaterial.color, theme.cardTheme.color);
+          expect(paUnselectedText.style?.color, theme.colorScheme.onSurface);
+          expect(paUnselectedText.style?.color, isNot(paUnselectedMaterial.color));
 
           // Expand optional academic filters cleanly on 360x640
           await tester.ensureVisible(find.text('Filter Akademik'));

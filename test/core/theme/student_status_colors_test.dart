@@ -188,12 +188,12 @@ void main() {
           final labelStyle = chipTheme.labelStyle;
           expect(labelStyle, isNotNull);
 
-          final selectedTextStyle = WidgetStateProperty.resolveAs<TextStyle?>(
-            labelStyle,
+          final selectedColor = WidgetStateProperty.resolveAs<Color?>(
+            labelStyle?.color,
             {WidgetState.selected},
           );
-          final unselectedTextStyle = WidgetStateProperty.resolveAs<TextStyle?>(
-            labelStyle,
+          final unselectedColor = WidgetStateProperty.resolveAs<Color?>(
+            labelStyle?.color,
             <WidgetState>{},
           );
           final selectedFill = chipTheme.color?.resolve({WidgetState.selected});
@@ -201,10 +201,10 @@ void main() {
 
           expect(selectedFill, theme.colorScheme.primary);
           expect(unselectedFill, theme.cardTheme.color);
-          expect(selectedTextStyle?.color, theme.colorScheme.onPrimary);
-          expect(selectedTextStyle?.color, isNot(selectedFill));
-          expect(unselectedTextStyle?.color, theme.colorScheme.onSurface);
-          expect(unselectedTextStyle?.color, isNot(unselectedFill));
+          expect(selectedColor, theme.colorScheme.onPrimary);
+          expect(selectedColor, isNot(selectedFill));
+          expect(unselectedColor, theme.colorScheme.onSurface);
+          expect(unselectedColor, isNot(unselectedFill));
         }
       },
     );

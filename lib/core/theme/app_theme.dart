@@ -193,14 +193,14 @@ class AppTheme {
         }),
         checkmarkColor: colorScheme.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        labelStyle: WidgetStateTextStyle.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 13,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? colorScheme.onPrimary : colorScheme.onSurface,
-          );
-        }),
+        labelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: WidgetStateColor.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return selected ? colorScheme.onPrimary : colorScheme.onSurface;
+          }),
+        ),
         secondaryLabelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,

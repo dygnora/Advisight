@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/advisight_colors.dart';
+import '../../../../core/widgets/advisight_filter_pill.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
@@ -412,77 +413,26 @@ class _AdminPaAssignmentTabState extends ConsumerState<AdminPaAssignmentTab> {
                                     children: [
                                       for (final status
                                           in _AssignmentStatusFilter.values) ...[
-                                        Builder(
-                                          builder: (context) {
-                                            final isSelected =
-                                                _statusFilter == status;
-                                            return FilterChip(
-                                              selected: isSelected,
-                                              showCheckmark: true,
-                                              checkmarkColor: scheme.onPrimary,
-                                              color: WidgetStatePropertyAll(
-                                                isSelected
-                                                    ? scheme.primary
-                                                    : cardSurface,
-                                              ),
-                                              selectedColor: scheme.primary,
-                                              backgroundColor: cardSurface,
-                                              side: BorderSide(
-                                                color: isSelected
-                                                    ? scheme.primary
-                                                    : scheme.outline,
-                                              ),
-                                              labelStyle: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: isSelected
-                                                    ? FontWeight.w600
-                                                    : FontWeight.w500,
-                                                color: isSelected
-                                                    ? scheme.onPrimary
-                                                    : scheme.onSurface,
-                                              ),
-                                              label: Text(status.label),
-                                              onSelected: (_) => setState(
-                                                () => _statusFilter = status,
-                                              ),
-                                            );
-                                          },
+                                        AdvisightFilterPill(
+                                          label: status.label,
+                                          selected: _statusFilter == status,
+                                          onTap: () => setState(
+                                            () => _statusFilter = status,
+                                          ),
                                         ),
                                         const SizedBox(width: 8),
                                       ],
-                                      ActionChip(
-                                        avatar: Icon(
-                                          _showAcademicFilters
-                                              ? Icons.expand_less_rounded
-                                              : Icons.tune_rounded,
-                                          size: 18,
-                                          color: activeFilterCount > 0
-                                              ? scheme.onPrimary
-                                              : scheme.onSurface,
-                                        ),
-                                        backgroundColor: activeFilterCount > 0
-                                            ? scheme.primary
-                                            : cardSurface,
-                                        side: BorderSide(
-                                          color: activeFilterCount > 0
-                                              ? scheme.primary
-                                              : scheme.outline,
-                                        ),
-                                        labelStyle: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: activeFilterCount > 0
-                                              ? FontWeight.w600
-                                              : FontWeight.w500,
-                                          color: activeFilterCount > 0
-                                              ? scheme.onPrimary
-                                              : scheme.onSurface,
-                                        ),
-                                        label: Text(
-                                          activeFilterCount > 0
-                                              ? 'Filter ($activeFilterCount)'
-                                              : 'Filter Akademik',
-                                        ),
-                                        onPressed: () => setState(
+                                      AdvisightFilterPill(
+                                        label: activeFilterCount > 0
+                                            ? 'Filter ($activeFilterCount)'
+                                            : 'Filter Akademik',
+                                        selected: activeFilterCount > 0 ||
+                                            _showAcademicFilters,
+                                        showCheckmark: false,
+                                        icon: _showAcademicFilters
+                                            ? Icons.expand_less_rounded
+                                            : Icons.tune_rounded,
+                                        onTap: () => setState(
                                           () => _showAcademicFilters =
                                               !_showAcademicFilters,
                                         ),
@@ -806,7 +756,7 @@ class _TargetAdvisorCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Dosen PA Aktif Tujuan',
+                    'Dosen PA Aktif',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
