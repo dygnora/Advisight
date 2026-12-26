@@ -101,7 +101,7 @@ class SharePlusPdfExporterImpl implements AcademicReportPdfExporter {
       final shareResult = await _shareHandler(
         ShareParams(
           files: [sharedFile],
-          subject: 'Laporan Analisis Akademik Advisight - $fileName',
+          subject: 'Laporan Analisis Akademik Akademiku - $fileName',
         ),
       );
 

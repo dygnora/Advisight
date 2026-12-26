@@ -2,10 +2,10 @@
 class AppConstants {
   const AppConstants._();
 
-  static const String appName = 'Advisight';
-  static const String appTagline = 'Smarter Insights, Better Guidance.';
+  static const String appName = 'Akademiku';
+  static const String appTagline = 'Smarter Academic Guidance.';
   static const String appFullTitle =
-      'Advisight — Sistem Pendukung Keputusan Pembimbing Akademik';
+      'Akademiku — Sistem Pendukung Keputusan Pembimbing Akademik';
   static const String adminRoleDisplay = 'Admin';
   static const String advisorRoleDisplay = 'Dosen Pembimbing Akademik (PA)';
   static const String advisorShortRoleDisplay = 'Dosen PA';
@@ -37,7 +37,7 @@ class AppConstants {
   static const String unsupportedRoleForbiddenCode =
       'ROLE_UNSUPPORTED_FORBIDDEN';
   static const String unsupportedRoleRejectedMessage =
-      'Akses ditolak. Role akun Anda tidak didukung pada Advisight.';
+      'Akses ditolak. Role akun Anda tidak didukung pada Akademiku.';
   static const String advisorEmailUnverifiedCode = 'ADVISOR_EMAIL_UNVERIFIED';
   static const String advisorPendingApprovalCode = 'ADVISOR_PENDING_APPROVAL';
   static const String advisorRejectedCode = 'ADVISOR_REGISTRATION_REJECTED';

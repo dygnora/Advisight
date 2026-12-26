@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_constants.dart';
 
-/// Monochrome brand emblem and wordmark for Advisight ("Smarter Insights, Better Guidance.").
+/// Monochrome brand emblem and wordmark for Akademiku ("Smarter Academic Guidance.").
 class AdvisightBrandMark extends StatelessWidget {
   const AdvisightBrandMark({
     super.key,
@@ -30,10 +30,17 @@ class AdvisightBrandMark extends StatelessWidget {
           color: scheme.primary,
           borderRadius: BorderRadius.circular(compact ? 10 : 18),
         ),
-        child: Icon(
-          Icons.insights_rounded,
-          size: iconSize,
+        child: Image.asset(
+          'assets/images/akademiku_logo.png',
+          width: iconSize,
+          height: iconSize,
           color: scheme.onPrimary,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, _, _) => Icon(
+            Icons.insights_rounded,
+            size: iconSize,
+            color: scheme.onPrimary,
+          ),
         ),
       ),
     );

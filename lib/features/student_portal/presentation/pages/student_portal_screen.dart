@@ -842,6 +842,16 @@ class _StudentSelfProfileTab extends ConsumerWidget {
               icon: const Icon(Icons.logout_rounded),
               label: const Text('Keluar dari Akun'),
             ),
+            const SizedBox(height: 16),
+            Center(
+              child: Text(
+                '${AppConstants.appName} v1.0.0 • Intelligent Academic Advising System',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           ],
         ),
       ),

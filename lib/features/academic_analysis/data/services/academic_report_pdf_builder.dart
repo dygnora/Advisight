@@ -76,8 +76,8 @@ class AcademicReportPdfBuilder {
     final doc = pw.Document(
       theme: fonts.toThemeData(),
       title: safe('Laporan Analisis Akademik - ${report.student.fullName}'),
-      author: 'Advisight',
-      creator: 'Advisight Decision Support System',
+      author: 'Akademiku',
+      creator: 'Akademiku Decision Support System',
     );
 
     doc.addPage(
@@ -193,7 +193,7 @@ class AcademicReportPdfBuilder {
               ),
               pw.SizedBox(width: 6),
               pw.Text(
-                safe('Advisight • Laporan Analisis Akademik Mahasiswa'),
+                safe('Akademiku • Laporan Analisis Akademik Mahasiswa'),
                 style: pw.TextStyle(
                   fontSize: 8.5,
                   fontWeight: pw.FontWeight.bold,
@@ -227,7 +227,7 @@ class AcademicReportPdfBuilder {
         children: [
           pw.Text(
             safe(
-              'Advisight — Dokumen Pendukung Keputusan Dosen PA • ${AcademicReportPdfFormatter.formatDateTime(generatedAt)}',
+              'Akademiku — Dokumen Pendukung Keputusan Dosen PA • ${AcademicReportPdfFormatter.formatDateTime(generatedAt)}',
             ),
             style: const pw.TextStyle(fontSize: 7.8, color: _secondaryInk),
           ),
@@ -301,7 +301,7 @@ class AcademicReportPdfBuilder {
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
                           pw.Text(
-                            'ADVISIGHT',
+                            'AKADEMIKU',
                             style: pw.TextStyle(
                               fontSize: 8.5,
                               fontWeight: pw.FontWeight.bold,
@@ -320,7 +320,7 @@ class AcademicReportPdfBuilder {
                           ),
                           pw.SizedBox(height: 1),
                           pw.Text(
-                            'Smarter Insights, Better Guidance.',
+                            'Smarter Academic Guidance.',
                             style: pw.TextStyle(
                               fontSize: 8.6,
                               fontStyle: pw.FontStyle.italic,

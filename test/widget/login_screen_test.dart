@@ -141,8 +141,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('Masuk ke Advisight'), findsOneWidget);
-      expect(find.text(AppConstants.appTagline), findsOneWidget);
+      expect(find.text('Masuk ke Akademiku'), findsOneWidget);
+      expect(find.text('Akademiku'), findsOneWidget);
+      expect(find.text('Smarter Academic Guidance.'), findsOneWidget);
       expect(find.text('Email Akun'), findsOneWidget);
       expect(find.text('Daftar sebagai Dosen PA'), findsOneWidget);
 

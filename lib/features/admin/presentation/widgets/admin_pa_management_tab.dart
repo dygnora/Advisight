@@ -355,60 +355,12 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
                                         item.email,
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
-                                              color: theme.colorScheme.onSurfaceVariant,
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                             ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Wrap(
-                                        spacing: 8,
-                                        runSpacing: 6,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          StatusBadge(
-                                            label: item.approvalStatus.dbValue,
-                                            color: statusColor,
-                                            backgroundColor:
-                                                colors.surfaceSubtle,
-                                            borderColor: colors.cardBorder,
-                                          ),
-                                          if (item.approvalStatus ==
-                                              AdvisorApprovalStatus.approved)
-                                            StatusBadge(
-                                              label:
-                                                  '${item.activeStudentCount} Bimbingan Aktif',
-                                              color: colors.brandSecondary,
-                                              backgroundColor:
-                                                  colors.surfaceSubtle,
-                                              borderColor: colors.cardBorder,
-                                            ),
-                                          if (item.identityNote != null &&
-                                              item.identityNote!
-                                                  .trim()
-                                                  .isNotEmpty)
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.badge_outlined,
-                                                  size: 14,
-                                                  color: theme.colorScheme.onSurfaceVariant,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  'NIDN: ${item.identityNote}',
-                                                  style: theme
-                                                      .textTheme
-                                                      .labelSmall
-                                                      ?.copyWith(
-                                                        color: theme.colorScheme.onSurfaceVariant,
-                                                      ),
-                                                ),
-                                              ],
-                                            ),
-                                        ],
                                       ),
                                     ],
                                   ),
@@ -506,6 +458,56 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
                                     ),
                                   ],
                                 ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                StatusBadge(
+                                  label: item.approvalStatus.dbValue,
+                                  color: statusColor,
+                                  backgroundColor: colors.surfaceSubtle,
+                                  borderColor: colors.cardBorder,
+                                ),
+                                if (item.approvalStatus ==
+                                    AdvisorApprovalStatus.approved)
+                                  StatusBadge(
+                                    label:
+                                        '${item.activeStudentCount} Bimbingan Aktif',
+                                    color: colors.brandSecondary,
+                                    backgroundColor: colors.surfaceSubtle,
+                                    borderColor: colors.cardBorder,
+                                  ),
+                                if (item.identityNote != null &&
+                                    item.identityNote!.trim().isNotEmpty)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.badge_outlined,
+                                        size: 14,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          'NIDN: ${item.identityNote}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                               ],
                             ),
                             if (item.rejectionReason != null &&

@@ -60,7 +60,7 @@ class StudentDetailScreen extends ConsumerWidget {
             const LoadingStateView(message: 'Memeriksa hak akses Dosen PA...'),
         error: (err, _) => ErrorStateView(
           title: err is AuthorizationFailure
-              ? 'Akses Advisight Ditolak'
+              ? 'Akses Akademiku Ditolak'
               : 'Gagal Memeriksa Profil Dosen PA',
           message: _safeErrorMessage(err),
           retryLabel: err is AuthorizationFailure ? 'Keluar' : 'Coba Lagi',

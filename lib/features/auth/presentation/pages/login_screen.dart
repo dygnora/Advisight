@@ -198,7 +198,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  'Masuk ke Advisight',
+                                  'Masuk ke Akademiku',
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -464,7 +464,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ],
                                 Text(
                                   _isStudentMode
-                                      ? 'Belum bisa masuk? Hubungi Admin Advisight untuk mengaktivasi akun NIM Anda.'
+                                      ? 'Belum bisa masuk? Hubungi Admin Akademiku untuk mengaktivasi akun NIM Anda.'
                                       : 'Akun Mahasiswa diaktivasi Admin berdasarkan data responden AkademikQ.',
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.bodySmall?.copyWith(

@@ -1,15 +1,15 @@
-# Advisight
+# Akademiku
 
 **Intelligent Academic Advising System**  
-*"Smarter Insights, Better Guidance."*
+*"Smarter Academic Guidance."*
 
-Advisight adalah aplikasi mobile Flutter berbasis **Sistem Pendukung Keputusan** dan **Sistem Pakar** untuk membantu analisis kondisi akademik mahasiswa, penetapan prioritas pendampingan, identifikasi indikasi permasalahan akademik, serta penyusunan rekomendasi tindak lanjut secara terpadu.
+Akademiku *(sebelumnya dikenal sebagai Advisight)* adalah aplikasi mobile Flutter berbasis **Sistem Pendukung Keputusan** dan **Sistem Pakar** untuk mendukung Admin, Dosen Pembimbing Akademik (PA), dan Mahasiswa dalam menganalisis kondisi akademik, menetapkan prioritas pendampingan, mengidentifikasi indikasi permasalahan akademik, serta menyusun rekomendasi tindak lanjut secara terpadu.
 
-Aplikasi ini mengintegrasikan dua metode inferensi secara independen dan paralel:
-1. **Fuzzy Tsukamoto** — menentukan skor dan kategori prioritas pendampingan akademik (berbasis *AkademikFT*).
-2. **Forward Chaining** — mengidentifikasi indikasi permasalahan akademik serta rekomendasi tindakan pendampingan (berbasis *AkademikFC*).
+Aplikasi ini tetap terpisah dari **AkademikQ** dan mengintegrasikan dua metode inferensi secara independen dan paralel:
+1. **Fuzzy Tsukamoto** — menentukan skor dan kategori prioritas pendampingan akademik (27 aturan, threshold 35/65).
+2. **Forward Chaining** — mengidentifikasi indikasi permasalahan akademik serta rekomendasi tindakan pendampingan (`R01–R16`).
 
-Sumber data akademik berasal dari database Supabase **AkademikQ** yang dibaca secara **read-only**.
+Sumber data responden berasal dari database Supabase **AkademikQ** melalui arsitektur multi-role berbasis RLS.
 
 ---
 
@@ -48,7 +48,7 @@ Sumber data akademik berasal dari database Supabase **AkademikQ** yang dibaca se
 
 ## Arsitektur Sistem
 
-Advisight menggunakan **Feature-Based Clean Architecture** dengan **Riverpod 3.5.0** sebagai state management dan `Navigator` standar:
+Akademiku menggunakan **Feature-Based Clean Architecture** dengan **Riverpod 3.5.0** sebagai state management dan `Navigator` standar:
 
 ```text
 AkademikQ (Supabase DB — Read-Only)
@@ -76,7 +76,7 @@ lib/
 │   ├── constants/                   # AppConstants, domain bounds, AdvisorBackendRole
 │   ├── errors/                      # AppException, Failure, ErrorMapper
 │   ├── network/                     # SupabaseService & Riverpod client provider
-│   ├── theme/                       # AdvisightColors & AppTheme (Light/Dark)
+│   ├── theme/                       # Token warna monokrom (AdvisightColors) & AppTheme (Light/Dark)
 │   └── widgets/                     # Komponen UI reusable & EnvironmentModeBanner
 └── features/
     ├── splash/                      # SplashScreen

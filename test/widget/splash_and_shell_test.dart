@@ -99,7 +99,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 700));
 
-    expect(find.text(AppConstants.appTagline), findsOneWidget);
+    expect(find.text('Akademiku'), findsOneWidget);
+    expect(find.text('Smarter Academic Guidance.'), findsOneWidget);
     expect(find.text('Intelligent Academic Advising System'), findsOneWidget);
   });
 

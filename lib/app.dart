@@ -181,7 +181,7 @@ class AuthGate extends ConsumerWidget {
               return Scaffold(
                 body: ErrorStateView(
                   icon: Icons.lock_outline_rounded,
-                  title: 'Akses Advisight Ditolak',
+                  title: 'Akses Akademiku Ditolak',
                   message: profile == null
                       ? 'Profil akun tidak ditemukan atau tidak memiliki otorisasi.'
                       : AppConstants.unsupportedRoleRejectedMessage,

@@ -273,8 +273,9 @@ void main() {
       );
       final text = extractPdfContentText(inspectPdf);
 
+      expect(text, containsCompact('AKADEMIKU'));
       expect(text, containsCompact('LAPORAN ANALISIS AKADEMIK MAHASISWA'));
-      expect(text, containsCompact('Smarter Insights, Better Guidance.'));
+      expect(text, containsCompact('Smarter Academic Guidance.'));
       expect(text, containsCompact('Budi Santoso'));
       expect(text, containsCompact('220001'));
       expect(text, containsCompact('Teknik Informatika'));

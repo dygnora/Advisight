@@ -78,7 +78,7 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
     if (profile == null) {
       await _client.auth.signOut();
       throw const AuthorizationException(
-        'Akun ini belum terdaftar pada profil Advisight.',
+        'Akun ini belum terdaftar pada profil Akademiku.',
         'PROFILE_NOT_FOUND',
       );
     }
