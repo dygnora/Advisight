@@ -176,7 +176,11 @@ void main() {
         await tester.pumpAndSettle();
 
         final devButton = find.text('Diagnostik Teknis Internal (Dev)');
-        await tester.ensureVisible(devButton);
+        await tester.scrollUntilVisible(
+          devButton,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(devButton, findsOneWidget);
 
         await tester.tap(devButton);

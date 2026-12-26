@@ -8,6 +8,7 @@ import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/environment_mode_banner.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
+import '../../../../core/widgets/login_timeout_settings_card.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../academic_analysis/presentation/pages/technical_diagnostics_screen.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -140,6 +141,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
               environmentConfig: envConfig,
               isAdvisorScoped: !(advisorAsync.asData?.value?.isAdmin ?? false),
             ),
+            const SizedBox(height: 12),
+            const LoginTimeoutSettingsCard(),
             const SizedBox(height: 16),
             Text(
               'Tampilan Aplikasi',

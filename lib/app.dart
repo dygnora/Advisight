@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/constants/route_constants.dart';
+import 'core/security/login_timeout_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/widgets/error_state_view.dart';
@@ -22,14 +23,42 @@ import 'features/students/presentation/providers/student_directory_providers.dar
 import 'features/students/presentation/providers/student_providers.dart';
 
 /// Root Material 3 application widget for Advisight.
-class AdvisightApp extends ConsumerWidget {
+class AdvisightApp extends ConsumerStatefulWidget {
   const AdvisightApp({super.key, this.initError, this.skipSplash = false});
 
   final String? initError;
   final bool skipSplash;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdvisightApp> createState() => _AdvisightAppState();
+}
+
+class _AdvisightAppState extends ConsumerState<AdvisightApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Future<void>.microtask(() {
+      if (mounted) {
+        ref.read(loginTimeoutProvider.notifier).initializeAndCheckStartup();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    ref.read(loginTimeoutProvider.notifier).handleAppLifecycleChange(state);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
@@ -50,9 +79,9 @@ class AdvisightApp extends ConsumerWidget {
             settings: settings,
           ),
           RouteConstants.splash || _ => MaterialPageRoute<void>(
-            builder: (_) => initError != null
-                ? _ConfigurationErrorScreen(message: initError!)
-                : _SplashAndAuthGate(skipSplash: skipSplash),
+            builder: (_) => widget.initError != null
+                ? _ConfigurationErrorScreen(message: widget.initError!)
+                : _SplashAndAuthGate(skipSplash: widget.skipSplash),
             settings: settings,
           ),
         };
@@ -117,7 +146,10 @@ class AuthGate extends ConsumerWidget {
     ref.listen<AsyncValue<bool>>(authSessionStreamProvider, (previous, next) {
       final wasSignedIn = previous?.value == true;
       final isSignedIn = next.value == true;
-      if (wasSignedIn && !isSignedIn) {
+      if (!wasSignedIn && isSignedIn) {
+        ref.read(loginTimeoutProvider.notifier).onSignedIn();
+      } else if (wasSignedIn && !isSignedIn) {
+        ref.read(loginTimeoutProvider.notifier).onSignedOut();
         _resetSessionState(ref);
         if (context.mounted) {
           Navigator.of(context).popUntil((route) => route.isFirst);

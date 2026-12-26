@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/app_environment_config.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/security/login_timeout_provider.dart';
 import '../../../../core/theme/advisight_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/validators/app_validators.dart';
@@ -40,6 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
+    ref.read(loginTimeoutProvider.notifier).clearExpiredNotice();
     final notifier = ref.read(loginControllerProvider.notifier);
     if (_isStudentMode) {
       await notifier.signInStudentWithNim(
@@ -57,6 +59,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final loginState = ref.watch(loginControllerProvider);
+    final timeoutNotice = ref.watch(
+      loginTimeoutProvider.select((s) => s.expiredNoticeMessage),
+    );
     final envConfig = ref.watch(appEnvironmentConfigProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -168,6 +173,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         },
                                 ),
                                 const SizedBox(height: 18),
+                                if (timeoutNotice != null) ...[
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: colors.surfaceSubtle,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: colors.cardBorder,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          Icons.timer_off_outlined,
+                                          size: 18,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            timeoutNotice,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: scheme.onSurface,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
                                 if (loginState.errorMessage != null) ...[
                                   Semantics(
                                     liveRegion: true,

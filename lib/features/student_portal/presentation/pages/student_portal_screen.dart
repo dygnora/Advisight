@@ -12,6 +12,7 @@ import '../../../../core/widgets/advisight_brand_mark.dart';
 import '../../../../core/widgets/empty_state_view.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
+import '../../../../core/widgets/login_timeout_settings_card.dart';
 import '../../../../core/widgets/priority_badge.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../academic_analysis/domain/entities/academic_analysis_report.dart';
@@ -816,6 +817,8 @@ class _StudentSelfProfileTab extends ConsumerWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            const LoginTimeoutSettingsCard(),
             const SizedBox(height: 16),
             Card(
               child: SwitchListTile(
