@@ -12,6 +12,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/entities/admin_management_models.dart';
 import '../providers/admin_providers.dart';
+import 'admin_reset_password_dialog.dart';
 
 enum _PaFilter { pending, approved, rejected, suspended, all }
 
@@ -148,6 +149,52 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
           ? 'Akun PA ${account.fullName} dinonaktifkan.'
           : 'Akun PA ${account.fullName} diaktifkan kembali.',
     );
+  }
+
+  Future<void> _deleteAdvisor(AdminAdvisorAccount account) async {
+    final actor = ref.read(currentAdvisorProvider).asData?.value;
+    if (actor == null || !actor.isAdmin || _isMutating) return;
+
+    final adminPassword = await showDialog<String>(
+      context: context,
+      builder: (_) => _DeleteAdvisorConfirmDialog(account: account),
+    );
+    if (adminPassword == null || adminPassword.isEmpty) return;
+
+    await _runMutation(() async {
+      await ref.read(adminManagementRepositoryProvider).deleteAdvisor(
+            actor: actor,
+            advisorUserId: account.userId,
+            adminPassword: adminPassword,
+          );
+      ref.invalidate(adminAssignmentCandidatesProvider);
+      ref.invalidate(adminAssignmentHistoryProvider);
+    },
+        successMessage:
+            'Akun PA ${account.fullName} dan seluruh penugasannya telah dihapus.');
+  }
+
+  Future<void> _resetAdvisorPassword(AdminAdvisorAccount account) async {
+    final actor = ref.read(currentAdvisorProvider).asData?.value;
+    if (actor == null || !actor.isAdmin || _isMutating) return;
+
+    final newPassword = await showAdminResetPasswordDialog(
+      context,
+      roleLabel: 'Dosen PA',
+      fullName: account.fullName,
+      identityLabel: account.email,
+    );
+    if (newPassword == null || newPassword.isEmpty) return;
+
+    await _runMutation(() async {
+      await ref
+          .read(adminManagementRepositoryProvider)
+          .resetManagedUserPassword(
+            actor: actor,
+            targetUserId: account.userId,
+            newPassword: newPassword,
+          );
+    }, successMessage: 'Kata sandi PA ${account.fullName} berhasil diperbarui.');
   }
 
   Future<void> _runMutation(
@@ -384,6 +431,30 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
                                     ),
                                     label: const Text('Aktifkan Kembali'),
                                   ),
+                                OutlinedButton.icon(
+                                  onPressed: _isMutating
+                                      ? null
+                                      : () => _resetAdvisorPassword(item),
+                                  icon: const Icon(
+                                    Icons.lock_reset_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Ubah Password'),
+                                ),
+                                FilledButton.icon(
+                                  onPressed: _isMutating
+                                      ? null
+                                      : () => _deleteAdvisor(item),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: theme.colorScheme.error,
+                                    foregroundColor: theme.colorScheme.onError,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.delete_forever_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Hapus PA'),
+                                ),
                               ],
                             ),
                           ],
@@ -501,6 +572,103 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
             }
           },
           child: Text(widget.confirmLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeleteAdvisorConfirmDialog extends StatefulWidget {
+  const _DeleteAdvisorConfirmDialog({required this.account});
+
+  final AdminAdvisorAccount account;
+
+  @override
+  State<_DeleteAdvisorConfirmDialog> createState() =>
+      _DeleteAdvisorConfirmDialogState();
+}
+
+class _DeleteAdvisorConfirmDialogState
+    extends State<_DeleteAdvisorConfirmDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _passwordCtrl = TextEditingController();
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(_passwordCtrl.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final acc = widget.account;
+
+    return AlertDialog(
+      title: Text(
+        'Hapus Akun Dosen PA Permanen?',
+        style: TextStyle(color: scheme.error),
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Akun ${acc.fullName} (${acc.email}) akan dihapus permanen. Seluruh penugasan mahasiswa bimbingan dari PA ini juga akan ikut terhapus.',
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _passwordCtrl,
+                obscureText: _obscure,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Kata Sandi Admin',
+                  hintText: 'Masukkan kata sandi akun Admin Anda',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    tooltip: _obscure
+                        ? 'Tampilkan kata sandi'
+                        : 'Sembunyikan kata sandi',
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Kata sandi Admin wajib diisi'
+                    : null,
+                onFieldSubmitted: (_) => _submit(),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
+          ),
+          child: const Text('Hapus Permanen'),
         ),
       ],
     );

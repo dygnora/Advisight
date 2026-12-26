@@ -27,7 +27,7 @@ class _FixedStudentSelectionNotifier extends SelectedStudentIdNotifier {
 class _FakeAuthRepo implements AuthRepository {
   _FakeAuthRepo(this._advisor);
 
-  final AdvisorProfile? _advisor;
+  AdvisorProfile? _advisor;
 
   @override
   bool get isAuthenticated => _advisor != null;
@@ -78,6 +78,14 @@ class _FakeAuthRepo implements AuthRepository {
     required String fullName,
     String? identityNote,
   }) async {}
+
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) async {
+    _advisor = _advisor!.copyWith(fullName: fullName.trim());
+    return _advisor!;
+  }
 }
 
 void main() {
@@ -328,6 +336,47 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Diagnostik Teknis Internal (Dev)'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'ProfileSettingsScreen allows Admin/PA to edit full name and hides dev-mode & tagline card',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appEnvironmentConfigProvider.overrideWithValue(
+                const AppEnvironmentConfig(
+                  environment: AppEnvironment.development,
+                ),
+              ),
+              authRepositoryProvider.overrideWithValue(
+                _FakeAuthRepo(adminUser),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const Scaffold(body: ProfileSettingsScreen()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(AppConstants.appTagline), findsNothing);
+        expect(find.textContaining('Mode Pengembangan'), findsNothing);
+        expect(find.text('Dr. Hendra Wijaya'), findsOneWidget);
+        expect(find.text('Ubah Nama'), findsOneWidget);
+
+        await tester.tap(find.text('Ubah Nama'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Nama Lengkap'),
+          'Admin Baru Terverifikasi',
+        );
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Admin Baru Terverifikasi'), findsOneWidget);
       },
     );
   });

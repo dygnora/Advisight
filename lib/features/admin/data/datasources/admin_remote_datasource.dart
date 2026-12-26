@@ -18,6 +18,14 @@ abstract class AdminRemoteDataSource {
     required AdvisorApprovalStatus status,
     String? reason,
   });
+  Future<void> deleteAdvisor({
+    required String advisorUserId,
+    required String adminPassword,
+  });
+  Future<void> resetManagedUserPassword({
+    required String targetUserId,
+    required String newPassword,
+  });
   Future<List<UnlinkedRespondentCandidate>> fetchUnlinkedRespondents();
   Future<List<LinkedStudentAccount>> fetchLinkedStudentAccounts();
   Future<StudentProvisioningResult> provisionStudentAccount(
@@ -139,6 +147,90 @@ class SupabaseAdminRemoteDataSource implements AdminRemoteDataSource {
       );
     } on PostgrestException catch (e) {
       _rethrowMappedPostgrest(e);
+    }
+  }
+
+  @override
+  Future<void> deleteAdvisor({
+    required String advisorUserId,
+    required String adminPassword,
+  }) async {
+    try {
+      final response = await _client.functions.invoke(
+        'admin-delete-advisor',
+        body: <String, dynamic>{
+          'advisor_user_id': advisorUserId,
+          'admin_password': adminPassword,
+        },
+      );
+
+      final data = response.data;
+      if (response.status >= 400) {
+        final msg = data is Map && data['error'] != null
+            ? data['error'].toString()
+            : 'Gagal menghapus akun Dosen PA (${response.status}).';
+        if (response.status == 401) {
+          throw AuthenticationException(msg, 'ADMIN_PASSWORD_INVALID');
+        }
+        if (response.status == 403) {
+          throw AuthorizationException(msg, 'ADMIN_REQUIRED');
+        }
+        throw ServerException(msg, 'DELETE_ADVISOR_FAILED');
+      }
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final msg = details is Map && details['error'] != null
+          ? details['error'].toString()
+          : (e.reasonPhrase ?? 'Gagal menghapus akun Dosen PA.');
+      if (e.status == 401) {
+        throw AuthenticationException(msg, 'ADMIN_PASSWORD_INVALID');
+      }
+      if (e.status == 403) {
+        throw AuthorizationException(msg, 'ADMIN_REQUIRED');
+      }
+      throw ServerException(msg, 'DELETE_ADVISOR_FAILED');
+    }
+  }
+
+  @override
+  Future<void> resetManagedUserPassword({
+    required String targetUserId,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _client.functions.invoke(
+        'admin-reset-user-password',
+        body: <String, dynamic>{
+          'target_user_id': targetUserId,
+          'new_password': newPassword,
+        },
+      );
+
+      final data = response.data;
+      if (response.status >= 400) {
+        final msg = data is Map && data['error'] != null
+            ? data['error'].toString()
+            : 'Gagal mengubah kata sandi akun (${response.status}).';
+        if (response.status == 403) {
+          throw AuthorizationException(msg, 'ADMIN_REQUIRED');
+        }
+        if (response.status == 400) {
+          throw ValidationException(msg, 'INVALID_PASSWORD_RESET');
+        }
+        throw ServerException(msg, 'ADMIN_RESET_PASSWORD_FAILED');
+      }
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final msg = details is Map && details['error'] != null
+          ? details['error'].toString()
+          : (e.reasonPhrase ?? 'Gagal mengubah kata sandi akun.');
+      if (e.status == 403) {
+        throw AuthorizationException(msg, 'ADMIN_REQUIRED');
+      }
+      if (e.status == 400) {
+        throw ValidationException(msg, 'INVALID_PASSWORD_RESET');
+      }
+      throw ServerException(msg, 'ADMIN_RESET_PASSWORD_FAILED');
     }
   }
 

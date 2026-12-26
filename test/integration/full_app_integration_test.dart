@@ -109,6 +109,11 @@ class _FakeAuthRepository implements AuthRepository {
     String? identityNote,
   }) async {}
 
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) => throw UnimplementedError();
+
   void dispose() {
     _controller.close();
   }

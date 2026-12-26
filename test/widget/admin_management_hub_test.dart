@@ -17,6 +17,10 @@ class _FakeAdminRemoteDataSource implements AdminRemoteDataSource {
   String? lastApprovedId;
   String? lastRejectedId;
   String? lastRejectReason;
+  String? lastDeletedAdvisorId;
+  String? lastDeleteAdminPassword;
+  String? lastPasswordResetUserId;
+  String? lastResetPassword;
   StudentProvisioningRequest? lastProvisionRequest;
   List<String>? lastBulkActivationIds;
   List<String>? lastAssignedIds;
@@ -88,7 +92,7 @@ class _FakeAdminRemoteDataSource implements AdminRemoteDataSource {
     ),
   ];
 
-  final List<AdminAssignmentCandidate> candidates = [
+  List<AdminAssignmentCandidate> candidates = [
     const AdminAssignmentCandidate(
       respondentId: 'resp-10',
       respondentCode: 'RSP-010',
@@ -146,6 +150,47 @@ class _FakeAdminRemoteDataSource implements AdminRemoteDataSource {
     String? reason,
   }) async {
     callCount++;
+  }
+
+  @override
+  Future<void> deleteAdvisor({
+    required String advisorUserId,
+    required String adminPassword,
+  }) async {
+    callCount++;
+    lastDeletedAdvisorId = advisorUserId;
+    lastDeleteAdminPassword = adminPassword;
+    advisors = advisors
+        .where((a) => a.userId != advisorUserId)
+        .toList(growable: false);
+    candidates = candidates
+        .map(
+          (c) => c.activeAdvisorId == advisorUserId
+              ? AdminAssignmentCandidate(
+                  respondentId: c.respondentId,
+                  respondentCode: c.respondentCode,
+                  fullName: c.fullName,
+                  nim: c.nim,
+                  classType: c.classType,
+                  cohortYear: c.cohortYear,
+                  studyProgramId: c.studyProgramId,
+                  studyProgramName: c.studyProgramName,
+                  concentrationId: c.concentrationId,
+                  concentrationName: c.concentrationName,
+                )
+              : c,
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<void> resetManagedUserPassword({
+    required String targetUserId,
+    required String newPassword,
+  }) async {
+    callCount++;
+    lastPasswordResetUserId = targetUserId;
+    lastResetPassword = newPassword;
   }
 
   @override
@@ -522,6 +567,11 @@ void main() {
             isNot(unselectedPillMaterial.color),
           );
 
+          // Verify TabBar is balanced (TabAlignment.fill, non-scrollable on 360px)
+          final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+          expect(tabBar.isScrollable, isFalse);
+          expect(tabBar.tabAlignment, TabAlignment.fill);
+
           // Open Penugasan PA tab on narrow 360x640 screen (zero overflow)
           await tester.ensureVisible(find.text('Penugasan PA'));
           await tester.pumpAndSettle();
@@ -575,6 +625,107 @@ void main() {
           expect(find.text('Tidak Ada Mahasiswa Cocok'), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
+      },
+    );
+
+    testWidgets(
+      'Admin can delete PA via red Hapus PA button after confirming Admin password',
+      (tester) async {
+        final remote = _FakeAdminRemoteDataSource();
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              currentAdvisorProvider.overrideWith((_) async => adminUser),
+              adminRemoteDataSourceProvider.overrideWithValue(remote),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const Scaffold(body: AdminManagementHubScreen()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Calon PA Baru'), findsOneWidget);
+        expect(find.text('Hapus PA'), findsOneWidget);
+
+        await tester.tap(find.text('Hapus PA'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Hapus Akun Dosen PA Permanen?'), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kata Sandi Admin'),
+          'AdminPass123',
+        );
+        await tester.tap(find.text('Hapus Permanen'));
+        await tester.pumpAndSettle();
+
+        expect(remote.lastDeletedAdvisorId, 'pa-pending-1');
+        expect(remote.lastDeleteAdminPassword, 'AdminPass123');
+        expect(find.text('Calon PA Baru'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Admin can reset password for both Dosen PA and Mahasiswa accounts',
+      (tester) async {
+        final remote = _FakeAdminRemoteDataSource();
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              currentAdvisorProvider.overrideWith((_) async => adminUser),
+              adminRemoteDataSourceProvider.overrideWithValue(remote),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const Scaffold(body: AdminManagementHubScreen()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Reset password PA
+        await tester.tap(find.text('Ubah Password'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ubah Password Dosen PA'), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kata Sandi Baru'),
+          'DosenBaru123',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Konfirmasi Kata Sandi Baru'),
+          'DosenBaru123',
+        );
+        await tester.tap(find.text('Simpan Password'));
+        await tester.pumpAndSettle();
+
+        expect(remote.lastPasswordResetUserId, 'pa-pending-1');
+        expect(remote.lastResetPassword, 'DosenBaru123');
+
+        // 2. Reset password Mahasiswa (Akun Mahasiswa -> Sudah Aktif)
+        await tester.tap(find.text('Akun Mahasiswa'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Sudah Aktif'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Ubah Password'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ubah Password Mahasiswa'), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kata Sandi Baru'),
+          'MhsBaru123',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Konfirmasi Kata Sandi Baru'),
+          'MhsBaru123',
+        );
+        await tester.tap(find.text('Simpan Password'));
+        await tester.pumpAndSettle();
+
+        expect(remote.lastPasswordResetUserId, 'stu-existing-1');
+        expect(remote.lastResetPassword, 'MhsBaru123');
       },
     );
   });

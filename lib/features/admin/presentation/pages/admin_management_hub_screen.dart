@@ -35,28 +35,55 @@ class AdminManagementHubScreen extends ConsumerWidget {
           );
         }
 
-        return const DefaultTabController(
+        return DefaultTabController(
           length: 3,
           child: Column(
             children: [
-              TabBar(
-                isScrollable: true,
-                tabs: [
-                  Tab(
-                    icon: Icon(Icons.verified_user_outlined),
-                    text: 'Akun PA',
-                  ),
-                  Tab(
-                    icon: Icon(Icons.person_add_alt_1_outlined),
-                    text: 'Akun Mahasiswa',
-                  ),
-                  Tab(
-                    icon: Icon(Icons.assignment_ind_outlined),
-                    text: 'Penugasan PA',
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final useScrollable = constraints.maxWidth < 340;
+                  return TabBar(
+                    isScrollable: useScrollable,
+                    tabAlignment: useScrollable
+                        ? TabAlignment.center
+                        : TabAlignment.fill,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+                    tabs: const [
+                      Tab(
+                        icon: Icon(Icons.verified_user_outlined),
+                        child: Text(
+                          'Akun PA',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      Tab(
+                        icon: Icon(Icons.person_add_alt_1_outlined),
+                        child: Text(
+                          'Akun Mahasiswa',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      Tab(
+                        icon: Icon(Icons.assignment_ind_outlined),
+                        child: Text(
+                          'Penugasan PA',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
-              Expanded(
+              const Expanded(
                 child: TabBarView(
                   children: [
                     AdminPaManagementTab(),

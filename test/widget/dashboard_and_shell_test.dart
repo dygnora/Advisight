@@ -79,6 +79,11 @@ class _FakeAuthRepo implements AuthRepository {
     required String fullName,
     String? identityNote,
   }) async {}
+
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) => throw UnimplementedError();
 }
 
 void main() {

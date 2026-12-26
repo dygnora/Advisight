@@ -110,6 +110,11 @@ class _OnboardingFakeAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) => throw UnimplementedError();
+
   void dispose() => _controller.close();
 }
 

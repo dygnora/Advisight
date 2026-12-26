@@ -12,6 +12,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/entities/admin_management_models.dart';
 import '../providers/admin_providers.dart';
+import 'admin_reset_password_dialog.dart';
 
 /// Admin tab for NIM-based single & bulk activation of Student accounts
 /// strictly from existing AkademikQ respondents, without email invites/SMTP.
@@ -129,6 +130,51 @@ class _AdminStudentAccountTabState
         context: context,
         builder: (ctx) => _ActivationSummaryDialog(result: result),
       );
+    } catch (e) {
+      if (mounted) {
+        final msg = e is Failure ? e.message : e.toString();
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProvisioning = false);
+      }
+    }
+  }
+
+  Future<void> _resetStudentPassword(LinkedStudentAccount student) async {
+    final actor = ref.read(currentAdvisorProvider).asData?.value;
+    if (actor == null || !actor.isAdmin || _isProvisioning) return;
+
+    final newPassword = await showAdminResetPasswordDialog(
+      context,
+      roleLabel: 'Mahasiswa',
+      fullName: student.fullName,
+      identityLabel: 'NIM ${student.loginNim}',
+    );
+    if (newPassword == null || newPassword.isEmpty) return;
+
+    setState(() => _isProvisioning = true);
+    try {
+      await ref
+          .read(adminManagementRepositoryProvider)
+          .resetManagedUserPassword(
+            actor: actor,
+            targetUserId: student.userId,
+            newPassword: newPassword,
+          );
+      ref.invalidate(adminLinkedStudentsProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Kata sandi Mahasiswa ${student.fullName} berhasil diperbarui.',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         final msg = e is Failure ? e.message : e.toString();
@@ -461,22 +507,43 @@ class _AdminStudentAccountTabState
                         ),
                       ),
                       const SizedBox(height: 8),
-                      StatusBadge(
-                        label: needsPwdChange
-                            ? 'Password Awal Belum Diubah'
-                            : 'Password Pribadi Aktif',
-                        color: needsPwdChange
-                            ? warnColors.foregroundColor
-                            : okColors.foregroundColor,
-                        backgroundColor: needsPwdChange
-                            ? warnColors.softBackground
-                            : okColors.softBackground,
-                        borderColor: needsPwdChange
-                            ? warnColors.borderColor
-                            : okColors.borderColor,
-                        icon: needsPwdChange
-                            ? Icons.warning_amber_rounded
-                            : Icons.lock_outline_rounded,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          StatusBadge(
+                            label: needsPwdChange
+                                ? 'Password Awal Belum Diubah'
+                                : 'Password Pribadi Aktif',
+                            color: needsPwdChange
+                                ? warnColors.foregroundColor
+                                : okColors.foregroundColor,
+                            backgroundColor: needsPwdChange
+                                ? warnColors.softBackground
+                                : okColors.softBackground,
+                            borderColor: needsPwdChange
+                                ? warnColors.borderColor
+                                : okColors.borderColor,
+                            icon: needsPwdChange
+                                ? Icons.warning_amber_rounded
+                                : Icons.lock_outline_rounded,
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _isProvisioning
+                                ? null
+                                : () => _resetStudentPassword(s),
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: const Icon(
+                              Icons.lock_reset_rounded,
+                              size: 16,
+                            ),
+                            label: const Text('Ubah Password'),
+                          ),
+                        ],
                       ),
                     ],
                   ),

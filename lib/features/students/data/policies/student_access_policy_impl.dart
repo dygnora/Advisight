@@ -17,9 +17,7 @@ import '../../domain/policies/student_access_policy.dart';
 /// account is denied before reading or returning student data, in both
 /// development and production environments.
 class RoleBasedStudentAccessPolicy implements StudentAccessPolicy {
-  const RoleBasedStudentAccessPolicy(this._environmentConfig);
-
-  final AppEnvironmentConfig _environmentConfig;
+  const RoleBasedStudentAccessPolicy([AppEnvironmentConfig? environmentConfig]);
 
   @override
   StudentAccessMode get accessMode => StudentAccessMode.adminFull;
@@ -97,9 +95,8 @@ class RoleBasedStudentAccessPolicy implements StudentAccessPolicy {
         records: List<T>.unmodifiable(records),
         accessMode: StudentAccessMode.adminFull,
         isAdvisorScoped: false,
-        noticeMessage: _environmentConfig.isDevelopment
-            ? 'Akses Admin (Mode Pengembangan): Menampilkan seluruh data mahasiswa.'
-            : 'Akses Admin: Menampilkan seluruh data mahasiswa sesuai otorisasi sistem.',
+        noticeMessage:
+            'Akses Admin: Menampilkan seluruh data mahasiswa sesuai otorisasi sistem.',
       );
     }
 

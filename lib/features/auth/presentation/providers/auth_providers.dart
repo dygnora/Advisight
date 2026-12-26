@@ -362,3 +362,46 @@ final studentPasswordControllerProvider =
     NotifierProvider<StudentPasswordController, StudentPasswordState>(
       StudentPasswordController.new,
     );
+
+class ProfileEditState {
+  const ProfileEditState({
+    this.isSaving = false,
+    this.errorMessage,
+  });
+
+  final bool isSaving;
+  final String? errorMessage;
+}
+
+class ProfileEditController extends Notifier<ProfileEditState> {
+  @override
+  ProfileEditState build() => const ProfileEditState();
+
+  Future<bool> updateFullName(String fullName) async {
+    if (state.isSaving) return false;
+    state = const ProfileEditState(isSaving: true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .updateProfileFullName(fullName: fullName);
+      ref.invalidate(currentAdvisorProvider);
+      await ref.read(currentAdvisorProvider.future);
+      state = const ProfileEditState(isSaving: false);
+      return true;
+    } on Failure catch (f) {
+      state = ProfileEditState(isSaving: false, errorMessage: f.message);
+      return false;
+    } catch (e) {
+      state = ProfileEditState(
+        isSaving: false,
+        errorMessage: ErrorMapper.map(e).message,
+      );
+      return false;
+    }
+  }
+}
+
+final profileEditControllerProvider =
+    NotifierProvider<ProfileEditController, ProfileEditState>(
+      ProfileEditController.new,
+    );

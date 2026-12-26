@@ -128,4 +128,18 @@ class AuthRepositoryImpl implements AuthRepository {
       throw ErrorMapper.map(e);
     }
   }
+
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) async {
+    try {
+      final updated = await _remoteDataSource.updateProfileFullName(
+        fullName: fullName,
+      );
+      return updated.toEntity();
+    } catch (e) {
+      throw ErrorMapper.map(e);
+    }
+  }
 }

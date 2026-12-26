@@ -71,12 +71,6 @@ class DashboardHeaderCard extends StatelessWidget {
                   color: colors.brandPrimary,
                   icon: Icons.badge_outlined,
                 ),
-                StatusBadge(
-                  label: environmentConfig.environment.label,
-                  color: colors.brandSecondary,
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.cardBorder,
-                ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -70,6 +70,11 @@ class _SignedInFakeAuthRepository implements AuthRepository {
     required String fullName,
     String? identityNote,
   }) async {}
+
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) => throw UnimplementedError();
 }
 
 void main() {
@@ -131,8 +136,9 @@ void main() {
       expect(find.text('Mahasiswa Bimbingan'), findsNothing);
       expect(
         find.text('Mode Pengembangan (Akses Terbatasi Role)'),
-        findsAtLeastNWidgets(1),
+        findsNothing,
       );
+      expect(find.text('Mode Pengembangan'), findsNothing);
     },
   );
 

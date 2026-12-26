@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../core/config/app_environment_config.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/security/login_timeout_provider.dart';
 import '../../../../core/theme/advisight_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/validators/app_validators.dart';
 import '../../../../core/widgets/advisight_brand_mark.dart';
-import '../../../../core/widgets/status_badge.dart';
 import '../providers/auth_providers.dart';
 import 'pa_registration_screen.dart';
 
@@ -23,12 +22,24 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const String _kRememberEnabledKey =
+      'advisight_remember_identifier_enabled_v1';
+  static const String _kRememberedEmailKey = 'advisight_remembered_email_v1';
+  static const String _kRememberedNimKey = 'advisight_remembered_nim_v1';
+
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _nimController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isStudentMode = false;
+  bool _rememberMe = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberedCredentials();
+  }
 
   @override
   void dispose() {
@@ -38,21 +49,90 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _loadRememberedCredentials() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool(_kRememberEnabledKey) ?? false;
+      final savedEmail = prefs.getString(_kRememberedEmailKey) ?? '';
+      final savedNim = prefs.getString(_kRememberedNimKey) ?? '';
+      if (!mounted) return;
+      setState(() {
+        _rememberMe = enabled;
+        if (enabled &&
+            _emailController.text.isEmpty &&
+            savedEmail.trim().isNotEmpty) {
+          _emailController.text = savedEmail.trim();
+        }
+        if (enabled &&
+            _nimController.text.isEmpty &&
+            savedNim.trim().isNotEmpty) {
+          _nimController.text = savedNim.trim();
+        }
+      });
+    } catch (_) {
+      // Abaikan jika penyimpanan lokal belum tersedia di environment uji tertentu.
+    }
+  }
+
+  Future<void> _onRememberMeChanged(bool value) async {
+    setState(() => _rememberMe = value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kRememberEnabledKey, value);
+      if (!value) {
+        await prefs.remove(_kRememberedEmailKey);
+        await prefs.remove(_kRememberedNimKey);
+      }
+    } catch (_) {
+      // Abaikan error penyimpanan lokal.
+    }
+  }
+
+  Future<void> _persistRememberedAfterLogin({required bool isStudent}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kRememberEnabledKey, _rememberMe);
+      if (!_rememberMe) {
+        await prefs.remove(_kRememberedEmailKey);
+        await prefs.remove(_kRememberedNimKey);
+        return;
+      }
+      if (isStudent) {
+        final nim = _nimController.text.trim();
+        if (nim.isNotEmpty) {
+          await prefs.setString(_kRememberedNimKey, nim);
+        }
+      } else {
+        final email = _emailController.text.trim();
+        if (email.isNotEmpty) {
+          await prefs.setString(_kRememberedEmailKey, email);
+        }
+      }
+    } catch (_) {
+      // Abaikan error penyimpanan lokal.
+    }
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     ref.read(loginTimeoutProvider.notifier).clearExpiredNotice();
     final notifier = ref.read(loginControllerProvider.notifier);
-    if (_isStudentMode) {
-      await notifier.signInStudentWithNim(
+    final isStudent = _isStudentMode;
+    final bool ok;
+    if (isStudent) {
+      ok = await notifier.signInStudentWithNim(
         nim: _nimController.text,
         password: _passwordController.text,
       );
     } else {
-      await notifier.signIn(
+      ok = await notifier.signIn(
         email: _emailController.text,
         password: _passwordController.text,
       );
+    }
+    if (ok) {
+      await _persistRememberedAfterLogin(isStudent: isStudent);
     }
   }
 
@@ -62,7 +142,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final timeoutNotice = ref.watch(
       loginTimeoutProvider.select((s) => s.expiredNoticeMessage),
     );
-    final envConfig = ref.watch(appEnvironmentConfigProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = context.advisightColors;
@@ -105,16 +184,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const AdvisightBrandMark(iconSize: 38),
-                      const SizedBox(height: 12),
-                      StatusBadge(
-                        label: envConfig.environment.label,
-                        color: colors.brandSecondary,
-                        backgroundColor: colors.surfaceSubtle,
-                        borderColor: colors.cardBorder,
-                        icon: envConfig.isDevelopment
-                            ? Icons.developer_mode_outlined
-                            : Icons.verified_user_outlined,
-                      ),
                       const SizedBox(height: 20),
                       Card(
                         shape: RoundedRectangleBorder(
@@ -326,7 +395,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 22),
+                                const SizedBox(height: 6),
+                                CheckboxListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  dense: true,
+                                  value: _rememberMe,
+                                  onChanged: loginState.isLoading
+                                      ? null
+                                      : (val) =>
+                                          _onRememberMeChanged(val ?? false),
+                                  title: Text(
+                                    'Ingatkan Saya',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    _isStudentMode
+                                        ? 'Simpan NIM untuk masuk berikutnya (kata sandi tetap diisi).'
+                                        : 'Simpan email untuk masuk berikutnya (kata sandi tetap diisi).',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
                                 FilledButton.icon(
                                   onPressed: loginState.isLoading
                                       ? null

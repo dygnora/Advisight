@@ -13,6 +13,7 @@ import 'package:advisight/features/auth/presentation/providers/auth_providers.da
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository({this.shouldFailSignIn = false});
@@ -108,6 +109,11 @@ class _FakeAuthRepository implements AuthRepository {
     required String fullName,
     String? identityNote,
   }) async {}
+
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) => throw UnimplementedError();
 }
 
 void main() {
@@ -223,6 +229,87 @@ void main() {
 
       expect(fakeRepo.lastNimSubmitted, '012416001');
       expect(fakeRepo.lastPasswordSubmitted, '012416001');
+    },
+  );
+
+  testWidgets(
+    'LoginScreen "Ingatkan Saya" persists email without storing password and clears when unchecked',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final fakeRepo = _FakeAuthRepository(shouldFailSignIn: false);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email Akun'),
+        'admin@kampus.ac.id',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kata Sandi'),
+        'Rahasia123',
+      );
+
+      final rememberFinder = find.text('Ingatkan Saya');
+      await tester.ensureVisible(rememberFinder);
+      await tester.tap(rememberFinder);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Masuk'));
+      await tester.tap(find.text('Masuk'));
+      await tester.pumpAndSettle();
+
+      // Re-mount fresh LoginScreen -> email pre-filled, password stays empty!
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+          child: MaterialApp(
+            key: const ValueKey('reopened'),
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final emailField = tester.widget<TextFormField>(
+        find.widgetWithText(TextFormField, 'Email Akun'),
+      );
+      final passwordField = tester.widget<TextFormField>(
+        find.widgetWithText(TextFormField, 'Kata Sandi'),
+      );
+      expect(emailField.controller?.text, 'admin@kampus.ac.id');
+      expect(passwordField.controller?.text, isEmpty);
+
+      // Uncheck "Ingatkan Saya" -> cleared on subsequent launch
+      await tester.ensureVisible(find.text('Ingatkan Saya'));
+      await tester.tap(find.text('Ingatkan Saya'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+          child: MaterialApp(
+            key: const ValueKey('cleared'),
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final clearedEmailField = tester.widget<TextFormField>(
+        find.widgetWithText(TextFormField, 'Email Akun'),
+      );
+      expect(clearedEmailField.controller?.text, isEmpty);
     },
   );
 }

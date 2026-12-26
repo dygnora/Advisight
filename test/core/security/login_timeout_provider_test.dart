@@ -74,6 +74,11 @@ class _TimeoutTestAuthRepository implements AuthRepository {
     String? identityNote,
   }) => throw UnimplementedError();
 
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) => throw UnimplementedError();
+
   void dispose() => _controller.close();
 }
 

@@ -36,6 +36,9 @@ abstract class AuthRemoteDataSource {
     required String fullName,
     String? identityNote,
   });
+  Future<AdvisorProfileModel> updateProfileFullName({
+    required String fullName,
+  });
 }
 
 class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
@@ -368,6 +371,56 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
       }
       rethrow;
     }
+  }
+
+  @override
+  Future<AdvisorProfileModel> updateProfileFullName({
+    required String fullName,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw const AuthenticationException(
+        'Sesi login tidak ditemukan. Silakan masuk kembali.',
+      );
+    }
+
+    final current = await fetchCurrentProfile();
+    if (current == null ||
+        (current.role != AppUserRole.admin &&
+            current.role != AppUserRole.advisor)) {
+      throw const AuthorizationException(
+        'Hanya akun Admin dan Dosen PA yang dapat mengubah nama profil.',
+        'PROFILE_EDIT_FORBIDDEN',
+      );
+    }
+
+    final cleanName = fullName.trim();
+    if (cleanName.length < 3 || cleanName.length > 120) {
+      throw const ValidationException(
+        'Nama lengkap harus terdiri dari 3–120 karakter.',
+      );
+    }
+
+    await _client
+        .from('profiles')
+        .update({'full_name': cleanName})
+        .eq('id', user.id);
+
+    try {
+      await _client.auth.updateUser(
+        UserAttributes(data: <String, dynamic>{'full_name': cleanName}),
+      );
+    } catch (_) {
+      // Metadata Auth bersifat pelengkap; public.profiles adalah sumber utama.
+    }
+
+    final refreshed = await fetchCurrentProfile();
+    if (refreshed == null) {
+      throw const ServerException(
+        'Profil tidak ditemukan setelah pembaruan nama.',
+      );
+    }
+    return refreshed;
   }
 
   Future<

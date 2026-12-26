@@ -5,7 +5,7 @@ import '../../../../core/config/app_environment_config.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/advisight_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../../core/widgets/environment_mode_banner.dart';
+import '../../../../core/validators/app_validators.dart';
 import '../../../../core/widgets/error_state_view.dart';
 import '../../../../core/widgets/loading_state_view.dart';
 import '../../../../core/widgets/login_timeout_settings_card.dart';
@@ -43,6 +43,33 @@ class ProfileSettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _openEditNameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String currentName,
+  ) async {
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditProfileNameDialog(initialName: currentName),
+    );
+    if (newName == null || newName.trim() == currentName.trim()) return;
+
+    final ok = await ref
+        .read(profileEditControllerProvider.notifier)
+        .updateFullName(newName);
+    if (!context.mounted) return;
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nama profil berhasil diperbarui.')),
+      );
+    } else {
+      final err = ref.read(profileEditControllerProvider).errorMessage;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err ?? 'Gagal memperbarui nama profil.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final advisorAsync = ref.watch(currentAdvisorProvider);
@@ -69,79 +96,106 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     message: err.toString(),
                     onRetry: () => ref.invalidate(currentAdvisorProvider),
                   ),
-                  data: (advisor) => Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                        radius: 26,
-                        backgroundColor: colors.brandPrimary.withValues(
-                          alpha: 0.12,
-                        ),
-                        child: Text(
-                          (advisor != null && advisor.fullName.isNotEmpty)
-                              ? advisor.fullName[0].toUpperCase()
-                              : 'PA',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                            color: colors.brandPrimary,
+                  data: (advisor) {
+                    final canEditName =
+                        advisor != null && (advisor.isAdmin || advisor.isAdvisor);
+                    final isEditing =
+                        ref.watch(profileEditControllerProvider).isSaving;
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: colors.brandPrimary.withValues(
+                            alpha: 0.12,
+                          ),
+                          child: Text(
+                            (advisor != null && advisor.fullName.isNotEmpty)
+                                ? advisor.fullName[0].toUpperCase()
+                                : 'PA',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 18,
+                              color: colors.brandPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              advisor?.fullName ??
-                                  AppConstants.advisorShortRoleDisplay,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      advisor?.fullName ??
+                                          AppConstants.advisorShortRoleDisplay,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                  if (canEditName)
+                                    TextButton.icon(
+                                      onPressed: isEditing
+                                          ? null
+                                          : () => _openEditNameDialog(
+                                              context,
+                                              ref,
+                                              advisor.fullName,
+                                            ),
+                                      style: TextButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Ubah Nama'),
+                                    ),
+                                ],
                               ),
-                            ),
-                            if (advisor?.email != null &&
-                                advisor!.email!.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                advisor.email!,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                              if (advisor?.email != null &&
+                                  advisor!.email!.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  advisor.email!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
+                              ],
+                              const SizedBox(height: 8),
+                              StatusBadge(
+                                label:
+                                    advisor?.displayRoleLabel ??
+                                    AppConstants.advisorRoleDisplay,
+                                color: colors.brandPrimary,
+                                backgroundColor: colors.surfaceSubtle,
+                                borderColor: colors.cardBorder,
+                                icon: Icons.verified_user_outlined,
                               ),
                             ],
-                            const SizedBox(height: 8),
-                            StatusBadge(
-                              label:
-                                  advisor?.displayRoleLabel ??
-                                  AppConstants.advisorRoleDisplay,
-                              color: colors.brandPrimary,
-                              backgroundColor: colors.surfaceSubtle,
-                              borderColor: colors.cardBorder,
-                              icon: Icons.verified_user_outlined,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              'Mode Akses & Keamanan',
+              'Keamanan & Sesi',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
-            EnvironmentModeBanner(
-              environmentConfig: envConfig,
-              isAdvisorScoped: !(advisorAsync.asData?.value?.isAdmin ?? false),
-            ),
-            const SizedBox(height: 12),
             const LoginTimeoutSettingsCard(),
             const SizedBox(height: 16),
             Text(
@@ -165,30 +219,6 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 ),
                 value: isDark,
                 onChanged: (_) => ref.read(themeModeProvider.notifier).toggle(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppConstants.appName,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      AppConstants.appTagline,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
             const SizedBox(height: 24),
@@ -227,6 +257,69 @@ class ProfileSettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EditProfileNameDialog extends StatefulWidget {
+  const _EditProfileNameDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_EditProfileNameDialog> createState() => _EditProfileNameDialogState();
+}
+
+class _EditProfileNameDialogState extends State<_EditProfileNameDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(_nameController.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ubah Nama Profil'),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _nameController,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          validator: AppValidators.fullName,
+          decoration: const InputDecoration(
+            labelText: 'Nama Lengkap',
+            hintText: 'Masukkan nama lengkap Anda',
+            prefixIcon: Icon(Icons.person_outline),
+          ),
+          onFieldSubmitted: (_) => _submit(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }

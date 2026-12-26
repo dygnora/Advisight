@@ -99,6 +99,11 @@ class _MultiRoleSwitchAuthRepo implements AuthRepository {
     String? identityNote,
   }) async {}
 
+  @override
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  }) => throw UnimplementedError();
+
   void setActive(AdvisorProfile? profile) {
     _active = profile;
     _controller.add(profile != null);
@@ -217,6 +222,18 @@ class _StubAdminRemoteDataSource implements AdminRemoteDataSource {
     String advisorUserId, {
     required AdvisorApprovalStatus status,
     String? reason,
+  }) async {}
+
+  @override
+  Future<void> deleteAdvisor({
+    required String advisorUserId,
+    required String adminPassword,
+  }) async {}
+
+  @override
+  Future<void> resetManagedUserPassword({
+    required String targetUserId,
+    required String newPassword,
   }) async {}
 
   @override
@@ -503,6 +520,10 @@ void main() {
 
       // Profile status updated directly from backend source
       expect(find.text('Kata Sandi Pribadi Sudah Aktif'), findsOneWidget);
+      // Profil Mahasiswa bersifat view-only (tidak ada tombol Ubah Nama)
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ubah Nama'), findsNothing);
     },
   );
 }

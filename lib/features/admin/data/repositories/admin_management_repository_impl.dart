@@ -1,6 +1,7 @@
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/errors/error_mapper.dart';
+import '../../../../core/validators/app_validators.dart';
 import '../../../auth/domain/entities/advisor_profile.dart';
 import '../../domain/entities/admin_management_models.dart';
 import '../../domain/repositories/admin_management_repository.dart';
@@ -66,6 +67,56 @@ class AdminManagementRepositoryImpl implements AdminManagementRepository {
       advisorUserId,
       status: status,
       reason: reason,
+    );
+  });
+
+  @override
+  Future<void> deleteAdvisor({
+    required AdvisorProfile actor,
+    required String advisorUserId,
+    required String adminPassword,
+  }) => _guarded(actor, () {
+    if (advisorUserId.trim().isEmpty) {
+      throw const ValidationException('ID akun Dosen PA tidak valid.');
+    }
+    if (advisorUserId.trim() == actor.id) {
+      throw const ValidationException(
+        'Anda tidak dapat menghapus akun Admin yang sedang aktif.',
+      );
+    }
+    if (adminPassword.trim().isEmpty) {
+      throw const ValidationException(
+        'Kata sandi Admin wajib dimasukkan untuk menghapus PA.',
+      );
+    }
+    return _remoteDataSource.deleteAdvisor(
+      advisorUserId: advisorUserId.trim(),
+      adminPassword: adminPassword,
+    );
+  });
+
+  @override
+  Future<void> resetManagedUserPassword({
+    required AdvisorProfile actor,
+    required String targetUserId,
+    required String newPassword,
+  }) => _guarded(actor, () {
+    final cleanId = targetUserId.trim();
+    if (cleanId.isEmpty) {
+      throw const ValidationException('ID akun pengguna tidak valid.');
+    }
+    if (cleanId == actor.id) {
+      throw const ValidationException(
+        'Gunakan menu profil sendiri untuk akun Admin.',
+      );
+    }
+    final pwdErr = AppValidators.registrationPassword(newPassword);
+    if (pwdErr != null) {
+      throw ValidationException(pwdErr);
+    }
+    return _remoteDataSource.resetManagedUserPassword(
+      targetUserId: cleanId,
+      newPassword: newPassword,
     );
   });
 

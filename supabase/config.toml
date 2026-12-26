@@ -45,3 +45,9 @@ verify_jwt = false
 
 [functions.register-advisor]
 verify_jwt = false
+
+[functions.admin-delete-advisor]
+verify_jwt = false
+
+[functions.admin-reset-user-password]
+verify_jwt = false

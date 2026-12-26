@@ -27,6 +27,18 @@ abstract class AdminManagementRepository {
     String? reason,
   });
 
+  Future<void> deleteAdvisor({
+    required AdvisorProfile actor,
+    required String advisorUserId,
+    required String adminPassword,
+  });
+
+  Future<void> resetManagedUserPassword({
+    required AdvisorProfile actor,
+    required String targetUserId,
+    required String newPassword,
+  });
+
   Future<List<UnlinkedRespondentCandidate>> fetchUnlinkedRespondents({
     required AdvisorProfile actor,
   });

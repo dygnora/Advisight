@@ -34,4 +34,8 @@ abstract class AuthRepository {
     required String fullName,
     String? identityNote,
   });
+
+  Future<AdvisorProfile> updateProfileFullName({
+    required String fullName,
+  });
 }
