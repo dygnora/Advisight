@@ -66,6 +66,20 @@ class AppValidators {
     return null;
   }
 
+  static String? nidn(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'NIDN wajib diisi';
+    }
+    if (trimmed.length < 4) {
+      return 'NIDN minimal 4 karakter';
+    }
+    if (trimmed.length > 30) {
+      return 'NIDN maksimal 30 karakter';
+    }
+    return null;
+  }
+
   static String? registrationPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Kata sandi wajib diisi';

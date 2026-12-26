@@ -155,22 +155,38 @@ class _AdminStudentAccountTabState
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Column(
             children: [
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment<bool>(
-                    value: false,
-                    icon: Icon(Icons.person_add_alt_outlined),
-                    label: Text('Belum Aktif'),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  style: SegmentedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
                   ),
-                  ButtonSegment<bool>(
-                    value: true,
-                    icon: Icon(Icons.verified_user_outlined),
-                    label: Text('Sudah Aktif'),
-                  ),
-                ],
-                selected: {_showLinked},
-                onSelectionChanged: (sel) =>
-                    setState(() => _showLinked = sel.first),
+                  segments: const [
+                    ButtonSegment<bool>(
+                      value: false,
+                      icon: Icon(Icons.person_add_alt_outlined, size: 18),
+                      label: Text(
+                        'Belum Aktif',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      icon: Icon(Icons.verified_user_outlined, size: 18),
+                      label: Text(
+                        'Sudah Aktif',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                  selected: {_showLinked},
+                  onSelectionChanged: (sel) =>
+                      setState(() => _showLinked = sel.first),
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -224,11 +240,18 @@ class _AdminStudentAccountTabState
         }).toList(growable: false);
 
         if (filtered.isEmpty) {
-          return const EmptyStateView(
-            icon: Icons.person_search_outlined,
-            title: 'Tidak Ada Responden Tersedia',
-            subtitle:
-                'Semua responden AkademikQ sudah diaktifkan atau tidak sesuai pencarian.',
+          return LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: const EmptyStateView(
+                  icon: Icons.person_search_outlined,
+                  title: 'Tidak Ada Responden Tersedia',
+                  subtitle:
+                      'Semua responden AkademikQ sudah diaktifkan atau tidak sesuai pencarian.',
+                ),
+              ),
+            ),
           );
         }
 
@@ -380,10 +403,18 @@ class _AdminStudentAccountTabState
         }).toList(growable: false);
 
         if (filtered.isEmpty) {
-          return const EmptyStateView(
-            icon: Icons.link_outlined,
-            title: 'Belum Ada Akun Mahasiswa Aktif',
-            subtitle: 'Aktivasi akun mahasiswa dari daftar responden AkademikQ.',
+          return LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: const EmptyStateView(
+                  icon: Icons.link_outlined,
+                  title: 'Belum Ada Akun Mahasiswa Aktif',
+                  subtitle:
+                      'Aktivasi akun mahasiswa dari daftar responden AkademikQ.',
+                ),
+              ),
+            ),
           );
         }
 

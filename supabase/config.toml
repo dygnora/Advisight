@@ -27,10 +27,10 @@ minimum_password_length = 8
 password_requirements = "letters_digits"
 
 [auth.email]
-# Email confirmation tetap digunakan untuk registrasi mandiri Dosen PA.
+# Registrasi Dosen PA diverifikasi langsung oleh Admin tanpa aktivasi email.
 # Mahasiswa memakai login berbasis NIM + aktivasi Admin tanpa SMTP/invitation.
 enable_signup = true
-enable_confirmations = true
+enable_confirmations = false
 double_confirm_changes = true
 max_frequency = "1m0s"
 
@@ -41,4 +41,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.student-change-password]
+verify_jwt = false
+
+[functions.register-advisor]
 verify_jwt = false

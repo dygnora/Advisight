@@ -177,8 +177,14 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
+        color: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return selected ? colorScheme.primary : cardColor;
+        }),
         backgroundColor: cardColor,
         selectedColor: colorScheme.primary,
+        secondarySelectedColor: colorScheme.primary,
+        surfaceTintColor: Colors.transparent,
         side: WidgetStateBorderSide.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return BorderSide(

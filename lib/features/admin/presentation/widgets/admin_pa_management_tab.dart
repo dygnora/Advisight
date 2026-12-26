@@ -190,10 +190,36 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
           child: Row(
             children: [
               for (final f in _PaFilter.values) ...[
-                FilterChip(
-                  selected: _filter == f,
-                  label: Text(_filterLabel(f)),
-                  onSelected: (_) => setState(() => _filter = f),
+                Builder(
+                  builder: (context) {
+                    final isSelected = _filter == f;
+                    final scheme = theme.colorScheme;
+                    final pillSurface =
+                        theme.cardTheme.color ?? scheme.surface;
+                    return FilterChip(
+                      selected: isSelected,
+                      showCheckmark: true,
+                      checkmarkColor: scheme.onPrimary,
+                      color: WidgetStatePropertyAll(
+                        isSelected ? scheme.primary : pillSurface,
+                      ),
+                      selectedColor: scheme.primary,
+                      backgroundColor: pillSurface,
+                      side: BorderSide(
+                        color: isSelected ? scheme.primary : scheme.outline,
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        color: isSelected
+                            ? scheme.onPrimary
+                            : scheme.onSurface,
+                      ),
+                      label: Text(_filterLabel(f)),
+                      onSelected: (_) => setState(() => _filter = f),
+                    );
+                  },
                 ),
                 const SizedBox(width: 8),
               ],
@@ -293,37 +319,22 @@ class _AdminPaManagementTabState extends ConsumerState<AdminPaManagementTab> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                StatusBadge(
-                                  label: item.isEmailVerified
-                                      ? 'Email Terverifikasi'
-                                      : 'Email Belum Terverifikasi',
-                                  color: item.isEmailVerified
-                                      ? colors.brandPrimary
-                                      : theme.colorScheme.error,
-                                  backgroundColor: colors.surfaceSubtle,
-                                  borderColor: colors.cardBorder,
-                                ),
-                                if (item.approvalStatus ==
-                                    AdvisorApprovalStatus.approved)
-                                  StatusBadge(
-                                    label:
-                                        '${item.activeStudentCount} Bimbingan Aktif',
-                                    color: colors.brandSecondary,
-                                    backgroundColor: colors.surfaceSubtle,
-                                    borderColor: colors.cardBorder,
-                                  ),
-                              ],
-                            ),
+                            if (item.approvalStatus ==
+                                AdvisorApprovalStatus.approved) ...[
+                              const SizedBox(height: 10),
+                              StatusBadge(
+                                label:
+                                    '${item.activeStudentCount} Bimbingan Aktif',
+                                color: colors.brandSecondary,
+                                backgroundColor: colors.surfaceSubtle,
+                                borderColor: colors.cardBorder,
+                              ),
+                            ],
                             if (item.identityNote != null &&
                                 item.identityNote!.trim().isNotEmpty) ...[
                               const SizedBox(height: 8),
                               Text(
-                                'Identitas: ${item.identityNote}',
+                                'NIDN: ${item.identityNote}',
                                 style: theme.textTheme.bodySmall,
                               ),
                             ],

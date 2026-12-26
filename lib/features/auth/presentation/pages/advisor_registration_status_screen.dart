@@ -9,8 +9,8 @@ import '../../domain/entities/advisor_profile.dart';
 import '../providers/auth_providers.dart';
 
 /// Displays explicit onboarding/status gates for non-approved Dosen PA accounts
-/// (`unverified email`, `PENDING`, `REJECTED` with controlled resubmit,
-/// `SUSPENDED`, or `UNKNOWN`), preventing any access to student records.
+/// (`PENDING`, `REJECTED` with controlled resubmit, `SUSPENDED`, or `UNKNOWN`),
+/// preventing any access to student records until approved by Admin.
 class AdvisorRegistrationStatusScreen extends ConsumerStatefulWidget {
   const AdvisorRegistrationStatusScreen({super.key, required this.profile});
 
@@ -61,7 +61,6 @@ class _AdvisorRegistrationStatusScreenState
     final colors = context.advisightColors;
     final profile = widget.profile;
 
-    final isUnverified = !profile.isEmailVerified;
     final status = profile.approvalStatus ?? AdvisorApprovalStatus.unknown;
 
     final ({
@@ -73,22 +72,13 @@ class _AdvisorRegistrationStatusScreenState
     })
     meta;
 
-    if (isUnverified) {
-      meta = (
-        icon: Icons.mark_email_unread_outlined,
-        badge: 'Email Belum Terverifikasi',
-        title: 'Verifikasi Email Anda Terlebih Dahulu',
-        description:
-            'Buka tautan verifikasi yang dikirim ke ${profile.email ?? "email Anda"}, lalu tekan Periksa Status Terbaru.',
-        accent: colors.brandSecondary,
-      );
-    } else if (status == AdvisorApprovalStatus.pending) {
+    if (status == AdvisorApprovalStatus.pending) {
       meta = (
         icon: Icons.hourglass_top_rounded,
         badge: 'Menunggu Persetujuan Admin',
         title: 'Akun Dosen PA Sedang Ditinjau',
         description:
-            'Akun Anda belum memperoleh akses data mahasiswa. Silakan tunggu hingga Admin memverifikasi identitas dan menyetujui akun Anda.',
+            'Akun Anda belum memperoleh akses data mahasiswa. Silakan tunggu hingga Admin memverifikasi NIDN dan menyetujui akun Anda.',
         accent: colors.brandSecondary,
       );
     } else if (status == AdvisorApprovalStatus.rejected) {
@@ -232,8 +222,7 @@ class _AdvisorRegistrationStatusScreenState
                           ),
                         ),
                       ],
-                      if (!isUnverified &&
-                          status == AdvisorApprovalStatus.rejected) ...[
+                      if (status == AdvisorApprovalStatus.rejected) ...[
                         const SizedBox(height: 20),
                         const Divider(),
                         const SizedBox(height: 12),
@@ -245,7 +234,7 @@ class _AdvisorRegistrationStatusScreenState
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Perbarui nama atau catatan identitas Anda lalu kirim ulang untuk ditinjau Admin.',
+                          'Perbarui nama atau NIDN Anda lalu kirim ulang untuk ditinjau Admin.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -267,8 +256,10 @@ class _AdvisorRegistrationStatusScreenState
                               const SizedBox(height: 12),
                               TextFormField(
                                 controller: _noteController,
+                                keyboardType: TextInputType.number,
+                                validator: AppValidators.nidn,
                                 decoration: const InputDecoration(
-                                  labelText: 'Catatan Identitas / NIDN / Prodi',
+                                  labelText: 'NIDN',
                                   prefixIcon: Icon(Icons.badge_outlined),
                                 ),
                               ),
@@ -285,20 +276,6 @@ class _AdvisorRegistrationStatusScreenState
                         ),
                       ],
                       const SizedBox(height: 18),
-                      if (isUnverified && profile.email != null) ...[
-                        OutlinedButton.icon(
-                          onPressed: statusState.isBusy
-                              ? null
-                              : () => ref
-                                  .read(
-                                    advisorStatusControllerProvider.notifier,
-                                  )
-                                  .resendVerificationEmail(profile.email!),
-                          icon: const Icon(Icons.mark_email_read_outlined),
-                          label: const Text('Kirim Ulang Email Verifikasi'),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
                       FilledButton.tonalIcon(
                         onPressed: statusState.isBusy
                             ? null

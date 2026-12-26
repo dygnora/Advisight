@@ -204,21 +204,37 @@ class _AdminPaAssignmentTabState extends ConsumerState<AdminPaAssignmentTab> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment<bool>(
-                value: false,
-                icon: Icon(Icons.assignment_ind_outlined),
-                label: Text('Atur Penugasan'),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
+              style: SegmentedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
               ),
-              ButtonSegment<bool>(
-                value: true,
-                icon: Icon(Icons.history_rounded),
-                label: Text('Riwayat Penugasan'),
-              ),
-            ],
-            selected: {_showHistory},
-            onSelectionChanged: (s) => setState(() => _showHistory = s.first),
+              segments: const [
+                ButtonSegment<bool>(
+                  value: false,
+                  icon: Icon(Icons.assignment_ind_outlined, size: 18),
+                  label: Text(
+                    'Atur Penugasan',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ButtonSegment<bool>(
+                  value: true,
+                  icon: Icon(Icons.history_rounded, size: 18),
+                  label: Text(
+                    'Riwayat Penugasan',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+              selected: {_showHistory},
+              onSelectionChanged: (s) => setState(() => _showHistory = s.first),
+            ),
           ),
         ),
         Expanded(
@@ -305,266 +321,303 @@ class _AdminPaAssignmentTabState extends ConsumerState<AdminPaAssignmentTab> {
 
             return Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: selectedAdvisor.userId,
-                        decoration: const InputDecoration(
-                          labelText: 'Pilih Dosen PA Aktif',
-                          prefixIcon: Icon(Icons.school_outlined),
-                        ),
-                        items: approvedAdvisors
-                            .map(
-                              (a) => DropdownMenuItem<String>(
-                                value: a.userId,
-                                child: Text(
-                                  '${a.fullName} (${a.activeStudentCount} mahasiswa)',
-                                  overflow: TextOverflow.ellipsis,
+                Expanded(
+                  child: CustomScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                initialValue: selectedAdvisor.userId,
+                                decoration: const InputDecoration(
+                                  labelText: 'Pilih Dosen PA Aktif',
+                                  prefixIcon: Icon(Icons.school_outlined),
+                                ),
+                                items: approvedAdvisors
+                                    .map(
+                                      (a) => DropdownMenuItem<String>(
+                                        value: a.userId,
+                                        child: Text(
+                                          '${a.fullName} (${a.activeStudentCount} mahasiswa)',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(growable: false),
+                                onChanged: (v) =>
+                                    setState(() => _selectedAdvisorId = v),
+                              ),
+                              const SizedBox(height: 10),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    DropdownButton<String?>(
+                                      value: prodiOptions.containsKey(
+                                            _selectedProdiId,
+                                          )
+                                          ? _selectedProdiId
+                                          : null,
+                                      hint: const Text('Semua Prodi'),
+                                      items: [
+                                        const DropdownMenuItem<String?>(
+                                          value: null,
+                                          child: Text('Semua Prodi'),
+                                        ),
+                                        ...prodiOptions.entries.map(
+                                          (e) => DropdownMenuItem<String?>(
+                                            value: e.key,
+                                            child: Text(e.value),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (v) => setState(() {
+                                        _selectedProdiId = v;
+                                        _selectedConcentrationId = null;
+                                      }),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    DropdownButton<String?>(
+                                      value: concOptions.containsKey(
+                                            _selectedConcentrationId,
+                                          )
+                                          ? _selectedConcentrationId
+                                          : null,
+                                      hint: const Text('Semua Konsentrasi'),
+                                      items: [
+                                        const DropdownMenuItem<String?>(
+                                          value: null,
+                                          child: Text('Semua Konsentrasi'),
+                                        ),
+                                        ...concOptions.entries.map(
+                                          (e) => DropdownMenuItem<String?>(
+                                            value: e.key,
+                                            child: Text(e.value),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (v) => setState(
+                                        () => _selectedConcentrationId = v,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    DropdownButton<ClassType?>(
+                                      value: _selectedClassType,
+                                      hint: const Text('Semua Kelas'),
+                                      items: [
+                                        const DropdownMenuItem<ClassType?>(
+                                          value: null,
+                                          child: Text('Semua Kelas'),
+                                        ),
+                                        ...ClassType.values.map(
+                                          (t) => DropdownMenuItem<ClassType?>(
+                                            value: t,
+                                            child: Text(t.dbValue),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (v) => setState(
+                                        () => _selectedClassType = v,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    DropdownButton<int?>(
+                                      value: yearOptions.contains(
+                                            _selectedCohortYear,
+                                          )
+                                          ? _selectedCohortYear
+                                          : null,
+                                      hint: const Text('Semua Angkatan'),
+                                      items: [
+                                        const DropdownMenuItem<int?>(
+                                          value: null,
+                                          child: Text('Semua Angkatan'),
+                                        ),
+                                        ...yearOptions.map(
+                                          (y) => DropdownMenuItem<int?>(
+                                            value: y,
+                                            child: Text('$y'),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (v) => setState(
+                                        () => _selectedCohortYear = v,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            )
-                            .toList(growable: false),
-                        onChanged: (v) => setState(() => _selectedAdvisorId = v),
-                      ),
-                      const SizedBox(height: 10),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            DropdownButton<String?>(
-                              value: prodiOptions.containsKey(_selectedProdiId)
-                                  ? _selectedProdiId
-                                  : null,
-                              hint: const Text('Semua Prodi'),
-                              items: [
-                                const DropdownMenuItem<String?>(
-                                  value: null,
-                                  child: Text('Semua Prodi'),
-                                ),
-                                ...prodiOptions.entries.map(
-                                  (e) => DropdownMenuItem<String?>(
-                                    value: e.key,
-                                    child: Text(e.value),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchCtrl,
+                                      onChanged: (_) => setState(() {}),
+                                      decoration: const InputDecoration(
+                                        hintText: 'Filter nama / NIM...',
+                                        prefixIcon: Icon(Icons.search_rounded),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
-                              onChanged: (v) => setState(() {
-                                _selectedProdiId = v;
-                                _selectedConcentrationId = null;
-                              }),
-                            ),
-                            const SizedBox(width: 10),
-                            DropdownButton<String?>(
-                              value: concOptions.containsKey(
-                                    _selectedConcentrationId,
-                                  )
-                                  ? _selectedConcentrationId
-                                  : null,
-                              hint: const Text('Semua Konsentrasi'),
-                              items: [
-                                const DropdownMenuItem<String?>(
-                                  value: null,
-                                  child: Text('Semua Konsentrasi'),
-                                ),
-                                ...concOptions.entries.map(
-                                  (e) => DropdownMenuItem<String?>(
-                                    value: e.key,
-                                    child: Text(e.value),
+                                  const SizedBox(width: 8),
+                                  DropdownButton<_AssignmentStatusFilter>(
+                                    value: _statusFilter,
+                                    items: const [
+                                      DropdownMenuItem(
+                                        value:
+                                            _AssignmentStatusFilter.unassignedOnly,
+                                        child: Text('Belum Ada PA'),
+                                      ),
+                                      DropdownMenuItem(
+                                        value:
+                                            _AssignmentStatusFilter.assignedOnly,
+                                        child: Text('Sudah Ada PA'),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: _AssignmentStatusFilter.all,
+                                        child: Text('Semua'),
+                                      ),
+                                    ],
+                                    onChanged: (v) {
+                                      if (v != null) {
+                                        setState(() => _statusFilter = v);
+                                      }
+                                    },
                                   ),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setState(() => _selectedConcentrationId = v),
-                            ),
-                            const SizedBox(width: 10),
-                            DropdownButton<ClassType?>(
-                              value: _selectedClassType,
-                              hint: const Text('Semua Kelas'),
-                              items: [
-                                const DropdownMenuItem<ClassType?>(
-                                  value: null,
-                                  child: Text('Semua Kelas'),
-                                ),
-                                ...ClassType.values.map(
-                                  (t) => DropdownMenuItem<ClassType?>(
-                                    value: t,
-                                    child: Text(t.dbValue),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    '${filtered.length} kandidat • ${_checkedRespondentIds.length} dipilih',
+                                    style: theme.textTheme.bodySmall,
                                   ),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setState(() => _selectedClassType = v),
-                            ),
-                            const SizedBox(width: 10),
-                            DropdownButton<int?>(
-                              value: yearOptions.contains(_selectedCohortYear)
-                                  ? _selectedCohortYear
-                                  : null,
-                              hint: const Text('Semua Angkatan'),
-                              items: [
-                                const DropdownMenuItem<int?>(
-                                  value: null,
-                                  child: Text('Semua Angkatan'),
-                                ),
-                                ...yearOptions.map(
-                                  (y) => DropdownMenuItem<int?>(
-                                    value: y,
-                                    child: Text('$y'),
+                                  TextButton(
+                                    onPressed: filtered.isEmpty
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              final filteredIds = filtered
+                                                  .map((c) => c.respondentId)
+                                                  .toSet();
+                                              if (_checkedRespondentIds
+                                                  .containsAll(filteredIds)) {
+                                                _checkedRespondentIds.removeAll(
+                                                  filteredIds,
+                                                );
+                                              } else {
+                                                _checkedRespondentIds.addAll(
+                                                  filteredIds,
+                                                );
+                                              }
+                                            });
+                                          },
+                                    child: const Text(
+                                      'Pilih / Batal Hasil Filter',
+                                    ),
                                   ),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setState(() => _selectedCohortYear = v),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _searchCtrl,
-                              onChanged: (_) => setState(() {}),
-                              decoration: const InputDecoration(
-                                hintText: 'Filter nama / NIM...',
-                                prefixIcon: Icon(Icons.search_rounded),
+                                ],
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          DropdownButton<_AssignmentStatusFilter>(
-                            value: _statusFilter,
-                            items: const [
-                              DropdownMenuItem(
-                                value: _AssignmentStatusFilter.unassignedOnly,
-                                child: Text('Belum Ada PA'),
-                              ),
-                              DropdownMenuItem(
-                                value: _AssignmentStatusFilter.assignedOnly,
-                                child: Text('Sudah Ada PA'),
-                              ),
-                              DropdownMenuItem(
-                                value: _AssignmentStatusFilter.all,
-                                child: Text('Semua'),
-                              ),
+                              const SizedBox(height: 4),
                             ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => _statusFilter = v);
-                            },
                           ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${filtered.length} kandidat • ${_checkedRespondentIds.length} dipilih',
-                            style: theme.textTheme.bodySmall,
+                      if (filtered.isEmpty)
+                        const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: EmptyStateView(
+                            icon: Icons.filter_list_off_outlined,
+                            title: 'Tidak Ada Mahasiswa Cocok',
+                            subtitle:
+                                'Sesuaikan filter prodi, konsentrasi, jenis kelas, angkatan, atau status penugasan.',
                           ),
-                          TextButton(
-                            onPressed: filtered.isEmpty
-                                ? null
-                                : () {
+                        )
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                          sliver: SliverList.separated(
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final c = filtered[index];
+                              final checked = _checkedRespondentIds.contains(
+                                c.respondentId,
+                              );
+                              return Card(
+                                child: CheckboxListTile(
+                                  value: checked,
+                                  onChanged: (val) {
                                     setState(() {
-                                      final filteredIds = filtered
-                                          .map((c) => c.respondentId)
-                                          .toSet();
-                                      if (_checkedRespondentIds.containsAll(
-                                        filteredIds,
-                                      )) {
-                                        _checkedRespondentIds.removeAll(
-                                          filteredIds,
+                                      if (val == true) {
+                                        _checkedRespondentIds.add(
+                                          c.respondentId,
                                         );
                                       } else {
-                                        _checkedRespondentIds.addAll(
-                                          filteredIds,
+                                        _checkedRespondentIds.remove(
+                                          c.respondentId,
                                         );
                                       }
                                     });
                                   },
-                            child: const Text('Pilih / Batal Hasil Filter'),
+                                  title: Text(
+                                    '${c.fullName} (${c.nim})',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${c.concentrationName} • ${c.classType.dbValue} ${c.cohortYear}',
+                                      ),
+                                      if (c.hasActiveAdvisor)
+                                        Text(
+                                          'PA Saat Ini: ${c.activeAdvisorName ?? c.activeAdvisorId}',
+                                          style: TextStyle(
+                                            color: colors.brandSecondary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  secondary: c.hasActiveAdvisor
+                                      ? IconButton(
+                                          tooltip: 'Akhiri Penugasan Aktif',
+                                          onPressed: _isMutating
+                                              ? null
+                                              : () => _unassignStudent(c),
+                                          icon: const Icon(
+                                            Icons.link_off_rounded,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                              );
+                            },
                           ),
-                        ],
-                      ),
+                        ),
                     ],
                   ),
                 ),
-                Expanded(
-                  child: filtered.isEmpty
-                      ? const EmptyStateView(
-                          icon: Icons.filter_list_off_outlined,
-                          title: 'Tidak Ada Mahasiswa Cocok',
-                          subtitle:
-                              'Sesuaikan filter prodi, konsentrasi, jenis kelas, angkatan, atau status penugasan.',
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final c = filtered[index];
-                            final checked = _checkedRespondentIds.contains(
-                              c.respondentId,
-                            );
-                            return Card(
-                              child: CheckboxListTile(
-                                value: checked,
-                                onChanged: (val) {
-                                  setState(() {
-                                    if (val == true) {
-                                      _checkedRespondentIds.add(c.respondentId);
-                                    } else {
-                                      _checkedRespondentIds.remove(
-                                        c.respondentId,
-                                      );
-                                    }
-                                  });
-                                },
-                                title: Text(
-                                  '${c.fullName} (${c.nim})',
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${c.concentrationName} • ${c.classType.dbValue} ${c.cohortYear}',
-                                    ),
-                                    if (c.hasActiveAdvisor)
-                                      Text(
-                                        'PA Saat Ini: ${c.activeAdvisorName ?? c.activeAdvisorId}',
-                                        style: TextStyle(
-                                          color: colors.brandSecondary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                secondary: c.hasActiveAdvisor
-                                    ? IconButton(
-                                        tooltip: 'Akhiri Penugasan Aktif',
-                                        onPressed: _isMutating
-                                            ? null
-                                            : () => _unassignStudent(c),
-                                        icon: const Icon(
-                                          Icons.link_off_rounded,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                            );
-                          },
-                        ),
-                ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
@@ -577,6 +630,8 @@ class _AdminPaAssignmentTabState extends ConsumerState<AdminPaAssignmentTab> {
                       icon: const Icon(Icons.check_rounded),
                       label: Text(
                         'Tugaskan ${_checkedRespondentIds.length} Mahasiswa ke ${selectedAdvisor.fullName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),

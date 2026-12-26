@@ -95,6 +95,11 @@ class _StudentSearchFilterBarState
                       selected: isSelected,
                       showCheckmark: true,
                       checkmarkColor: scheme.onPrimary,
+                      color: WidgetStatePropertyAll(
+                        isSelected
+                            ? scheme.primary
+                            : (theme.cardTheme.color ?? scheme.surface),
+                      ),
                       selectedColor: scheme.primary,
                       backgroundColor: theme.cardTheme.color ?? scheme.surface,
                       side: BorderSide(

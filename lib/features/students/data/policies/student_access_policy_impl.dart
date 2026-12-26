@@ -8,12 +8,12 @@ import '../../domain/policies/student_access_policy.dart';
 
 /// Role-based fail-closed policy enforcing Advisight's three official roles:
 /// - `admin`: full student dataset access (subject to backend RLS).
-/// - `advisor`: approved & email-verified PA scoped strictly to active
-///   assigned `respondent_id`s.
+/// - `advisor`: Admin-approved PA scoped strictly to active assigned
+///   `respondent_id`s.
 /// - `student`: active linked student scoped strictly 1:1 to own
 ///   `linkedRespondentId`.
 ///
-/// Any unverified, pending, rejected, suspended, unlinked, or unsupported
+/// Any pending, rejected, suspended, unlinked, or unsupported
 /// account is denied before reading or returning student data, in both
 /// development and production environments.
 class RoleBasedStudentAccessPolicy implements StudentAccessPolicy {
@@ -41,12 +41,6 @@ class RoleBasedStudentAccessPolicy implements StudentAccessPolicy {
     }
 
     if (advisor.isAdvisor) {
-      if (!advisor.isEmailVerified) {
-        throw const AuthorizationException(
-          'Email akun Dosen PA belum diverifikasi.',
-          AppConstants.advisorEmailUnverifiedCode,
-        );
-      }
       if (advisor.isPendingAdvisor) {
         throw const AuthorizationException(
           'Akun Dosen PA masih menunggu persetujuan Admin.',

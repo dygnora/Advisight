@@ -449,5 +449,91 @@ void main() {
         expect(find.textContaining('Histori'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'Renders high-contrast PA filter pills and overflow-free Penugasan PA on narrow 360x640 mobile',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final remote = _FakeAdminRemoteDataSource();
+        remote.advisors = [
+          ...remote.advisors,
+          AdminAdvisorAccount(
+            userId: 'pa-long-1',
+            fullName: 'Prof. Dr. Ir. Hendrawan Kusuma Wijaya, M.Kom., Ph.D.',
+            email: 'hendra@kampus.ac.id',
+            isEmailVerified: true,
+            approvalStatus: AdvisorApprovalStatus.approved,
+            createdAt: DateTime.utc(2026, 11, 2),
+            activeStudentCount: 15,
+          ),
+        ];
+
+        for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                currentAdvisorProvider.overrideWith((_) async => adminUser),
+                adminRemoteDataSourceProvider.overrideWithValue(remote),
+              ],
+              child: MaterialApp(
+                key: ValueKey(theme.brightness),
+                theme: theme,
+                home: const Scaffold(body: AdminManagementHubScreen()),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Verify FilterChip fill vs text contrast on Akun PA tab
+          final selectedChip = tester.widget<RawChip>(
+            find.ancestor(
+              of: find.text('Menunggu'),
+              matching: find.byType(RawChip),
+            ),
+          );
+          final selectedFill = selectedChip.color?.resolve({
+            WidgetState.selected,
+          });
+          expect(selectedFill, theme.colorScheme.primary);
+          expect(selectedChip.labelStyle?.color, theme.colorScheme.onPrimary);
+          expect(
+            selectedChip.labelStyle?.color,
+            isNot(selectedFill),
+          );
+
+          final unselectedChip = tester.widget<RawChip>(
+            find.ancestor(
+              of: find.text('PA Aktif'),
+              matching: find.byType(RawChip),
+            ),
+          );
+          final unselectedFill = unselectedChip.color?.resolve(<WidgetState>{});
+          expect(unselectedChip.labelStyle?.color, theme.colorScheme.onSurface);
+          expect(unselectedChip.labelStyle?.color, isNot(unselectedFill));
+
+          // Open Penugasan PA tab on narrow 360x640 screen (zero overflow)
+          await tester.ensureVisible(find.text('Penugasan PA'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Penugasan PA'));
+          await tester.pumpAndSettle();
+          expect(find.text('Pilih / Batal Hasil Filter'), findsOneWidget);
+
+          // Trigger empty search state in Penugasan PA
+          await tester.enterText(
+            find.byType(TextField),
+            'tidak-ada-kecocokan-xyz',
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Tidak Ada Mahasiswa Cocok'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 }

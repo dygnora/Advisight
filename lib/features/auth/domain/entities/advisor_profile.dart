@@ -52,9 +52,7 @@ class AdvisorProfile {
   bool get isUnsupportedRole => role == AppUserRole.unsupported;
 
   bool get isApprovedAdvisor =>
-      isAdvisor &&
-      isEmailVerified &&
-      approvalStatus == AdvisorApprovalStatus.approved;
+      isAdvisor && approvalStatus == AdvisorApprovalStatus.approved;
 
   bool get isPendingAdvisor =>
       isAdvisor && approvalStatus == AdvisorApprovalStatus.pending;

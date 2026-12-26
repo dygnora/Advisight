@@ -196,11 +196,15 @@ void main() {
             labelStyle,
             <WidgetState>{},
           );
+          final selectedFill = chipTheme.color?.resolve({WidgetState.selected});
+          final unselectedFill = chipTheme.color?.resolve(<WidgetState>{});
 
+          expect(selectedFill, theme.colorScheme.primary);
+          expect(unselectedFill, theme.cardTheme.color);
           expect(selectedTextStyle?.color, theme.colorScheme.onPrimary);
-          expect(selectedTextStyle?.color, isNot(chipTheme.selectedColor));
+          expect(selectedTextStyle?.color, isNot(selectedFill));
           expect(unselectedTextStyle?.color, theme.colorScheme.onSurface);
-          expect(unselectedTextStyle?.color, isNot(chipTheme.backgroundColor));
+          expect(unselectedTextStyle?.color, isNot(unselectedFill));
         }
       },
     );

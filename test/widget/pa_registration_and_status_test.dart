@@ -81,8 +81,9 @@ class _OnboardingFakeAuthRepository implements AuthRepository {
     lastRegisteredEmail = email;
     return PaRegistrationResult(
       email: email.trim(),
-      requiresEmailVerification: true,
-      message: 'Silakan verifikasi email Anda dan tunggu persetujuan Admin.',
+      requiresEmailVerification: false,
+      message:
+          'Pendaftaran berhasil dikirim. Akun Dosen PA Anda menunggu verifikasi dan persetujuan Admin.',
     );
   }
 
@@ -126,7 +127,7 @@ class _UnusedStudentRemoteDataSource implements StudentAcademicRemoteDataSource 
 }
 
 void main() {
-  testWidgets('PaRegistrationScreen validates fields, prevents role selection, and shows verification state', (
+  testWidgets('PaRegistrationScreen validates NIDN, prevents role selection, and shows admin approval wait state', (
     tester,
   ) async {
     final fakeAuth = _OnboardingFakeAuthRepository();
@@ -142,13 +143,16 @@ void main() {
       ),
     );
 
-    // No role picker on PA registration
+    // No role picker on PA registration and clean NIDN label
     expect(find.byType(DropdownButtonFormField<AppUserRole>), findsNothing);
+    expect(find.text('NIDN'), findsOneWidget);
+    expect(find.textContaining('Opsional'), findsNothing);
+    expect(find.textContaining('Prodi'), findsNothing);
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Dr. Dewi Lestari');
     await tester.enterText(fields.at(1), 'dewi@kampus.ac.id');
-    await tester.enterText(fields.at(2), 'NIDN 01020304');
+    await tester.enterText(fields.at(2), '0412088501');
     await tester.enterText(fields.at(3), 'DosenPass123');
     await tester.enterText(fields.at(4), 'DosenPass123');
 
@@ -162,11 +166,9 @@ void main() {
 
     expect(fakeAuth.registerCalls, 1);
     expect(fakeAuth.lastRegisteredEmail, 'dewi@kampus.ac.id');
-    expect(find.text('Verifikasi Email Diperlukan'), findsOneWidget);
-
-    await tester.tap(find.text('Kirim Ulang Email Verifikasi'));
-    await tester.pumpAndSettle();
-    expect(fakeAuth.resendCalls, 1);
+    expect(find.text('Menunggu Persetujuan Admin'), findsOneWidget);
+    expect(find.text('Verifikasi Email Diperlukan'), findsNothing);
+    expect(find.text('Kirim Ulang Email Verifikasi'), findsNothing);
   });
 
   testWidgets('AuthGate blocks pending PA from MainShellScreen and student data', (
@@ -217,6 +219,7 @@ void main() {
       role: AppUserRole.advisor,
       isEmailVerified: true,
       approvalStatus: AdvisorApprovalStatus.rejected,
+      identityNote: '0412088501',
       rejectionReason: 'Mohon cantumkan NIDN resmi.',
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),

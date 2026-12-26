@@ -237,7 +237,7 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
       rejectionReason = advisorState.rejectionReason;
       identityNote = advisorState.identityNote;
       assignedRespondentIds =
-          approvalStatus == AdvisorApprovalStatus.approved && isEmailVerified
+          approvalStatus == AdvisorApprovalStatus.approved
           ? await _fetchAssignedRespondentIdsSafely(user.id)
           : const <String>{};
     } else if (role == AppUserRole.student) {
@@ -278,59 +278,63 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
   }) async {
     final cleanEmail = email.trim();
     final cleanName = fullName.trim();
-    final cleanNote = identityNote?.trim() ?? '';
+    final cleanNidn = identityNote?.trim() ?? '';
 
     try {
-      // Never send any role field in client metadata; backend trigger
-      // assigns role = 'advisor' and status = 'PENDING' exclusively.
-      final response = await _client.auth.signUp(
-        email: cleanEmail,
-        password: password,
-        data: <String, dynamic>{
+      // Registrasi PA dilakukan via Edge Function agar akun langsung menunggu
+      // verifikasi dan persetujuan Admin tanpa membutuhkan kode aktivasi email.
+      final response = await _client.functions.invoke(
+        'register-advisor',
+        body: <String, dynamic>{
           'full_name': cleanName,
-          if (cleanNote.isNotEmpty) 'identity_note': cleanNote,
+          'email': cleanEmail,
+          'password': password,
+          'nidn': cleanNidn,
         },
       );
 
-      final user = response.user;
-      if (user == null) {
-        throw const AuthenticationException(
-          'Pendaftaran gagal diproses oleh server autentikasi.',
-        );
+      final data = response.data;
+      if (response.status >= 400) {
+        final msg = data is Map && data['error'] != null
+            ? data['error'].toString()
+            : 'Pendaftaran gagal diproses oleh server autentikasi.';
+        if (response.status == 409) {
+          throw ValidationException(msg, 'EMAIL_ALREADY_REGISTERED');
+        }
+        if (response.status == 400 || response.status == 422) {
+          throw ValidationException(msg, 'VALIDATION_ERROR');
+        }
+        if (response.status == 429) {
+          throw AuthenticationException(msg, 'RATE_LIMITED');
+        }
+        throw ServerException(msg, 'PA_REGISTRATION_FAILED');
       }
 
-      // Supabase returns obfuscated user with empty identities when email already exists.
-      final identities = user.identities;
-      if (identities != null && identities.isEmpty) {
-        throw const ValidationException(
-          'Email ini sudah terdaftar. Gunakan email lain atau masuk dengan akun yang sudah ada.',
-          'EMAIL_ALREADY_REGISTERED',
-        );
-      }
-
-      final hasSession = response.session != null;
-      final isVerified = user.emailConfirmedAt != null;
-      final requiresEmailVerification = !isVerified;
+      final message = data is Map && data['message'] is String
+          ? data['message'] as String
+          : 'Pendaftaran berhasil dikirim. Akun Dosen PA Anda menunggu verifikasi dan persetujuan Admin.';
 
       return PaRegistrationResult(
         email: cleanEmail,
-        requiresEmailVerification: requiresEmailVerification,
-        hasActiveSession: hasSession,
-        message: requiresEmailVerification
-            ? 'Pendaftaran berhasil dikirim. Silakan verifikasi email Anda melalui tautan yang dikirim ke $cleanEmail, kemudian tunggu persetujuan Admin sebelum dapat mengakses data mahasiswa.'
-            : 'Pendaftaran berhasil. Akun Dosen PA Anda berstatus menunggu persetujuan Admin.',
+        requiresEmailVerification: false,
+        hasActiveSession: false,
+        message: message,
       );
-    } on AuthException catch (e) {
-      final lower = e.message.toLowerCase();
-      if (lower.contains('already registered') ||
-          lower.contains('already exists') ||
-          lower.contains('user_already_exists')) {
-        throw const ValidationException(
-          'Email sudah terdaftar. Gunakan fitur masuk atau hubungi Admin.',
-          'EMAIL_ALREADY_REGISTERED',
-        );
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final msg = details is Map && details['error'] != null
+          ? details['error'].toString()
+          : (e.reasonPhrase ?? 'Pendaftaran gagal diproses oleh server.');
+      if (e.status == 409) {
+        throw ValidationException(msg, 'EMAIL_ALREADY_REGISTERED');
       }
-      rethrow;
+      if (e.status == 400 || e.status == 422) {
+        throw ValidationException(msg, 'VALIDATION_ERROR');
+      }
+      if (e.status == 429) {
+        throw AuthenticationException(msg, 'RATE_LIMITED');
+      }
+      throw ServerException(msg, 'PA_REGISTRATION_FAILED');
     }
   }
 

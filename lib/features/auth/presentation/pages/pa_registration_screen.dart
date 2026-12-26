@@ -10,7 +10,7 @@ import '../providers/auth_providers.dart';
 /// Self-registration screen dedicated strictly to prospective Dosen PA accounts.
 ///
 /// Accounts registered here never select a role from the client and remain
-/// blocked (`PENDING` + email verification) until verified and approved by Admin.
+/// blocked (`PENDING`) until verified and approved by Admin.
 class PaRegistrationScreen extends ConsumerStatefulWidget {
   const PaRegistrationScreen({super.key});
 
@@ -105,7 +105,7 @@ class _PaRegistrationScreenState extends ConsumerState<PaRegistrationScreen> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Akun baru berstatus menunggu verifikasi email dan persetujuan Admin sebelum dapat mengakses data mahasiswa bimbingan.',
+                                  'Akun baru berstatus menunggu verifikasi dan persetujuan Admin sebelum dapat mengakses data mahasiswa bimbingan.',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),
@@ -186,12 +186,18 @@ class _PaRegistrationScreenState extends ConsumerState<PaRegistrationScreen> {
                                 const SizedBox(height: 14),
                                 TextFormField(
                                   controller: _identityNoteController,
+                                  keyboardType: TextInputType.number,
                                   textInputAction: TextInputAction.next,
+                                  validator: AppValidators.nidn,
+                                  onChanged: (_) => ref
+                                      .read(
+                                        paRegistrationControllerProvider
+                                            .notifier,
+                                      )
+                                      .clearError(),
                                   decoration: const InputDecoration(
-                                    labelText:
-                                        'Identitas Dosen / NIDN / Prodi (Opsional)',
-                                    hintText:
-                                        'Contoh: NIDN 0412088501 — Teknik Informatika',
+                                    labelText: 'NIDN',
+                                    hintText: 'Contoh: 0412088501',
                                     prefixIcon: Icon(Icons.badge_outlined),
                                   ),
                                 ),
@@ -342,17 +348,13 @@ class _RegistrationSuccessView extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Icon(
-              result.requiresEmailVerification
-                  ? Icons.mark_email_unread_outlined
-                  : Icons.hourglass_top_rounded,
+              Icons.hourglass_top_rounded,
               size: 48,
               color: colors.brandPrimary,
             ),
             const SizedBox(height: 14),
             Text(
-              result.requiresEmailVerification
-                  ? 'Verifikasi Email Diperlukan'
-                  : 'Menunggu Persetujuan Admin',
+              'Menunggu Persetujuan Admin',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -374,12 +376,10 @@ class _RegistrationSuccessView extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: colors.cardBorder),
               ),
-              child: Text(
+              child: const Text(
                 'Langkah berikutnya:\n'
-                '1. Buka kotak masuk (${result.email}) dan klik tautan verifikasi.\n'
-                '2. Tunggu Admin meninjau dan menyetujui pengajuan Anda.\n'
-                '3. Setelah disetujui, masuk kembali untuk melihat mahasiswa bimbingan Anda.',
-                style: theme.textTheme.bodySmall,
+                '1. Tunggu Admin memverifikasi NIDN dan menyetujui pengajuan akun Anda.\n'
+                '2. Anda dapat masuk kembali menggunakan email dan kata sandi untuk memantau status atau mengakses mahasiswa bimbingan setelah disetujui.',
               ),
             ),
             if (statusState.feedbackMessage != null) ...[
@@ -402,18 +402,6 @@ class _RegistrationSuccessView extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 18),
-            if (result.requiresEmailVerification) ...[
-              OutlinedButton.icon(
-                onPressed: statusState.isBusy
-                    ? null
-                    : () => ref
-                        .read(advisorStatusControllerProvider.notifier)
-                        .resendVerificationEmail(result.email),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Kirim Ulang Email Verifikasi'),
-              ),
-              const SizedBox(height: 10),
-            ],
             FilledButton(
               onPressed: () {
                 ref.read(paRegistrationControllerProvider.notifier).clear();

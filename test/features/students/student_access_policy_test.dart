@@ -38,7 +38,7 @@ void main() {
   final suspendedAdvisor = approvedAdvisor.copyWith(
     approvalStatus: AdvisorApprovalStatus.suspended,
   );
-  final unverifiedAdvisor = approvedAdvisor.copyWith(
+  final unverifiedEmailApprovedAdvisor = approvedAdvisor.copyWith(
     isEmailVerified: false,
   );
 
@@ -102,21 +102,22 @@ void main() {
       expect(result.records, equals(['s2']));
     });
 
-    test('Pending, rejected, suspended, and unverified PAs are blocked fail-closed', () {
+    test('Admin-approved PA is authorized even when email is not confirmed', () {
       const policy = RoleBasedStudentAccessPolicy(
         AppEnvironmentConfig(environment: AppEnvironment.development),
       );
 
       expect(
-        () => policy.ensureAuthorized(unverifiedAdvisor),
-        throwsA(
-          isA<AuthorizationException>().having(
-            (e) => e.code,
-            'code',
-            AppConstants.advisorEmailUnverifiedCode,
-          ),
-        ),
+        () => policy.ensureAuthorized(unverifiedEmailApprovedAdvisor),
+        returnsNormally,
       );
+    });
+
+    test('Pending, rejected, and suspended PAs are blocked fail-closed', () {
+      const policy = RoleBasedStudentAccessPolicy(
+        AppEnvironmentConfig(environment: AppEnvironment.development),
+      );
+
       expect(
         () => policy.ensureAuthorized(pendingAdvisor),
         throwsA(
